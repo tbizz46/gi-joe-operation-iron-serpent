@@ -1,0 +1,111 @@
+# G.I. Joe: Operation Iron Serpent
+
+[Play the game](https://tbizz46.github.io/gi-joe-operation-iron-serpent/) · [Source on GitHub](https://github.com/tbizz46/gi-joe-operation-iron-serpent)
+
+A six-mission browser action campaign. Choose three from twelve G.I. Joe operatives, collect guns and ammunition from defeated Cobra soldiers, and use each operative’s special move. The campaign ends with three-person boarding of the Tomahawk and an aerial battle against Cobra Commander’s Cobra Rattler attack jet.
+
+## Run
+
+`npm install`, `npm run dev` (port 3000), `npm run build`, `npm test`.
+
+## Campaign
+
+| Mission | Setting | Cobra encounter |
+| --- | --- | --- |
+| 01 | Jungle perimeter | Infantry and H.I.S.S. tanks |
+| 02 | Cypress Blackwater swamp | Zartan: Chameleon Ambush; Firefly: Sabotage Mines |
+| 03 | Command center | Storm Shadow: Blade Dash; Major Bludd: Missile Volley |
+| 04 | Desert arsenal | Destro: Rocket Barrage; Baroness: Sniper Lock |
+| 05 | Frozen mountain citadel | Serpentor: Venom Fan |
+| 06 | Jungle airfield | Cobra Commander: strafing Rattler cannon fire, wing missiles and afterburners |
+
+Campaign selection can start any mission. The selected roster persists in this browser. Squad selection before deployment starts the chosen mission anew. Infantry health, weapons and ammo carry between missions with a small rifle resupply. Failed aerial fights can be retried immediately without repeating the approach.
+
+## Roster and specials
+
+| Operative | Special | Effect |
+| --- | --- | --- |
+| Duke | Rally | Boost squad gun damage for 6 seconds |
+| Scarlett | Explosive Bolt | Detonate an explosive bolt at an enemy |
+| Snake Eyes | Blade Dash | Sword damage, forward dash and brief protection |
+| Roadblock | Suppression | Wide gun burst and stun |
+| Flint | Breach | Three timed charges in a line |
+| Lady Jaye | Javelin | Pierce enemies in the firing lane |
+| Gung-Ho | Shockwave | Nearby damage and stun |
+| Beach Head | Ambush | Cloak squad and strike a nearby target |
+| Shipwreck | Depth Charge | Three timed explosives |
+| Stalker | Recon | Slow enemy fire and replenish rifle ammo |
+| Doc | Field Medic | Restore 35 health and clear venom |
+| Jinx | Whirlwind | Nearby damage, shot deflection and brief protection |
+
+All twelve have independent cooldowns. New painted full-body run atlases preserve the reference run cadence. The original squad has dedicated action sheets; additional operatives use compact poses and whole-body somersaults. On-foot soldiers automatically face the nearest live enemy while strafing or retreating. The aircraft renders the actual selected crew.
+
+## Guns and salvage
+
+Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member can collect by proximity. The currently controlled operative immediately equips the dropped weapon and receives its ammo, including salvage collected by a teammate; the HUD shows J to fire and B to switch. Rifle, heavy machine gun, rotary minigun and rocket launcher have different damage and fire rates. Rockets cause area damage. Ammo crates refill all types up to caps. If a heavy weapon runs dry, it falls back to the rifle when rifle ammo remains. No ammo is infinite on foot. Specials remain available when ammunition is exhausted.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| WASD / arrows | Move across firing lanes / fly |
+| J / hold click | Fire equipped gun / aircraft cannon |
+| Space | Jump |
+| C (hold) | Duck |
+| Shift / L | Roll / aircraft flares |
+| K | Grenade / aircraft guided missile |
+| E | Board Tomahawk near the open door |
+| 1 / 2 / 3 | Switch squad leader on foot |
+| Q / R / T | Lead / support 1 / support 2 special |
+| B | Cycle available guns |
+| P / Escape | Pause / resume |
+| M / music button | Master mute |
+
+Mobile has a four-way touch pad and action buttons below the arena, plus three character/special rows and a weapon switch. Red ground markers and named warnings precede boss special attacks; move out of their firing lane, jump, roll or use a defensive special.
+
+## Soundtrack
+
+The G.I. Joe theme audio has not yet been supplied. **Soundtrack → Choose Theme Audio** accepts a user-supplied MP3, WAV, OGG or other browser-decodable file. It loops through all missions, uses the music slider, pauses with gameplay, and persists locally in IndexedDB. **Use Original Score** clears it. Invalid audio reports an error without replacing a working soundtrack. The existing original synthesized adaptive score remains the fallback; no theme recording or imitation is bundled.
+
+## Verification and implementation
+
+`npm test` covers movement, firing lanes, hitboxes, dodge windows, squad following, aircraft boarding, guns/missiles/flares, campaign progression, targeting, roster validity, finite ammo, salvage and every hero/boss special. Browser QA exercises selection, pickups, leader switching, specials, all missions, audio import/persistence, and desktop/mobile layout.
+
+- `roster.js`, `arsenal.js`, `specials.js`: pure gameplay data and combat helpers.
+- `campaign.js`: mission route and enemy placement.
+- `expanded-art.js`: sprite extraction and character portraits.
+- `music.js`, `theme-storage.js`: WebAudio score, imported soundtrack and browser persistence.
+- `movement.js`, `combat-math.js`: ground physics and collisions.
+- `air-combat.js`, `siege-art.js`: aerial encounter logic and vehicle rendering.
+- `main.js`: game loop, scene drawing, UI and input integration.
+
+New environment and character artwork matches the existing painted style. Visible salvage art reuses painted guns, missile and ammunition details from existing character/vehicle assets. The Tomahawk, Cobra Rattler and H.I.S.S. designs reference the toy franchise; Cobra Commander pilots the Rattler in the finale. References: [Tomahawk](https://www.3djoes.com/tomahawk.html), [H.I.S.S.](https://www.3djoes.com/cobra-hiss.html).
+
+## Combat feedback and the Rattler finale
+
+Rifle, heavy gun and rotary-gun rounds originate at the same nozzle positions used by the visible muzzle flashes. The launcher fires a separate rocket with exhaust, a slower travel speed and area damage, and has a visible launch tube/backblast. Painted comic effects provide impact starbursts, metallic sparks and explosion clouds with code-native impact lettering. Characters recoil and briefly flash when hit. Comic captions are throttled to keep fast gunfire readable. The Rattler replaces the earlier stationary mech: it strafes in both axes, aims its nose cannon and launches guided wing missiles. Its hitbox follows the moving fuselage, with a smaller cockpit critical zone.
+
+Actual damage triggers short character-dependent synthesized pain grunts through the existing sound mix. These are game sounds, not official actor recordings. They respect master mute and game pause, with a brief cooldown to prevent overlapping reactions. Theme audio is still awaiting the user's upload.
+
+`combat-feedback.js` contains pure muzzle/projectile/recoil logic; `combat-fx.js` loads the painted effect sheet and draws flashes, exhaust and comic overlays. The launch-tube overlay and rocket silhouette are code-drawn; painted pickup/weapon details reuse existing production artwork.
+
+## Cobra movement
+
+All on-foot Cobra enemies now run, jump and perform airborne flips. Storm Shadow, Major Bludd, Destro, Baroness, Firefly, Zartan and Serpentor each have a complete eight-frame painted running atlas. Their movement profiles vary by speed, jump height, preferred firing distance and action cooldown. Cobra infantry also use the acrobatic cycle. Flip animation uses compact full-body poses and a somersault; existing dedicated action poses remain in use for Storm Shadow and Major Bludd. `enemy-motion.js` handles movement, landing, bounds and animation state. Special-attack telegraphs delay new jumps, and stunned airborne enemies still land normally. Vehicles retain their tank/aircraft behavior.
+
+## Deployment loading regression
+
+`npm run test:deployment` runs the browser regression suite (requires Playwright and Chromium). It delays separate run, action and vehicle assets, confirms the deploy button automatically unlocks when all dependencies finish, checks mobile selection/deployment and unavailable preference storage, and verifies a failed asset produces a working reload/retry action. The button now reports loading explicitly and listens to the actual asset promises instead of a portrait-only polling timer.
+
+## GitHub Pages deployment
+
+The `Deploy game to GitHub Pages` workflow tests and builds the game on each push to `main`, then publishes `dist` through GitHub Pages. Repository settings use **Pages → Build and deployment → GitHub Actions**. The source repository excludes dependencies, build outputs and local environment files.
+
+The build sets `PAGES_BASE_PATH=/gi-joe-operation-iron-serpent/`; the shared asset helper and relative stylesheet URLs keep character art, effects and vehicles under the repository path. Local development uses `/` by default. To test the production build locally:
+
+```sh
+PAGES_BASE_PATH=/gi-joe-operation-iron-serpent/ npm run build
+PAGES_BASE_PATH=/gi-joe-operation-iron-serpent/ npx vite preview
+```
+
+Theme files selected in Soundtrack stay in the individual browser's IndexedDB. No uploaded theme recording is stored in this repository or sent to GitHub.

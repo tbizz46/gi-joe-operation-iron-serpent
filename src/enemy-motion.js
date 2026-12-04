@@ -1,0 +1,42 @@
+import {advanceMotion} from './motion-state.js';
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+export const ENEMY_MOTION={
+ 3:{speed:180,jump:640,interval:3.3,range:310},
+ 4:{speed:105,jump:520,interval:4.8,range:450},
+ 5:{speed:115,jump:530,interval:5.1,range:370},
+ 15:{speed:110,jump:530,interval:4.9,range:470},
+ 16:{speed:155,jump:590,interval:4.1,range:550},
+ 17:{speed:150,jump:600,interval:3.9,range:420},
+ 18:{speed:170,jump:610,interval:3.7,range:360},
+ 19:{speed:130,jump:580,interval:4.3,range:440},
+};
+export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
+ const oldX=enemy.x,oldGround=enemy.ground??enemy.y;
+ enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
+ const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0;
+ const facing=player.x<enemy.x?-1:1;enemy.dir=facing;
+ if(enemy.vehicle){
+  enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-35*dt,35*dt),500,745);enemy.y=enemy.ground;enemy.vy=0;
+ }else{
+  enemy.jumpTimer??=.8+(enemy.sprite%3)*.28;
+  enemy.jumpTimer-=dt;
+  const grounded=enemy.y>=enemy.ground-.5;
+  if(grounded&&enemy.jumpTimer<=0&&!stunned&&!enemy.warning){
+   enemy.acrobatics=(enemy.acrobatics||0)+1;const flip=enemy.acrobatics%2===0;
+   enemy.vy=-p.jump;enemy.jumpTimer=p.interval;enemy.flipDuration=p.jump*2/1750;enemy.flipTime=flip?enemy.flipDuration:0;
+   enemy.motionCounts[flip?'flip':'jump']++;enemy.moveName=flip?'FLIP':'JUMP';
+  }
+  if(!stunned){
+   const desired=player.x-facing*p.range,dx=desired-enemy.x;
+   const running=Math.abs(dx)>35,flip=enemy.flipTime>0;
+   if(running||flip){const direction=flip?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(flip?185:p.speed)*dt,120,worldWidth-120);enemy.motionCounts.run++;}
+   enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-p.speed*.55*dt,p.speed*.55*dt),500,745);
+  }
+  enemy.y+=enemy.ground-oldGround;enemy.vy+=1750*dt;enemy.y=Math.min(enemy.ground,enemy.y+enemy.vy*dt);
+  if(enemy.y>=enemy.ground){enemy.vy=0;enemy.flipTime=0;enemy.moveName=Math.abs(enemy.x-oldX)>dt*12?'RUN':'AIM';}
+  else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
+ }
+ advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground);
+ return {running:enemy.run>.03,jumping:enemy.air>1,flipping:enemy.flipTime>0};
+}
+export function flipProgress(entity){return clamp(1-(entity.flipTime||0)/(entity.flipDuration||.8),0,.999);}

@@ -1,0 +1,18 @@
+import { drawActionPose } from './action-atlas.js';
+import { drawRunPose } from './run-atlas.js';
+
+export function drawCharacter(ctx,image,index,x,y,height,dir,motion={},flash=false){
+ if(!image?.complete||!image.naturalWidth)return;
+ const air=motion.air||0,run=motion.run||0,landing=motion.landing||0;
+ const hit=motion.hitTime||0,recoil=motion.recoilTime||0;x+=(motion.hitDirection||1)*Math.sin(hit/.23*Math.PI)*9-dir*recoil*25;y-=Math.sin(hit/.23*Math.PI)*3;
+ ctx.save();ctx.fillStyle=`rgba(0,0,0,${.3*Math.max(.35,1-air/240)})`;ctx.beginPath();ctx.ellipse(x,(motion.ground??650)+2,height*(.22-air/1800),height*.035,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.save();if(hit>.17)ctx.filter='brightness(2.3) saturate(.2)';
+ if(drawActionPose(ctx,index,x,y,height,dir,motion,flash)){ctx.restore();return;}
+ const active=air>1||run>.03;
+ if(active&&drawRunPose(ctx,index,x,y,height,dir,motion,flash)){ctx.restore();return;}
+ ctx.save();ctx.translate(x,y);ctx.scale(dir*(1+landing*.035),1-landing*.08);ctx.globalAlpha=flash?.5:1;
+ const width=height*image.naturalWidth/image.naturalHeight;
+ ctx.drawImage(image,-width/2,-height+Math.sin(motion.clock||0)*height*.003,width,height);ctx.restore();ctx.restore();
+}
+
+export { advanceMotion } from './motion-state.js';
