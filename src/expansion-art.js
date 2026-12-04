@@ -1,0 +1,26 @@
+import {assetURL} from './asset-url.js';
+import {cleanSprite} from './expanded-art.js';
+import {VEHICLES} from './ground-vehicles.js';
+import {drawFlame} from './combat-fx.js';
+const art={ready:false,vehicles:[]};
+const load=file=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not load '+file));i.src=assetURL(file);});
+export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load('air-chariot.png'),load('story-panels.png')]).then(([vehicles,chariot,panels])=>{
+ const edges=[0,526,1133,1638,vehicles.width];for(let n=0;n<4;n++){const x=edges[n],right=edges[n+1];art.vehicles[n]=cleanSprite(vehicles,x,0,right-x,vehicles.height);}
+ art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;art.ready=true;
+});
+export const expansionArtStatus=()=>({ready:art.ready});
+export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,portrait=null,muzzle=false,flash=false,label=''}={}){
+ if(!art.ready)return;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
+ c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
+ if(flash)c.filter='brightness(1.8)';c.drawImage(im,-w/2,-h,w,h);c.filter='none';
+ if(portrait){const slot=type==='ram'?{x:-20,y:-h-43,w:44,h:67}:type==='mobat'?{x:-34,y:-h-25,w:38,h:50}:{x:-40,y:-h+10,w:40,h:56};c.save();c.beginPath();c.rect(slot.x,slot.y,slot.w,slot.h);c.clip();c.drawImage(portrait,portrait.width*.16,0,portrait.width*.62,portrait.height*.42,slot.x,slot.y,slot.w,slot.h);c.restore();}
+ if(moving){c.globalAlpha=.24;c.fillStyle='#aa9e6c';for(let n=0;n<5;n++){c.beginPath();c.ellipse(-w*.4-((time*80+n*15)%70),-5-n%2*4,14+n*4,4+n,0,0,7);c.fill();}c.globalAlpha=1;}
+ if(muzzle)drawFlame(c,def.muzzle||135,-(def.height||105),1,type==='mobat'||type==='stinger'?'launcher':'minigun',time);
+ c.restore();if(label){c.save();c.textAlign='center';c.font='700 14px "Barlow Condensed"';c.fillStyle='#dfff9b';c.fillText(label,x,ground-h-48);c.restore();}
+}
+export function drawChariot(c,e,camera,time){if(!art.ready)return;const x=e.x-camera,y=e.y-(e.hover||75)-70,w=385,h=w*art.chariot.height/art.chariot.width;c.save();c.translate(x,y);c.rotate(Math.sin(time*2)*.035);c.scale(e.dir===1?-1:1,1);if(e.hitTime>.17)c.filter='brightness(1.8)';c.drawImage(art.chariot,-w/2,-h/2,w,h);c.filter='none';drawFlame(c,w*.37,h*.22,1,'rifle',time);if(e.muzzleTime>0)drawFlame(c,-w*.035,h*.29,-1,'minigun',time);c.restore();}
+export function drawStoryPanel(c,line,time){
+ if(!art.ready)return;const panel=line.side==='cobrala'?2:line.side==='cobra'?1:0;
+ const scale=1.03+Math.sin(time*.15)*.015;c.save();c.translate(720,400);c.scale(scale,scale);c.drawImage(art.panels,-720,-400,1440,800);c.restore();c.fillStyle='#020b0770';for(let n=0;n<3;n++)if(n!==panel)c.fillRect(n*480,0,480,800);
+ const grad=c.createLinearGradient(0,0,0,800);grad.addColorStop(0,'#020b07aa');grad.addColorStop(.35,'#020b0700');grad.addColorStop(1,'#020b07ee');c.fillStyle=grad;c.fillRect(0,0,1440,800);
+}

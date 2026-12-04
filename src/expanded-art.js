@@ -9,6 +9,7 @@ export function cleanSprite(source,sx,sy,w,h,trim=true){
 export async function loadExpandedArtwork(){
  const result={};await Promise.all([6,7,8,9,10,11,12,13,14].map(async i=>{const im=await load(assetURL(`run${i}.png`));result[i]=cleanSprite(im,0,0,Math.round(im.width/4),Math.round(im.height/2));}));
  const villains=await load(assetURL('villains.png'));for(let i=0;i<5;i++){const left=Math.round(i*villains.width/5),right=Math.round((i+1)*villains.width/5);result[15+i]=cleanSprite(villains,left,0,right-left,villains.height);}
+ const cobraLa=await load(assetURL('cobra-la-cast.png'));const edges=[0,568,915,1612,cobraLa.width];for(let i=0;i<4;i++){const left=edges[i],right=edges[i+1];result[20+i]=cleanSprite(cobraLa,left,0,right-left,cobraLa.height);}
  return result;
 }
 export const portraits=new Map();

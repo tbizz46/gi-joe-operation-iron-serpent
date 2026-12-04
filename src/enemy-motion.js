@@ -9,13 +9,19 @@ export const ENEMY_MOTION={
  17:{speed:150,jump:600,interval:3.9,range:420},
  18:{speed:170,jump:610,interval:3.7,range:360},
  19:{speed:130,jump:580,interval:4.3,range:440},
+ 20:{speed:145,jump:590,interval:4.4,range:350},
+ 21:{speed:205,jump:720,interval:3.2,range:250},
+ 22:{speed:155,jump:780,interval:3.8,range:270},
 };
 export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  const oldX=enemy.x,oldGround=enemy.ground??enemy.y;
  enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
  const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0;
  const facing=player.x<enemy.x?-1:1;enemy.dir=facing;
- if(enemy.vehicle){
+ if(enemy.chariot){
+  enemy.flightTime=(enemy.flightTime||0)+dt;const goal=clamp(player.x+Math.cos(enemy.flightTime*.6)*650,350,worldWidth-250);enemy.x+=clamp(goal-enemy.x,-210*dt,210*dt);enemy.hover=75+Math.sin(enemy.flightTime*2.1)*38;enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-75*dt,75*dt),520,735);enemy.y=enemy.ground;enemy.vy=0;
+ }else if(enemy.vehicle){
+  if(enemy.vehicleType){enemy.x=clamp(enemy.x+clamp(player.x-facing*550-enemy.x,-95*dt,95*dt),160,worldWidth-170);}
   enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-35*dt,35*dt),500,745);enemy.y=enemy.ground;enemy.vy=0;
  }else{
   enemy.jumpTimer??=.8+(enemy.sprite%3)*.28;

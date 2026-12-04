@@ -2,7 +2,9 @@
 
 [Play the game](https://tbizz46.github.io/gi-joe-operation-iron-serpent/) · [Source on GitHub](https://github.com/tbizz46/gi-joe-operation-iron-serpent)
 
-A six-mission browser action campaign. Choose three from twelve G.I. Joe operatives, collect guns and ammunition from defeated Cobra soldiers, and use each operative’s special move. The campaign ends with three-person boarding of the Tomahawk and an aerial battle against Cobra Commander’s Cobra Rattler attack jet.
+Created by **Terence Boyce** · **Codex assisted**.
+
+A nine-mission browser action campaign. Choose three from twelve G.I. Joe operatives, collect guns and ammunition from defeated Cobra soldiers, and use each operative’s special move. After the Tomahawk–Rattler dogfight, pursue Cobra in three separate land vehicles, fight Cobra-La, and bring down Serpentor’s Air Chariot. Presidential briefings and Cobra planning cutscenes connect all nine chapters.
 
 ## Run
 
@@ -18,6 +20,9 @@ A six-mission browser action campaign. Choose three from twelve G.I. Joe operati
 | 04 | Desert arsenal | Destro: Rocket Barrage; Baroness: Sniper Lock |
 | 05 | Frozen mountain citadel | Serpentor: Venom Fan |
 | 06 | Jungle airfield | Cobra Commander: strafing Rattler cannon fire, wing missiles and afterburners |
+| 07 | Armored pursuit | Cobra Stinger rocket jeeps and H.I.S.S. tanks |
+| 08 | Cobra-La | Royal Guards, Pythona: Venom Claw Ambush; Nemesis Enforcer: Wing Dive |
+| 09 | Cobra-La sky gate | Serpentor’s Air Chariot: Cannon Lock and Emperor’s Fury |
 
 Campaign selection can start any mission. The selected roster persists in this browser. Squad selection before deployment starts the chosen mission anew. Infantry health, weapons and ammo carry between missions with a small rifle resupply. Failed aerial fights can be retried immediately without repeating the approach.
 
@@ -48,14 +53,14 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 
 | Key | Action |
 | --- | --- |
-| WASD / arrows | Move across firing lanes / fly |
+| WASD / arrows | Move across firing lanes / drive / fly |
 | J / hold click | Fire equipped gun / aircraft cannon |
 | Space | Jump |
 | C (hold) | Duck |
-| Shift / L | Roll / aircraft flares |
-| K | Grenade / aircraft guided missile |
-| E | Board Tomahawk near the open door |
-| 1 / 2 / 3 | Switch squad leader on foot |
+| Shift / L | Roll / vehicle boost / aircraft flares |
+| K | Grenade / vehicle rockets / aircraft guided missile |
+| E | Board Tomahawk or the three land vehicles when nearby |
+| 1 / 2 / 3 | Switch operative on foot or when driving |
 | Q / R / T | Lead / support 1 / support 2 special |
 | B | Cycle available guns |
 | P / Escape | Pause / resume |
@@ -79,9 +84,9 @@ The G.I. Joe theme audio has not yet been supplied. **Soundtrack → Choose Them
 - `air-combat.js`, `siege-art.js`: aerial encounter logic and vehicle rendering.
 - `main.js`: game loop, scene drawing, UI and input integration.
 
-New environment and character artwork matches the existing painted style. Visible salvage art reuses painted guns, missile and ammunition details from existing character/vehicle assets. The Tomahawk, Cobra Rattler and H.I.S.S. designs reference the toy franchise; Cobra Commander pilots the Rattler in the finale. References: [Tomahawk](https://www.3djoes.com/tomahawk.html), [H.I.S.S.](https://www.3djoes.com/cobra-hiss.html).
+New environment and character artwork matches the existing painted style. Visible salvage art reuses painted guns, missile and ammunition details from existing character/vehicle assets. The Tomahawk, Cobra Rattler and H.I.S.S. designs reference the toy franchise; Cobra Commander pilots the Rattler before the new Cobra-La campaign finale. References: [Tomahawk](https://www.3djoes.com/tomahawk.html), [H.I.S.S.](https://www.3djoes.com/cobra-hiss.html).
 
-## Combat feedback and the Rattler finale
+## Combat feedback and the Rattler dogfight
 
 Rifle, heavy gun and rotary-gun rounds originate at the same nozzle positions used by the visible muzzle flashes. The launcher fires a separate rocket with exhaust, a slower travel speed and area damage, and has a visible launch tube/backblast. Painted comic effects provide impact starbursts, metallic sparks and explosion clouds with code-native impact lettering. Characters recoil and briefly flash when hit. Comic captions are throttled to keep fast gunfire readable. The Rattler replaces the earlier stationary mech: it strafes in both axes, aims its nose cannon and launches guided wing missiles. Its hitbox follows the moving fuselage, with a smaller cockpit critical zone.
 
@@ -109,3 +114,13 @@ PAGES_BASE_PATH=/gi-joe-operation-iron-serpent/ npx vite preview
 ```
 
 Theme files selected in Soundtrack stay in the individual browser's IndexedDB. No uploaded theme recording is stored in this repository or sent to GitHub.
+
+## Story, vehicles, voices and credits
+
+The title screen, browser title and footer credit Terence Boyce and say “Codex assisted.” Each chapter opens with an illustrated cutscene: a fictional president issues mission orders, Cobra Commander and Serpentor plan their conquest, and Golobulus introduces Cobra-La. Next/Back and Enter/Space advance dialogue; Skip or Escape starts combat. The epilogue follows Serpentor’s defeat. Combat freezes during cutscenes.
+
+At the parked convoy press E: the leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Guided Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields both H.I.S.S. tanks and Stinger rocket jeeps.
+
+Local synthesized voice clips call “YO JOE!”, “COOBRAAAA!” and “COOOBRAAA-LALALALALA!” at mission starts and enemy encounters. These clips are generated with eSpeak NG and chorus processing, and play even when the browser has no speech voices installed. Narration uses browser speech synthesis where available; readable dialogue always remains. Soundtrack has a voice toggle and a battle-cry test. Master mute stops voices as well as music/effects. No official actor recordings are bundled.
+
+`npm run test:campaign` checks chapter dialogue navigation, title credits, three-person boarding, driving and gunfire, rockets, mounted specials, Cobra-La, a playable Air Chariot battle, local voice-clip playback, the Rattler-to-convoy transition, and mobile cutscene controls. It requires Playwright and Chromium, like the deployment browser suite. `npm test` also covers all twelve mounted specials, vehicle bounds, cannon nozzles, Cobra-La acrobatics and Serpentor’s telegraphed chariot attack. New art is loaded through the same deployment readiness gate as existing assets.

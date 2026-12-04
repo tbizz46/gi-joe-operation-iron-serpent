@@ -2,8 +2,8 @@ import {assetURL} from './asset-url.js';
 // Full-body painted run frames preserve the original five character designs.
 // No body part is stretched, rotated independently, or replaced by a 3D model.
 const atlases=[];
-export const runAtlasStatus=()=>({ready:Array.from({length:20},(_,i)=>i).every(i=>!!atlases[i]),frames:8,style:'original-character full-body frames'});
-export const runAtlasReady=Promise.all(Array.from({length:20},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
+export const runAtlasStatus=()=>({ready:Array.from({length:21},(_,i)=>i).every(i=>!!atlases[i]),frames:8,style:'original-character full-body frames'});
+export const runAtlasReady=Promise.all(Array.from({length:21},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
  const image=new Image();image.onerror=reject;image.onload=()=>{
   const frames=[];
   for(let frame=0;frame<8;frame++){

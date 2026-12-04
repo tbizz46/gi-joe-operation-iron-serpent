@@ -20,7 +20,7 @@ export function activateSpecial(state,actor,hooks){
  if(def.id==='jinx'){damage(near.filter(e=>Math.abs(e.x-actor.x)<300),180);state.shots=state.shots.filter(b=>!b.enemy||Math.abs(b.x-actor.x)>450);state.shield=1.5;}
  return true;
 }
-export const BOSS_MOVES={shadow:'BLADE DASH',bludd:'MISSILE VOLLEY',zartan:'CHAMELEON AMBUSH',firefly:'SABOTAGE MINES',destro:'ROCKET BARRAGE',baroness:'SNIPER LOCK',serpentor:'VENOM FAN'};
+export const BOSS_MOVES={shadow:'BLADE DASH',bludd:'MISSILE VOLLEY',zartan:'CHAMELEON AMBUSH',firefly:'SABOTAGE MINES',destro:'ROCKET BARRAGE',baroness:'SNIPER LOCK',serpentor:'VENOM FAN',pythona:'VENOM CLAW AMBUSH',nemesis:'WING DIVE',chariot:'AIR CHARIOT CANNON LOCK'};
 export function updateBossSpecial(enemy,state,dt,hooks){
  if(!enemy.boss||!enemy.power||enemy.hp<=0)return;
  enemy.specialTimer=(enemy.specialTimer??2.8)-dt;
@@ -33,5 +33,8 @@ export function updateBossSpecial(enemy,state,dt,hooks){
   if(enemy.power==='firefly')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*135,ground:warning.lane+i*35,y:warning.lane+i*35,life:1.35,max:1.35,damage:20,radius:100,enemy:true});
   if(enemy.power==='baroness'){hooks.shot(enemy.x,enemy.y-104,dir,true,24,warning.lane);const b=state.shots.at(-1);b.vx=dir*1600;b.y=warning.lane-104;}
   if(enemy.power==='serpentor')for(let i=-2;i<=2;i++){hooks.shot(enemy.x,enemy.y-90,dir,true,9,warning.lane+i*30);state.shots.at(-1).poison=true;}
+  if(enemy.power==='pythona'){enemy.cloak=1.8;enemy.x=Math.max(150,Math.min(state.worldWidth-150,warning.x+dir*90));enemy.ground=warning.lane;enemy.y=enemy.ground;for(let i=-1;i<=1;i++){hooks.shot(enemy.x,warning.lane-85,dir,true,10,warning.lane+i*28);state.shots.at(-1).poison=true;}}
+  if(enemy.power==='nemesis'){for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*170,ground:warning.lane,life:.45+Math.abs(i)*.2,max:.65,damage:22,radius:115,enemy:true});enemy.vy=-820;}
+  if(enemy.power==='chariot'){const enraged=enemy.hp<enemy.max*.4;enemy.moveName=enraged?'EMPEROR’S FURY':'CANNON LOCK';for(let i=-2;i<=2;i++)state.charges.push({x:warning.x+i*150,ground:warning.lane+i*15,life:.7+Math.abs(i)*.15,max:1,damage:enraged?34:25,radius:105,enemy:true});for(let i=-2;i<=2;i++){hooks.shot(enemy.x,warning.lane-95,dir,true,enraged?15:11,warning.lane+i*34);state.shots.at(-1).poison=true;}enemy.specialTimer=enraged?3.8:5.5;}
  }else if(enemy.specialTimer<=0){enemy.warning={life:.95,x:state.x,lane:state.ground,name:BOSS_MOVES[enemy.power]};hooks.warn(enemy.name+': '+BOSS_MOVES[enemy.power]);}
 }

@@ -1,0 +1,37 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const base=process.env.GAME_URL||'http://127.0.0.1:3000';
+(async()=>{
+const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:1100}}),errors=[],bad=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)bad.push(r.url());});
+ await page.goto(base);await page.waitForFunction(()=>window.gameSnapshot?.().assetsReady,null,{timeout:60000});
+ assert.match(await page.title(),/Terence Boyce.*Codex assisted/);assert.match(await page.locator('.creator-credit').innerText(),/Terence Boyce/);
+ await page.screenshot({path:'/workspace/joe-creator-title.png'});
+ async function mission(n){await page.locator('#campaign').click();await page.locator(`[data-mission="${n}"]`).click();await page.locator('#squad-deploy').click();await page.waitForFunction(()=>gameSnapshot().mode==='cutscene');assert.equal((await page.evaluate(()=>gameSnapshot())).stage,n);}
+ await mission(1);assert.match(await page.locator('#story-speaker').innerText(),/PRESIDENT/);await page.screenshot({path:'/workspace/joe-president-cutscene.png'});await page.locator('#story-next').click();assert.equal((await page.evaluate(()=>gameSnapshot())).story.index,1);await page.locator('#story-back').click();assert.equal((await page.evaluate(()=>gameSnapshot())).story.index,0);await page.locator('#story-skip').click();assert.equal((await page.evaluate(()=>gameSnapshot())).mode,'playing');
+ await mission(7);await page.locator('#story-skip').click();await page.keyboard.down('d');await page.waitForTimeout(300);await page.keyboard.up('d');await page.keyboard.press('e');await page.waitForFunction(()=>gameSnapshot().convoy?.phase==='driving');
+ let s=await page.evaluate(()=>gameSnapshot());assert(s.convoy.members.every(m=>m.mounted));assert.equal(new Set(s.convoy.members.map(m=>m.type)).size,3);
+ await page.screenshot({path:'/workspace/joe-vehicle-convoy.png'});
+ const x=s.x,g=s.ground;await page.keyboard.down('d');await page.keyboard.down('w');await page.keyboard.down('j');await page.waitForTimeout(500);await page.keyboard.up('d');await page.keyboard.up('w');await page.keyboard.up('j');s=await page.evaluate(()=>gameSnapshot());assert(s.x>x&&s.ground<g);assert(s.shots>0);await page.keyboard.press('k');await page.waitForTimeout(80);assert((await page.evaluate(()=>gameSnapshot())).convoy.missileCooldown>0);
+ await page.keyboard.press('q');await page.keyboard.press('r');await page.keyboard.press('t');await page.waitForTimeout(100);s=await page.evaluate(()=>gameSnapshot());assert(Object.values(s.specials).every(l=>l.uses===1));await page.keyboard.press('2');await page.waitForTimeout(70);assert.equal((await page.evaluate(()=>gameSnapshot())).hero,'scarlett');
+ await mission(8);assert.match(await page.locator('#story-text').innerText(),/Cobra-La/);await page.screenshot({path:'/workspace/joe-cobrala-cutscene.png'});await page.locator('#story-skip').click();await page.keyboard.down('d');await page.keyboard.down('j');await page.waitForTimeout(1600);await page.keyboard.up('d');await page.keyboard.up('j');s=await page.evaluate(()=>gameSnapshot());assert(s.targets.some(e=>e.sprite===20&&e.motionCounts.run>0));assert.equal(s.bosses.length,2);await page.screenshot({path:'/workspace/joe-cobrala-combat.png'});
+ await mission(9);assert.match(await page.locator('#story-text').innerText(),/Air Chariot/);await page.screenshot({path:'/workspace/joe-serpentor-story.png'});await page.locator('#story-skip').click();await page.keyboard.down('d');await page.waitForTimeout(300);await page.keyboard.up('d');await page.keyboard.press('e');await page.waitForFunction(()=>gameSnapshot().convoy.phase==='driving');
+ await page.keyboard.down('d');await page.keyboard.down('j');await page.waitForTimeout(1900);await page.keyboard.up('d');await page.keyboard.press('q');await page.keyboard.press('r');await page.keyboard.press('t');
+ s=await page.evaluate(()=>gameSnapshot());console.log('Final battle before combat:',JSON.stringify({boss:s.bosses[0],health:s.health,armor:s.convoy.members[0]}));
+ await page.screenshot({path:'/workspace/joe-air-chariot-battle.png'});
+ for(let i=0;i<50;i++){
+  s=await page.evaluate(()=>gameSnapshot());if(['lost','won','cutscene'].includes(s.mode))break;
+  const b=s.bosses[0];const dy=b.ground-s.ground;const vertical=dy>12?'s':dy< -12?'w':null;if(vertical)await page.keyboard.down(vertical);
+  if(i%4===0)await page.keyboard.press('k');if(i%6===0)await page.keyboard.press('Shift');if(i%12===0){await page.keyboard.press('q');await page.keyboard.press('r');await page.keyboard.press('t');}
+  await page.waitForTimeout(250);if(vertical)await page.keyboard.up(vertical);
+ }
+ await page.keyboard.up('j');s=await page.evaluate(()=>gameSnapshot());console.log('Final battle result:',JSON.stringify({mode:s.mode,boss:s.bosses[0],armor:s.convoy.members[0],voices:s.voices}));assert(s.bosses[0].hp<4200);if(s.mode==='cutscene'){assert.equal(s.story.stage,'victory');await page.locator('#story-skip').click();assert.equal((await page.evaluate(()=>gameSnapshot())).mode,'won');}
+ await page.locator('#music-open').click();await page.locator('#voice-test').click();await page.waitForTimeout(500);const voice=await page.evaluate(()=>gameSnapshot().voices.clip);assert(voice&&voice.playing&&voice.duration>0);await page.locator('#voices-toggle').click();assert.equal((await page.evaluate(()=>gameSnapshot())).voices.enabled,false);
+ assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);console.log('PASS story navigation, credits, new missions, three vehicles, weapons, specials, Cobra-La and chariot combat; no browser errors');
+ await page.close();
+ const transition=await browser.newPage(),transitionErrors=[];transition.on('pageerror',e=>transitionErrors.push(e.message));await transition.route('**/src/main.js*',async route=>{const response=await route.fetch();const source=await response.text();await route.fulfill({response,body:source+`\nwindow.testRattlerVictory=()=>{start(3,{airborne:true});endStory();state.encounter.phase='victory';state.encounter.destroyTime=3;};`});});await transition.goto(base);await transition.waitForFunction(()=>window.gameSnapshot?.().assetsReady);await transition.evaluate(()=>testRattlerVictory());await transition.waitForFunction(()=>gameSnapshot().stage===7);assert.equal((await transition.evaluate(()=>gameSnapshot())).story.stage,7);assert.deepEqual(transitionErrors,[]);console.log('PASS completed Rattler fight advances into convoy cutscene without stale encounter errors');await transition.close();
+ const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await mobile.goto(base);await mobile.waitForFunction(()=>window.gameSnapshot?.().assetsReady);await mobile.locator('#deploy').tap();await mobile.locator('#squad-deploy').tap();await mobile.waitForFunction(()=>gameSnapshot().mode==='cutscene');await mobile.screenshot({path:'/workspace/joe-story-mobile.png'});await mobile.locator('#story-next').tap();await mobile.locator('#story-skip').tap();assert.equal((await mobile.evaluate(()=>gameSnapshot())).mode,'playing');assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));console.log('PASS mobile cutscene controls and layout');
+}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,8 +1,8 @@
 import {assetURL} from './asset-url.js';
 import {flipProgress} from './enemy-motion.js';
 const atlases=[];
-export const actionAtlasStatus=()=>({ready:Array.from({length:20},(_,i)=>i).every(i=>!!atlases[i])});
-export const actionAtlasReady=Promise.all(Array.from({length:20},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
+export const actionAtlasStatus=()=>({ready:Array.from({length:21},(_,i)=>i).every(i=>!!atlases[i])});
+export const actionAtlasReady=Promise.all(Array.from({length:21},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
  const image=new Image();image.onerror=reject;image.onload=()=>{
   const frames=[];
   for(let frame=0;frame<8;frame++){
