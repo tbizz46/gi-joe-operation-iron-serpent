@@ -7,7 +7,7 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1100}}),errors=[],bad=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)bad.push(r.url());});
  await page.goto(base);await page.waitForFunction(()=>window.gameSnapshot?.().assetsReady,null,{timeout:60000});
- assert.match(await page.title(),/Terence Boyce.*Codex assisted/);assert.match(await page.locator('.creator-credit').innerText(),/Terence Boyce/);
+ assert.match(await page.title(),/Terence Boyce.*Codex assisted/);assert.match(await page.locator('h1').innerText(),/Terence Boyce’s/i);assert.match(await page.locator('.creator-credit').innerText(),/fan-made/i);
  await page.screenshot({path:'/workspace/joe-creator-title.png'});
  async function mission(n){await page.locator('#campaign').click();await page.locator(`[data-mission="${n}"]`).click();await page.locator('#squad-deploy').click();await page.waitForFunction(()=>gameSnapshot().mode==='cutscene');assert.equal((await page.evaluate(()=>gameSnapshot())).stage,n);}
  await mission(1);assert.match(await page.locator('#story-speaker').innerText(),/PRESIDENT/);await page.screenshot({path:'/workspace/joe-president-cutscene.png'});await page.locator('#story-next').click();assert.equal((await page.evaluate(()=>gameSnapshot())).story.index,1);await page.locator('#story-back').click();assert.equal((await page.evaluate(()=>gameSnapshot())).story.index,0);await page.locator('#story-skip').click();assert.equal((await page.evaluate(()=>gameSnapshot())).mode,'playing');

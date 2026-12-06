@@ -1,8 +1,8 @@
-# G.I. Joe: Operation Iron Serpent
+# Terence Boyce’s G.I. Joe: Operation Iron Serpent
 
 [Play the game](https://tbizz46.github.io/gi-joe-operation-iron-serpent/) · [Source on GitHub](https://github.com/tbizz46/gi-joe-operation-iron-serpent)
 
-Created by **Terence Boyce** · **Codex assisted**.
+A fan-made game by **Terence Boyce** · **Codex assisted**.
 
 A nine-mission browser action campaign. Choose three from twelve G.I. Joe operatives, collect guns and ammunition from defeated Cobra soldiers, and use each operative’s special move. After the Tomahawk–Rattler dogfight, pursue Cobra in three separate land vehicles, fight Cobra-La, and bring down Serpentor’s Air Chariot. Presidential briefings and Cobra planning cutscenes connect all nine chapters.
 
@@ -117,7 +117,7 @@ Theme files selected in Soundtrack stay in the individual browser's IndexedDB. N
 
 ## Story, vehicles, voices and credits
 
-The title screen, browser title and footer credit Terence Boyce and say “Codex assisted.” Each chapter opens with an illustrated cutscene: a fictional president issues mission orders, Cobra Commander and Serpentor plan their conquest, and Golobulus introduces Cobra-La. Next/Back and Enter/Space advance dialogue; Skip or Escape starts combat. The epilogue follows Serpentor’s defeat. Combat freezes during cutscenes.
+The main title and browser title read “Terence Boyce’s G.I. Joe: Operation Iron Serpent.” The title screen and footer identify it as a fan-made game and say “Codex assisted.” Each chapter opens with an illustrated cutscene: a fictional president issues mission orders, Cobra Commander and Serpentor plan their conquest, and Golobulus introduces Cobra-La. Next/Back and Enter/Space advance dialogue; Skip or Escape starts combat. The epilogue follows Serpentor’s defeat. Combat freezes during cutscenes.
 
 At the parked convoy press E: the leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Guided Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields both H.I.S.S. tanks and Stinger rocket jeeps.
 
