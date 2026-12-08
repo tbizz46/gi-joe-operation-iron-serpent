@@ -1,0 +1,20 @@
+// Stage-authored enemies enter in finite, alternating left/right waves.
+// Keeping reserves in the enemy list also keeps campaign clear checks honest.
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+export function prepareEncounters(enemies,stage,width){
+ const troops=enemies.filter(e=>!e.boss);
+ for(const e of troops)e.reserve=true;
+ for(const e of enemies.filter(e=>e.boss))if(e.power==='pythona')e.attackSide=-1;else if(e.power==='nemesis')e.attackSide=1;
+ return {wave:0,total:Math.ceil(troops.length/4),queue:troops,active:[],lock:null,timer:0,cue:0,spawned:{left:0,right:0},nextX:0,stage,width};
+}
+export function updateEncounters(state,dt,screenWidth=1440){
+ const d=state.encounters;if(!d)return null;d.timer+=dt;d.cue=Math.max(0,d.cue-dt);if(!d.total)return null;
+ if(d.lock&&d.active.every(e=>e.hp<=0)){const bossNearby=state.enemies.some(e=>e.boss&&e.hp>0&&e.x>d.lock.left-80&&e.x<d.lock.right+80);d.lock=null;d.cue=bossNearby?0:3;d.nextX=Math.min(state.worldWidth-600,Math.max(state.x+650,(d.queue[0]?.x??state.x+1220)-400));return bossNearby?'boss':'clear';}
+ if(d.lock){state.x=clamp(state.x,d.lock.left+110,d.lock.right-110);return null;}
+ if(!d.queue.length||state.x<d.nextX||state.convoy&&!state.mounted)return null;
+ const left=clamp(state.camera,0,Math.max(0,state.worldWidth-screenWidth));
+ d.lock={left,right:left+screenWidth};d.wave++;d.active=d.queue.splice(0,4);d.cue=2.8;
+ d.active.forEach((e,i)=>{const side=i%2===0?-1:1;e.reserve=false;e.entering=true;e.attackSide=side;e.arenaLeft=left+90;e.arenaRight=left+screenWidth-90;e.entryLeft=left+75;e.entryRight=left+screenWidth-75;e.x=side<0?left-115-Math.floor(i/2)*85:left+screenWidth+115+Math.floor(i/2)*85;e.ground=clamp(state.ground+(i%3-1)*55,525,725);e.y=e.ground;e.vy=0;e.fire=2.4+i*.3;e.jumpTimer=2+i*.3;d.spawned[side<0?'left':'right']++;});
+ return 'ambush';
+}
+export function encounterSnapshot(d){return d?{wave:d.wave,total:d.total,reserves:d.queue.length,active:d.active.filter(e=>e.hp>0).length,locked:!!d.lock,cue:d.cue,spawned:{...d.spawned}}:null;}

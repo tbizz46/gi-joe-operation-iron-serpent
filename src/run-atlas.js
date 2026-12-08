@@ -1,9 +1,9 @@
 import {assetURL} from './asset-url.js';
 // Full-body painted run frames preserve the original five character designs.
 // No body part is stretched, rotated independently, or replaced by a 3D model.
-const atlases=[];
-export const runAtlasStatus=()=>({ready:Array.from({length:21},(_,i)=>i).every(i=>!!atlases[i]),frames:8,style:'original-character full-body frames'});
-export const runAtlasReady=Promise.all(Array.from({length:21},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
+const atlases=[],samples={};
+export const runAtlasStatus=()=>({ready:Array.from({length:23},(_,i)=>i).every(i=>!!atlases[i]),frames:8,samples:Object.fromEntries(Object.entries(samples).map(([i,s])=>[i,{...s}])),style:'original-character full-body frames'});
+export const runAtlasReady=Promise.all(Array.from({length:23},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
  const image=new Image();image.onerror=reject;image.onload=()=>{
   const frames=[];
   for(let frame=0;frame<8;frame++){
@@ -19,7 +19,7 @@ export const runAtlasReady=Promise.all(Array.from({length:21},(_,i)=>i).map(inde
    // Register each frame by the head rather than its changing foot position.
    // This holds the rifle-carrying torso steady through the entire stride.
    let headFront=0;
-   for(let y=minY;y<Math.min(canvas.height,minY+canvas.height*.16);y++)for(let x=0;x<canvas.width;x++)if(pixels.data[(y*canvas.width+x)*4+3]>240)headFront=Math.max(headFront,x);
+   for(let y=minY;y<Math.min(canvas.height,minY+canvas.height*.16);y++)for(let x=0;x<canvas.width;x++)if((index<21||x>canvas.width*.35&&x<canvas.width*.8)&&pixels.data[(y*canvas.width+x)*4+3]>240)headFront=Math.max(headFront,x);
    ctx.putImageData(pixels,0,0);frames.push({canvas,minY,maxY,headFront:headFront||canvas.width*.6});
   }
   const height=Math.max(...frames.map(frame=>frame.maxY-frame.minY));
@@ -31,6 +31,7 @@ export function drawRunPose(ctx,index,x,y,height,dir,motion,flash=false,opacity=
  let frame;
  if((motion.air||0)>1){const velocity=motion.vy||0;frame=velocity< -180?3:velocity<180?2:0;}
  else {const duration=motion.pose?.duration||.7,cycle=motion.pose?.cycle??(motion.clock||0)*.92;frame=Math.floor(((cycle/duration)%1+1)%1*8)%8;}
+ samples[index]={frame,calls:(samples[index]?.calls||0)+1};
  const sprite=atlas.frames[frame],scale=height/atlas.height,landing=motion.landing||0;
  ctx.save();ctx.translate(x,y);ctx.scale(dir*(1+landing*.035),1-landing*.08);ctx.globalAlpha=opacity*(flash?.5:1);
  ctx.drawImage(sprite.canvas,-sprite.headFront*scale+height*.075,-height-sprite.minY*scale,sprite.canvas.width*scale,sprite.canvas.height*scale);ctx.restore();return true;

@@ -1,3 +1,4 @@
+import {depthScale} from './depth.js';
 import {advanceMotion} from './motion-state.js';
 import {hero} from './roster.js';
 export const VEHICLES={vamp:{name:'VAMP',art:0,max:260,speed:375,interval:.11,damage:29,muzzle:9,height:190,width:290},mobat:{name:'MOBAT',art:1,max:380,speed:270,interval:.55,damage:120,muzzle:174,height:109,width:340},ram:{name:'RAM',art:2,max:200,speed:450,interval:.065,damage:21,muzzle:28,height:65,width:205}};
@@ -17,12 +18,12 @@ export function driveConvoy(s,keys,dt,{boost=false}={}){
  s.squad.forEach((a,i)=>{const ax=a.x,ag=a.ground;a.x+=(s.x-(i+1)*205-a.x)*Math.min(1,dt*5);a.ground=clamp(a.ground+(s.ground+(i===0?-65:35)-a.ground)*Math.min(1,dt*5),520,735);a.y=a.ground;a.vy=0;a.air=0;advanceMotion(a,Math.hypot(a.x-ax,a.ground-ag),dt,a.ground);});
 }
 export function vehicleShot(s,a,missile=false){
- const v=VEHICLES[s.loadouts[a.hero].vehicleType];const bullet={x:a.x+a.dir*v.muzzle,y:a.y-v.height,lane:a.ground,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};
- const target=s.enemies.filter(e=>e.hp>0&&(e.x-a.x)*a.dir>0&&Math.abs(e.x-a.x)<1200&&Math.abs(e.ground-a.ground)<100).sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target){const duration=Math.max(.12,Math.abs(target.x-bullet.x)/Math.abs(bullet.vx));bullet.vy=(target.y-(target.chariot?(target.hover||75)+50:100)-bullet.y)/duration;bullet.lane=target.ground;}return bullet;
+ const v=VEHICLES[s.loadouts[a.hero].vehicleType];const scale=depthScale(a.ground),bullet={x:a.x+a.dir*v.muzzle*scale,y:a.y-v.height*scale,lane:a.ground,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};
+ const target=s.enemies.filter(e=>e.hp>0&&!e.reserve&&(e.x-a.x)*a.dir>0&&Math.abs(e.x-a.x)<1200&&Math.abs(e.ground-a.ground)<100).sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target){const duration=Math.max(.12,Math.abs(target.x-bullet.x)/Math.abs(bullet.vx));bullet.vy=(target.y-(target.chariot?(target.hover||75)+50:100*depthScale(target.ground))-bullet.y)/duration;bullet.lane=target.ground;}return bullet;
 }
 export function activateVehicleSpecial(s,a,hooks){
  const def=hero(a.hero),l=s.loadouts[a.hero];if(!a.mounted||l.specialCooldown>0)return false;l.specialCooldown=def.cooldown;l.specialUses++;a.specialTime=1.2;a.specialName=VEHICLE_SPECIALS[a.hero];hooks.effect(a.x,a.y-70,def.color,30);
- const living=s.enemies.filter(e=>e.hp>0),near=living.filter(e=>Math.abs(e.x-a.x)<1000);const hit=(targets,amount)=>targets.forEach(e=>hooks.hit(e,amount,e.x,e.y-85));
+ const living=s.enemies.filter(e=>e.hp>0&&!e.reserve),near=living.filter(e=>Math.abs(e.x-a.x)<1000);const hit=(targets,amount)=>targets.forEach(e=>hooks.hit(e,amount,e.x,e.y-85));
  if(a.hero==='duke')s.rally=6;
  if(a.hero==='scarlett'){const target=near.slice().sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)s.charges.push({x:target.x,ground:target.ground,life:.4,max:.4,damage:320,radius:210,enemy:false});}
  if(a.hero==='snake'){near.forEach(e=>e.stun=3);s.shield=1.5;s.convoy.boostTime=1.3;}

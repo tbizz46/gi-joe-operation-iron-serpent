@@ -3,13 +3,13 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const ENEMY_MOTION={
  3:{speed:180,jump:640,interval:3.3,range:310},
  4:{speed:105,jump:520,interval:4.8,range:450},
- 5:{speed:115,jump:530,interval:5.1,range:370},
+ 5:{speed:115,jump:530,interval:5.1,range:230},
  15:{speed:110,jump:530,interval:4.9,range:470},
  16:{speed:155,jump:590,interval:4.1,range:550},
  17:{speed:150,jump:600,interval:3.9,range:420},
  18:{speed:170,jump:610,interval:3.7,range:360},
  19:{speed:130,jump:580,interval:4.3,range:440},
- 20:{speed:145,jump:590,interval:4.4,range:350},
+ 20:{speed:145,jump:590,interval:4.4,range:245},
  21:{speed:205,jump:720,interval:3.2,range:250},
  22:{speed:155,jump:780,interval:3.8,range:270},
 };
@@ -18,30 +18,32 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
  const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0;
  const facing=player.x<enemy.x?-1:1;enemy.dir=facing;
+ const arenaLeft=Math.max(120,enemy.arenaLeft??120),arenaRight=Math.min(worldWidth-120,enemy.arenaRight??worldWidth-120);
  if(enemy.chariot){
   enemy.flightTime=(enemy.flightTime||0)+dt;const goal=clamp(player.x+Math.cos(enemy.flightTime*.6)*650,350,worldWidth-250);enemy.x+=clamp(goal-enemy.x,-210*dt,210*dt);enemy.hover=75+Math.sin(enemy.flightTime*2.1)*38;enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-75*dt,75*dt),520,735);enemy.y=enemy.ground;enemy.vy=0;
  }else if(enemy.vehicle){
-  if(enemy.vehicleType){enemy.x=clamp(enemy.x+clamp(player.x-facing*550-enemy.x,-95*dt,95*dt),160,worldWidth-170);}
+  {const target=clamp(player.x+(enemy.attackSide??-facing)*480,Math.max(160,arenaLeft),Math.min(worldWidth-170,arenaRight));enemy.x=clamp(enemy.x+clamp(target-enemy.x,-130*dt,130*dt),enemy.entering?-250:Math.max(160,arenaLeft),enemy.entering?worldWidth+250:Math.min(worldWidth-170,arenaRight));}
   enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-35*dt,35*dt),500,745);enemy.y=enemy.ground;enemy.vy=0;
  }else{
   enemy.jumpTimer??=.8+(enemy.sprite%3)*.28;
   enemy.jumpTimer-=dt;
   const grounded=enemy.y>=enemy.ground-.5;
-  if(grounded&&enemy.jumpTimer<=0&&!stunned&&!enemy.warning){
+  if(grounded&&enemy.jumpTimer<=0&&!stunned&&!enemy.warning&&!enemy.entering){
    enemy.acrobatics=(enemy.acrobatics||0)+1;const flip=enemy.acrobatics%2===0;
    enemy.vy=-p.jump;enemy.jumpTimer=p.interval;enemy.flipDuration=p.jump*2/1750;enemy.flipTime=flip?enemy.flipDuration:0;
    enemy.motionCounts[flip?'flip':'jump']++;enemy.moveName=flip?'FLIP':'JUMP';
   }
   if(!stunned){
-   const desired=player.x-facing*p.range,dx=desired-enemy.x;
-   const running=Math.abs(dx)>35,flip=enemy.flipTime>0;
-   if(running||flip){const direction=flip?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(flip?185:p.speed)*dt,120,worldWidth-120);enemy.motionCounts.run++;}
+   const desired=clamp(player.x+(enemy.attackSide??-facing)*p.range,Math.max(140,arenaLeft),Math.min(worldWidth-140,arenaRight)),dx=desired-enemy.x;
+   const running=Math.abs(dx)>(enemy.entering?3:35),flip=enemy.flipTime>0;
+   if(running||flip){const direction=flip?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(flip?185:p.speed)*dt,enemy.entering?-250:arenaLeft,enemy.entering?worldWidth+250:arenaRight);enemy.motionCounts.run++;}
    enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-p.speed*.55*dt,p.speed*.55*dt),500,745);
   }
   enemy.y+=enemy.ground-oldGround;enemy.vy+=1750*dt;enemy.y=Math.min(enemy.ground,enemy.y+enemy.vy*dt);
   if(enemy.y>=enemy.ground){enemy.vy=0;enemy.flipTime=0;enemy.moveName=Math.abs(enemy.x-oldX)>dt*12?'RUN':'AIM';}
   else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
  }
+ if(enemy.entering&&enemy.x>=(enemy.entryLeft??120)&&enemy.x<=(enemy.entryRight??worldWidth-120))enemy.entering=false;
  advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground);
  return {running:enemy.run>.03,jumping:enemy.air>1,flipping:enemy.flipTime>0};
 }

@@ -1,8 +1,8 @@
 import {assetURL} from './asset-url.js';
 import {flipProgress} from './enemy-motion.js';
-const atlases=[];
-export const actionAtlasStatus=()=>({ready:Array.from({length:21},(_,i)=>i).every(i=>!!atlases[i])});
-export const actionAtlasReady=Promise.all(Array.from({length:21},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
+const atlases=[],samples={};
+export const actionAtlasStatus=()=>({ready:Array.from({length:23},(_,i)=>i).every(i=>!!atlases[i]),samples:Object.fromEntries(Object.entries(samples).map(([i,s])=>[i,{...s}]))});
+export const actionAtlasReady=Promise.all(Array.from({length:23},(_,i)=>i).map(index=>new Promise((resolve,reject)=>{
  const image=new Image();image.onerror=reject;image.onload=()=>{
   const frames=[];
   for(let frame=0;frame<8;frame++){
@@ -27,6 +27,7 @@ export function drawActionPose(ctx,index,x,y,height,dir,motion,flash){
  const progress=flipping?flipProgress(motion):rolling?Math.max(0,Math.min(.999,1-motion.rollTime/.55)):0;
  const compact=index===2||index===5||index>=6;
  const frame=compact?((rolling||flipping)?[3,2,1,6,7,3][Math.floor(progress*6)]:3):(rolling||flipping)?[2,3,4,5,6,7][Math.floor(progress*6)]:0;
+ samples[index]={frame,flipping,calls:(samples[index]?.calls||0)+1};
  const sprite=atlas.frames[frame],scale=height*(compact?.67:(rolling||flipping)?.6:.55)/atlas.referenceHeight;
  const anchor=(sprite.minX+sprite.maxX)/2;
  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);if(compact&&(rolling||flipping)){ctx.translate(0,-height*.34);ctx.rotate(progress*Math.PI*2);ctx.translate(0,height*.34);}ctx.globalAlpha=flash?.5:1;

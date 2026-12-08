@@ -2,7 +2,7 @@ import {hero} from './roster.js';
 export function activateSpecial(state,actor,hooks){
  const def=hero(actor.hero),loadout=state.loadouts[def.id];if(!loadout||loadout.specialCooldown>0||actor.hidden)return false;
  loadout.specialCooldown=def.cooldown;loadout.specialUses++;actor.specialTime=1.2;actor.specialName=def.special.toUpperCase();
- const living=state.enemies.filter(e=>e.hp>0),near=living.filter(e=>Math.abs(e.x-actor.x)<520&&Math.abs(e.ground-actor.ground)<130);
+ const living=state.enemies.filter(e=>e.hp>0&&!e.reserve),near=living.filter(e=>Math.abs(e.x-actor.x)<520&&Math.abs(e.ground-actor.ground)<130);
  const damage=(targets,amount)=>targets.forEach(e=>hooks.hit(e,amount,e.x,e.y-60));
  const blast=(x,lane,amount,radius=210,delay=.05)=>state.charges.push({x,ground:lane,y:lane,life:delay,max:delay,damage:amount,radius,enemy:false});
  hooks.effect(actor.x,actor.y-70,def.color,30);
