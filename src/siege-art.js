@@ -1,3 +1,4 @@
+import {projectPoint} from './depth.js';
 import {assetURL} from './asset-url.js';
 import {drawFlame,drawComicImpacts} from './combat-fx.js';
 const art={ready:false};
@@ -39,17 +40,17 @@ export function drawRattler(ctx,x,y,{width=460,time=0,hp=1,hit=false,tilt=0}={})
  // Rear engine exhaust grows when Cobra Commander engages afterburners.
  const exhaust=hp<.3?'launcher':'rifle';drawFlame(ctx,width*.39,-height*.16,-1,exhaust,time);drawFlame(ctx,width*.26,-height*.32,-1,exhaust,time+.04);ctx.restore();
 }
-export function drawSiegeProjectiles(ctx,enc,camera=0){
+export function drawSiegeProjectiles(ctx,enc,camera=0,ground=false){
  for(const p of enc.projectiles){
-  const x=p.x-camera,angle=Math.atan2(p.vy,p.vx),friendly=p.team==='friendly';
+  const point=ground?projectPoint(p.x,p.y,p.lane??650,camera):{x:p.x-camera,y:p.y,scale:1},x=point.x,angle=Math.atan2(p.vy,p.vx),friendly=p.team==='friendly';
   if(p.kind==='missile'){
-   ctx.save();ctx.translate(x,p.y);ctx.rotate(angle);ctx.globalAlpha=.32;ctx.fillStyle=friendly?'#b8d8a4':'#dd8878';for(let i=1;i<7;i++){ctx.beginPath();ctx.arc(-i*8,Math.sin(p.age*20-i)*2,2+i*.6,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+   ctx.save();ctx.translate(x,point.y);ctx.rotate(angle);ctx.scale(point.scale,point.scale);ctx.globalAlpha=.32;ctx.fillStyle=friendly?'#b8d8a4':'#dd8878';for(let i=1;i<7;i++){ctx.beginPath();ctx.arc(-i*8,Math.sin(p.age*20-i)*2,2+i*.6,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
    ctx.shadowBlur=12;ctx.shadowColor=friendly?'#b4fa36':'#ff5d32';ctx.drawImage(art.missile,-22,-7,46,14);ctx.restore();
-  }else{ctx.save();ctx.strokeStyle=friendly?'#e5ff88':'#ff704e';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;ctx.lineWidth=friendly?3:4;ctx.beginPath();ctx.moveTo(x,p.y);ctx.lineTo(x-Math.cos(angle)*27,p.y-Math.sin(angle)*27);ctx.stroke();ctx.restore();}
+  }else{ctx.save();ctx.strokeStyle=friendly?'#e5ff88':'#ff704e';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;ctx.lineWidth=(friendly?3:4)*point.scale;ctx.beginPath();ctx.moveTo(x,point.y);ctx.lineTo(x-Math.cos(angle)*27*point.scale,point.y-Math.sin(angle)*27*point.scale);ctx.stroke();ctx.restore();}
  }
  for(const effect of enc.effects){
-  const progress=1-effect.life/effect.max,alpha=Math.max(0,effect.life/effect.max),size=effect.size*(.4+progress*.8),x=effect.x-camera;
-  ctx.save();ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(x,effect.y,0,x,effect.y,size);g.addColorStop(0,effect.color==='lime'?'#f1ffb0':'#fff1b1');g.addColorStop(.25,effect.color==='lime'?'#b4fa36':'#ffb842');g.addColorStop(1,'rgba(255,70,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,effect.y,size,0,Math.PI*2);ctx.fill();ctx.restore();
+  const progress=1-effect.life/effect.max,alpha=Math.max(0,effect.life/effect.max),point=ground?projectPoint(effect.x,effect.y,effect.ground??650,camera):{x:effect.x-camera,y:effect.y,scale:1},size=effect.size*(.4+progress*.8)*point.scale,x=point.x;
+  ctx.save();ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(x,point.y,0,x,point.y,size);g.addColorStop(0,effect.color==='lime'?'#f1ffb0':'#fff1b1');g.addColorStop(.25,effect.color==='lime'?'#b4fa36':'#ffb842');g.addColorStop(1,'rgba(255,70,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,point.y,size,0,Math.PI*2);ctx.fill();ctx.restore();
  }
 }
 export function drawAirBattle(ctx,enc,time,crew=[]){

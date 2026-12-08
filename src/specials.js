@@ -11,7 +11,7 @@ export function activateSpecial(state,actor,hooks){
  if(def.id==='snake'){damage(near.filter(e=>Math.abs(e.x-actor.x)<350),170);actor.x=Math.min(state.worldWidth-130,Math.max(100,actor.x+actor.dir*240));state.shield=1.2;}
  if(def.id==='roadblock'){for(let i=-2;i<=2;i++)hooks.shot(actor.x+actor.dir*50,actor.y-100,actor.dir,false,35,actor.ground+i*20);near.forEach(e=>e.stun=3);}
  if(def.id==='flint')for(let i=1;i<=3;i++)blast(actor.x+actor.dir*i*150,actor.ground,110,120,i*.22);
- if(def.id==='ladyjaye'){damage(living.filter(e=>Math.abs(e.ground-actor.ground)<60&&(e.x-actor.x)*actor.dir>0&&Math.abs(e.x-actor.x)<1100),150);state.traces.push({x:actor.x,y:actor.y-100,end:actor.x+actor.dir*1000,color:def.color,life:.45});}
+ if(def.id==='ladyjaye'){damage(living.filter(e=>Math.abs(e.ground-actor.ground)<60&&(e.x-actor.x)*actor.dir>0&&Math.abs(e.x-actor.x)<1100),150);state.traces.push({ground:actor.ground,x:actor.x,y:actor.y-100,end:actor.x+actor.dir*1000,color:def.color,life:.45});}
  if(def.id==='gungho'){damage(near.filter(e=>Math.abs(e.x-actor.x)<300),135);near.forEach(e=>e.stun=2.5);}
  if(def.id==='beachhead'){state.cloak=4;if(near[0])damage([near[0]],240);}
  if(def.id==='shipwreck')for(let i=0;i<3;i++)blast(actor.x+actor.dir*(100+i*130),actor.ground,150,170,1+i*.2);

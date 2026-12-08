@@ -1,0 +1,21 @@
+import {projectPoint} from './depth.js';
+import {drawRocket} from './combat-fx.js';
+import {WEAPONS} from './arsenal.js';
+export function drawWorldBullet(c,b,camera){
+ if(b.rocket){drawRocket(c,b,camera);return;}
+ const p=projectPoint(b.x,b.y,b.lane,camera),past=projectPoint(b.x-b.vx*.02,b.y-(b.vy||0)*.02,b.lane-(b.vlane||0)*.02,camera),dx=p.x-past.x,dy=p.y-past.y,length=Math.hypot(dx,dy)||1;
+ c.save();c.strokeStyle=b.enemy?'#ff7557':'#ffdb76';c.lineWidth=(b.enemy?3:2)*p.scale;c.shadowBlur=10*p.scale;c.shadowColor=c.strokeStyle;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-dx/length*24*p.scale,p.y-dy/length*24*p.scale);c.stroke();c.restore();
+}
+export function drawWorldPickup(c,d,sprites,camera,clock){
+ const p=projectPoint(d.x,d.ground,d.ground,camera);if(p.x< -120||p.x>1560)return;
+ const def=d.kind==='ammo'?{art:0,name:'AMMO'}:WEAPONS[d.kind];
+ c.save();c.translate(p.x,p.y);c.scale(p.scale,p.scale);c.fillStyle='#0006';c.beginPath();c.ellipse(0,0,46,8,0,0,Math.PI*2);c.fill();c.translate(0,-18+Math.sin(clock*4+d.id)*3);
+ c.shadowColor='#b4fa36';c.shadowBlur=12;c.fillStyle='#111e0de0';c.fillRect(-54,-23,108,44);c.shadowBlur=0;c.strokeStyle='#b4fa36';c.strokeRect(-54,-23,108,44);
+ if(sprites[def.art])c.drawImage(sprites[def.art],d.kind==='ammo'?-13:-45,-14,d.kind==='ammo'?26:90,25);c.fillStyle='#d9ff93';c.font='800 13px "Barlow Condensed"';c.textAlign='center';c.fillText(def.name,0,-30);c.restore();
+}
+export function drawWorldBomb(c,b,camera){const p=projectPoint(b.x,b.y,b.lane,camera);c.save();c.fillStyle='#b4fa36';c.shadowBlur=12*p.scale;c.shadowColor='#b4fa36';c.beginPath();c.arc(p.x,p.y,6*p.scale,0,Math.PI*2);c.fill();c.restore();}
+export function drawWorldParticle(c,p,camera){const point=projectPoint(p.x,p.y,p.ground??650,camera);c.save();c.globalAlpha=Math.max(0,p.life/.8);c.fillStyle=p.color;c.fillRect(point.x,point.y,4*point.scale,4*point.scale);c.restore();}
+export function drawWorldCharge(c,charge,camera){
+ const p=projectPoint(charge.x,charge.ground,charge.ground,camera);c.save();c.translate(p.x,p.y);c.scale(p.scale,p.scale);c.strokeStyle=charge.enemy?'#ff5644':'#b4fa36';c.fillStyle=charge.enemy?'#ff564433':'#b4fa3622';c.lineWidth=2;c.beginPath();c.ellipse(0,0,charge.radius,25,0,0,Math.PI*2);c.fill();c.stroke();c.fillStyle=charge.enemy?'#ffb9a3':'#dfff9b';c.font='800 15px "Barlow Condensed"';c.textAlign='center';c.fillText(charge.enemy?'DANGER · MOVE!':'CHARGE',0,-36);c.restore();
+}
+export function drawWorldTrace(c,t,camera){const a=projectPoint(t.x,t.y,t.ground??650,camera),b=projectPoint(t.end,t.y,t.ground??650,camera);c.save();c.strokeStyle=t.color;c.lineWidth=5*a.scale;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.restore();}

@@ -1,3 +1,4 @@
+import {aimProjectile} from './projectiles.js';
 export const AIRFIELD_X=3000,RATTLER_WORLD_X=3520,CRAFT_MAX_HP=220,RATTLER_MAX_HP=4800;
 export const FLIGHT_BOUNDS={left:210,right:790,top:210,bottom:625};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -22,10 +23,10 @@ export function updateBoarding(enc,player,squad,dt){
   if(t>=1){enc.phase='flight';enc.craft.protection=1.4;enc.rattler.gunTimer=1.6;enc.rattler.missileTimer=3;enc.events.push({type:'takeoff',x:enc.craft.x,y:enc.craft.y});}
  }
 }
-function projectile(enc,{x,y,vx,vy,team,kind='bullet',damage=5,life=4,homing=0}){const p={id:++enc.serial,x,y,vx,vy,team,kind,damage,life,homing,age:0};enc.projectiles.push(p);return p;}
+function projectile(enc,{x,y,vx,vy,team,kind='bullet',damage=5,life=4,homing=0,lane=650,vlane=0}){const p={id:++enc.serial,x,y,vx,vy,team,kind,damage,life,homing,lane,vlane,age:0};enc.projectiles.push(p);return p;}
 function aimed(enc,x,y,target,speed,team,kind,damage,spread=0){const angle=Math.atan2(target.y-y,target.x-x)+spread;return projectile(enc,{x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,team,kind,damage,life:kind==='missile'?7:3.5,homing:kind==='missile'?(team==='enemy'?2.7:6):0});}
-function event(enc,type,x,y){enc.events.push({type,x,y});}
-function blast(enc,x,y,size=50,color='orange'){enc.effects.push({x,y,size,color,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y);}
+function event(enc,type,x,y,ground=null){enc.events.push({type,x,y,ground});}
+function blast(enc,x,y,size=50,color='orange',ground=null){enc.effects.push({x,y,size,color,ground,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y,ground);}
 function steer(p,target,dt,turn){
  const angle=Math.atan2(p.vy,p.vx),desired=Math.atan2(target.y-p.y,target.x-p.x);
  let delta=(desired-angle+Math.PI*3)%(Math.PI*2)-Math.PI;delta=clamp(delta,-turn*dt,turn*dt);
@@ -35,7 +36,7 @@ function moveProjectiles(enc,dt,target,ground=false){
  for(const p of enc.projectiles){
   p.life-=dt;p.age+=dt;if(p.life<=0)continue;
   if(p.kind==='missile'&&p.homing>0){steer(p,p.team==='enemy'?target:{x:enc.rattler.x-35,y:enc.rattler.y},dt,p.team==='enemy'?.65:3.8);p.homing-=dt;}
-  p.x+=p.vx*dt;p.y+=p.vy*dt;
+  p.x+=p.vx*dt;p.y+=p.vy*dt;if(ground)p.lane+=(p.vlane||0)*dt;
   if(!ground&&p.team==='friendly'&&enc.rattler.hp>0&&Math.abs(p.x-enc.rattler.x)<190&&Math.abs(p.y-enc.rattler.y)<62){
    const critical=Math.hypot(p.x-(enc.rattler.x-120),p.y-(enc.rattler.y+10))<42;
    enc.rattler.hp=Math.max(0,enc.rattler.hp-p.damage*(critical?1.5:1));enc.rattler.hitTime=.1;event(enc,'rattler-hit',p.x,p.y);p.life=0;
@@ -52,14 +53,14 @@ export function updateGroundSiege(enc,player,dt){
  enc.time+=dt;
  if(player.x>2380){
   const target={x:player.x,y:player.y-80};enc.groundGun-=dt;enc.groundMissile-=dt;
-  if(enc.groundGun<=0){aimed(enc,RATTLER_WORLD_X-218,350,target,380,'enemy','bullet',7);enc.rattler.shotsFired++;enc.groundGun=.65;event(enc,'enemy-gun',RATTLER_WORLD_X-218,350);}
-  if(enc.groundMissile<=0){aimed(enc,RATTLER_WORLD_X+20,372,target,220,'enemy','missile',18);enc.rattler.missilesFired++;enc.groundMissile=3.7;event(enc,'warning',player.x,player.y-150);}
+  if(enc.groundGun<=0){aimProjectile(aimed(enc,RATTLER_WORLD_X-218,350,target,380,'enemy','bullet',7),player,80);enc.rattler.shotsFired++;enc.groundGun=.65;event(enc,'enemy-gun',RATTLER_WORLD_X-218,350);}
+  if(enc.groundMissile<=0){aimProjectile(aimed(enc,RATTLER_WORLD_X+20,372,target,220,'enemy','missile',18),player,80);enc.rattler.missilesFired++;enc.groundMissile=3.7;event(enc,'warning',player.x,player.y-150);}
  }
  moveProjectiles(enc,dt,{x:player.x,y:player.y-75},true);
  let damage=0;
  if(!player.invulnerable&&player.damage<=0){
   const height=player.duck?78:player.rollTime>0?62:135;
-  for(const p of enc.projectiles)if(p.team==='enemy'&&Math.abs(p.x-player.x)<28&&p.y>player.y-height&&p.y<player.y-5){damage=p.damage;p.life=0;blast(enc,p.x,p.y,30);break;}
+  for(const p of enc.projectiles)if(p.team==='enemy'&&Math.abs(p.lane-player.ground)<30&&Math.abs(p.x-player.x)<28&&p.y>player.y-height&&p.y<player.y-5){damage=p.damage;p.life=0;blast(enc,p.x,p.y,30,'orange',p.lane);break;}
  }
  return damage;
 }

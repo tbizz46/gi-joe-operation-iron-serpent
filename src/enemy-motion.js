@@ -1,3 +1,4 @@
+import {viewBounds} from './depth.js';
 import {advanceMotion} from './motion-state.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const ENEMY_MOTION={
@@ -18,11 +19,12 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
  const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0;
  const facing=player.x<enemy.x?-1:1;enemy.dir=facing;
- const arenaLeft=Math.max(120,enemy.arenaLeft??120),arenaRight=Math.min(worldWidth-120,enemy.arenaRight??worldWidth-120);
+ const view=enemy.arenaLeft==null?{left:120,right:worldWidth-120}:viewBounds(enemy.ground,enemy.arenaLeft-90,1440,90);
+ const arenaLeft=Math.max(120,enemy.arenaLeft??120,view.left),arenaRight=Math.min(worldWidth-120,enemy.arenaRight??worldWidth-120,view.right);
  if(enemy.chariot){
   enemy.flightTime=(enemy.flightTime||0)+dt;const goal=clamp(player.x+Math.cos(enemy.flightTime*.6)*650,350,worldWidth-250);enemy.x+=clamp(goal-enemy.x,-210*dt,210*dt);enemy.hover=75+Math.sin(enemy.flightTime*2.1)*38;enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-75*dt,75*dt),520,735);enemy.y=enemy.ground;enemy.vy=0;
  }else if(enemy.vehicle){
-  {const target=clamp(player.x+(enemy.attackSide??-facing)*480,Math.max(160,arenaLeft),Math.min(worldWidth-170,arenaRight));enemy.x=clamp(enemy.x+clamp(target-enemy.x,-130*dt,130*dt),enemy.entering?-250:Math.max(160,arenaLeft),enemy.entering?worldWidth+250:Math.min(worldWidth-170,arenaRight));}
+  {const target=clamp(player.x+(enemy.attackSide??-facing)*480,Math.max(160,arenaLeft),Math.min(worldWidth-170,arenaRight));enemy.x=clamp(enemy.x+clamp(target-enemy.x,-130*(enemy.entering?1.6:1)*dt,130*(enemy.entering?1.6:1)*dt),enemy.entering?-2000:Math.max(160,arenaLeft),enemy.entering?worldWidth+2000:Math.min(worldWidth-170,arenaRight));}
   enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-35*dt,35*dt),500,745);enemy.y=enemy.ground;enemy.vy=0;
  }else{
   enemy.jumpTimer??=.8+(enemy.sprite%3)*.28;
@@ -36,14 +38,14 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
   if(!stunned){
    const desired=clamp(player.x+(enemy.attackSide??-facing)*p.range,Math.max(140,arenaLeft),Math.min(worldWidth-140,arenaRight)),dx=desired-enemy.x;
    const running=Math.abs(dx)>(enemy.entering?3:35),flip=enemy.flipTime>0;
-   if(running||flip){const direction=flip?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(flip?185:p.speed)*dt,enemy.entering?-250:arenaLeft,enemy.entering?worldWidth+250:arenaRight);enemy.motionCounts.run++;}
+   if(running||flip){const direction=flip?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(flip?185:p.speed*(enemy.entering?1.6:1))*dt,enemy.entering?-2000:arenaLeft,enemy.entering?worldWidth+2000:arenaRight);enemy.motionCounts.run++;}
    enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-p.speed*.55*dt,p.speed*.55*dt),500,745);
   }
   enemy.y+=enemy.ground-oldGround;enemy.vy+=1750*dt;enemy.y=Math.min(enemy.ground,enemy.y+enemy.vy*dt);
   if(enemy.y>=enemy.ground){enemy.vy=0;enemy.flipTime=0;enemy.moveName=Math.abs(enemy.x-oldX)>dt*12?'RUN':'AIM';}
   else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
  }
- if(enemy.entering&&enemy.x>=(enemy.entryLeft??120)&&enemy.x<=(enemy.entryRight??worldWidth-120))enemy.entering=false;
+ if(enemy.entering&&enemy.x>=arenaLeft-4&&enemy.x<=arenaRight+4)enemy.entering=false;
  advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground);
  return {running:enemy.run>.03,jumping:enemy.air>1,flipping:enemy.flipTime>0};
 }

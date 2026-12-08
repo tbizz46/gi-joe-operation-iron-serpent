@@ -1,4 +1,4 @@
-import {depthScale} from './depth.js';
+import {depthScale,projectPoint} from './depth.js';
 import {assetURL} from './asset-url.js';
 import {cleanSprite} from './expanded-art.js';
 import {VEHICLES} from './ground-vehicles.js';
@@ -10,8 +10,8 @@ export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load(
  art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
-export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,portrait=null,muzzle=false,flash=false,label=''}={}){
- if(!art.ready)return;c.save();c.translate(x,ground);c.scale(depthScale(ground),depthScale(ground));x=0;ground=0;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
+export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,portrait=null,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
+ if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
  c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
  if(flash)c.filter='brightness(1.8)';c.drawImage(im,-w/2,-h,w,h);c.filter='none';
  if(portrait){const slot=type==='ram'?{x:-20,y:-h-43,w:44,h:67}:type==='mobat'?{x:-34,y:-h-25,w:38,h:50}:{x:-40,y:-h+10,w:40,h:56};c.save();c.beginPath();c.rect(slot.x,slot.y,slot.w,slot.h);c.clip();c.drawImage(portrait,portrait.width*.16,0,portrait.width*.62,portrait.height*.42,slot.x,slot.y,slot.w,slot.h);c.restore();}
@@ -19,7 +19,7 @@ export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=fals
  if(muzzle)drawFlame(c,def.muzzle||135,-(def.height||105),1,type==='mobat'||type==='stinger'?'launcher':'minigun',time);
  c.restore();if(label){c.save();c.textAlign='center';c.font='700 14px "Barlow Condensed"';c.fillStyle='#dfff9b';c.fillText(label,x,ground-h-48);c.restore();}c.restore();
 }
-export function drawChariot(c,e,camera,time){if(!art.ready)return;const x=e.x-camera,y=e.y-(e.hover||75)-70,w=385*depthScale(e.ground),h=w*art.chariot.height/art.chariot.width;c.save();c.translate(x,y);c.rotate(Math.sin(time*2)*.035);c.scale(e.dir===1?-1:1,1);if(e.hitTime>.17)c.filter='brightness(1.8)';c.drawImage(art.chariot,-w/2,-h/2,w,h);c.filter='none';drawFlame(c,w*.37,h*.22,1,'rifle',time,depthScale(e.ground));if(e.muzzleTime>0)drawFlame(c,-w*.035,h*.29,-1,'minigun',time,depthScale(e.ground));c.restore();}
+export function drawChariot(c,e,camera,time){if(!art.ready)return;const point=projectPoint(e.x,e.y-(e.hover||75)-70,e.ground,camera),x=point.x,y=point.y,w=385*depthScale(e.ground),h=w*art.chariot.height/art.chariot.width;c.save();c.translate(x,y);c.rotate(Math.sin(time*2)*.035);c.scale(e.dir===1?-1:1,1);if(e.hitTime>.17)c.filter='brightness(1.8)';c.drawImage(art.chariot,-w/2,-h/2,w,h);c.filter='none';drawFlame(c,w*.37,h*.22,1,'rifle',time,depthScale(e.ground));if(e.muzzleTime>0)drawFlame(c,-w*.035,h*.29,-1,'minigun',time,depthScale(e.ground));c.restore();}
 export function drawStoryPanel(c,line,time){
  if(!art.ready)return;const panel=line.side==='cobrala'?2:line.side==='cobra'?1:0;
  const scale=1.03+Math.sin(time*.15)*.015;c.save();c.translate(720,400);c.scale(scale,scale);c.drawImage(art.panels,-720,-400,1440,800);c.restore();c.fillStyle='#020b0770';for(let n=0;n<3;n++)if(n!==panel)c.fillRect(n*480,0,480,800);

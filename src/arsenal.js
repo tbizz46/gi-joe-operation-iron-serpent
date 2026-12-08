@@ -9,6 +9,7 @@ export function createDrop(enemy,serial){
  const kind=enemy.vehicle?'launcher':enemy.boss?'minigun':serial%4===1?'heavy':serial%4===3?'minigun':'ammo';
  return{id:serial,x:enemy.x,ground:enemy.ground,y:enemy.ground,kind,life:55};
 }
+export function canCollectDrop(actor,drop){return !actor.hidden&&drop.life>0&&Math.abs(actor.x-drop.x)<54&&Math.abs(actor.ground-drop.ground)<24&&Math.abs(actor.y-actor.ground)<15;}
 export function collectDrop(loadout,drop){
  if(drop.kind==='ammo'){for(const [key,amount]of Object.entries({rifle:75,heavy:45,minigun:75,launcher:2}))loadout.ammo[key]=Math.min(key==='launcher'?24:600,loadout.ammo[key]+amount);return 'AMMO RESUPPLIED';}
  const weapon=WEAPONS[drop.kind];loadout.weapon=drop.kind;loadout.ammo[drop.kind]=Math.min(drop.kind==='launcher'?24:600,loadout.ammo[drop.kind]+weapon.ammo);return weapon.name+' EQUIPPED';
