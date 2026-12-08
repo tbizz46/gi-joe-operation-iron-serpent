@@ -1,3 +1,4 @@
+import {viewBounds} from './depth.js';
 export const WEAPONS={
  rifle:{name:'ASSAULT RIFLE',damage:14,interval:.12,ammo:180,art:3},
  heavy:{name:'HEAVY MACHINE GUN',damage:27,interval:.085,ammo:100,art:3},
@@ -5,9 +6,10 @@ export const WEAPONS={
  launcher:{name:'ROCKET LAUNCHER',damage:170,interval:.85,ammo:8,art:2},
 };
 export function newLoadout(){return{weapon:'rifle',ammo:{rifle:180,heavy:0,minigun:0,launcher:0},specialCooldown:0,specialUses:0};}
-export function createDrop(enemy,serial){
+export function createDrop(enemy,serial,{camera=0,worldWidth=Infinity}={}){
  const kind=enemy.vehicle?'launcher':enemy.boss?'minigun':serial%4===1?'heavy':serial%4===3?'minigun':'ammo';
- return{id:serial,x:enemy.x,ground:enemy.ground,y:enemy.ground,kind,life:55};
+ const ground=enemy.ground??650,bounds=viewBounds(ground,camera),left=Math.max(100,bounds.left),right=Math.min(worldWidth-100,bounds.right),x=Math.max(left,Math.min(right,enemy.x??left));
+ return{id:serial,x,ground,y:ground,kind,life:55};
 }
 export function canCollectDrop(actor,drop){return !actor.hidden&&drop.life>0&&Math.abs(actor.x-drop.x)<54&&Math.abs(actor.ground-drop.ground)<24&&Math.abs(actor.y-actor.ground)<15;}
 export function collectDrop(loadout,drop){

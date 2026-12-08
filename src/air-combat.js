@@ -36,7 +36,7 @@ function moveProjectiles(enc,dt,target,ground=false){
  for(const p of enc.projectiles){
   p.life-=dt;p.age+=dt;if(p.life<=0)continue;
   if(p.kind==='missile'&&p.homing>0){steer(p,p.team==='enemy'?target:{x:enc.rattler.x-35,y:enc.rattler.y},dt,p.team==='enemy'?.65:3.8);p.homing-=dt;}
-  p.x+=p.vx*dt;p.y+=p.vy*dt;if(ground)p.lane+=(p.vlane||0)*dt;
+  p.x+=p.vx*dt;p.y+=p.vy*dt;if(ground){p.lane+=(p.vlane||0)*dt;if(p.lane<495||p.lane>750){p.life=0;continue;}}
   if(!ground&&p.team==='friendly'&&enc.rattler.hp>0&&Math.abs(p.x-enc.rattler.x)<190&&Math.abs(p.y-enc.rattler.y)<62){
    const critical=Math.hypot(p.x-(enc.rattler.x-120),p.y-(enc.rattler.y+10))<42;
    enc.rattler.hp=Math.max(0,enc.rattler.hp-p.damage*(critical?1.5:1));enc.rattler.hitTime=.1;event(enc,'rattler-hit',p.x,p.y);p.life=0;

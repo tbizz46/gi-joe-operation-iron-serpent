@@ -153,7 +153,7 @@ function hitEnemy(enemy,damage,x,y,dir=Math.sign(enemy.x-state.x)||state.dir){
  if((enemy.hitTime||0)<.16){comicImpact(x,y,enemy.vehicle?'metal':'hit',enemy.ground);gameAudio.event('impact');}registerHit(enemy,dir);if(!enemy.boss)enemy.stun=Math.max(enemy.stun||0,.12);
  enemy.hp-=damage*(state.rally>0?1.75:1);burst(x,y,'#ffd58a',9,enemy.ground);
  if(enemy.hp<=0){
-  state.kills++;if(enemy.boss&&gameAudio.enabled)voices.cry('joe',state.elapsed);state.drops.push(createDrop(enemy,++state.dropSerial));state.score+=enemy.boss?1500:150;burst(enemy.x,enemy.y-50,'#ffaa44',22,enemy.ground);tone(60,.2,'sawtooth',.05);
+  state.kills++;if(enemy.boss&&gameAudio.enabled)voices.cry('joe',state.elapsed);state.drops.push(createDrop(enemy,++state.dropSerial,{camera:state.camera,worldWidth:state.worldWidth}));state.score+=enemy.boss?1500:150;burst(enemy.x,enemy.y-50,'#ffaa44',22,enemy.ground);tone(60,.2,'sawtooth',.05);
   const remaining=state.enemies.filter(e=>e.hp>0).length;
   radio(enemy.boss?`DUKE: ${enemy.name} is down.`:remaining?`SCARLETT: Hostile down. ${remaining} ${state.stage===3?'jungle hostiles':'perimeter guards'} remaining.`:state.stage===3?'SCARLETT: Airfield clear. Get to the Tomahawk and press E to board.':'SCARLETT: Perimeter cleared. Move right to breach the gate.');
  }
