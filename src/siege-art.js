@@ -1,4 +1,4 @@
-import {projectPoint} from './depth.js';
+import {projectPoint,projectGround,depthOrder} from './depth.js';
 import {assetURL} from './asset-url.js';
 import {drawFlame,drawComicImpacts} from './combat-fx.js';
 const art={ready:false};
@@ -42,7 +42,7 @@ export function drawRattler(ctx,x,y,{width=460,time=0,hp=1,hit=false,tilt=0}={})
 }
 export function drawSiegeProjectiles(ctx,enc,camera=0,ground=false){
  for(const p of enc.projectiles){
-  const point=ground?projectPoint(p.x,p.y,p.lane??650,camera):{x:p.x-camera,y:p.y,scale:1},x=point.x,angle=Math.atan2(p.vy,p.vx),friendly=p.team==='friendly';
+  const point=ground?projectPoint(p.x,p.y,p.lane??650,camera):{x:p.x-camera,y:p.y,scale:1},x=point.x,past=ground?projectPoint(p.x-p.vx*.02,p.y-p.vy*.02,(p.lane??650)-(p.vlane||0)*.02,camera):{x:p.x-p.vx*.02-camera,y:p.y-p.vy*.02},angle=Math.atan2(point.y-past.y,point.x-past.x),friendly=p.team==='friendly';
   if(p.kind==='missile'){
    ctx.save();ctx.translate(x,point.y);ctx.rotate(angle);ctx.scale(point.scale,point.scale);ctx.globalAlpha=.32;ctx.fillStyle=friendly?'#b8d8a4':'#dd8878';for(let i=1;i<7;i++){ctx.beginPath();ctx.arc(-i*8,Math.sin(p.age*20-i)*2,2+i*.6,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
    ctx.shadowBlur=12;ctx.shadowColor=friendly?'#b4fa36':'#ff5d32';ctx.drawImage(art.missile,-22,-7,46,14);ctx.restore();
@@ -54,14 +54,12 @@ export function drawSiegeProjectiles(ctx,enc,camera=0,ground=false){
  }
 }
 export function drawAirBattle(ctx,enc,time,crew=[]){
- const c=enc.craft,r=enc.rattler;
- drawRattler(ctx,r.x,r.y,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});
- ctx.save();ctx.fillStyle='rgba(0,0,0,.11)';ctx.beginPath();ctx.ellipse(c.x,745,160,18,0,0,Math.PI*2);ctx.fill();ctx.restore();
- drawCraft(ctx,c.x,c.y,{loaded:true,width:430,time,tilt:c.vy/285*.07,flash:c.damage>0,crew});
- if(c.protection>0){ctx.save();ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.x,c.y,200,75,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
- if(c.gunCooldown>.025)drawFlame(ctx,c.x+205,c.y+90,1,'minigun',time);
- if(c.missileCooldown>1.0)drawFlame(ctx,c.x-110,c.y+30,1,'launcher',time);
- if(r.gunTimer>.20)drawFlame(ctx,r.x-218,r.y+53,-1,'minigun',time);
- drawSiegeProjectiles(ctx,enc);drawComicImpacts(ctx,enc.comics||[]);
- if(r.lockTime>0&&r.lockTarget){const t=r.lockTarget;ctx.save();ctx.strokeStyle='#ff5a44';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.beginPath();ctx.arc(t.x,t.y,64+Math.sin(time*14)*4,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff9a7b';ctx.font='700 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText('MISSILE LOCK · SHIFT: FLARES',t.x,t.y-82);ctx.restore();}
+ const c=enc.craft,r=enc.rattler,layers=[];
+ layers.push({lane:r.lane??650,order:2,draw:()=>{const p=projectPoint(r.x,r.y,r.lane??650);ctx.save();ctx.translate(p.x,p.y);ctx.scale(-(r.dir||-1)*p.scale,p.scale);drawRattler(ctx,0,0,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});if(r.gunTimer>.20)drawFlame(ctx,-218,53,-1,'minigun',time);ctx.restore();}});
+ layers.push({lane:c.lane??650,order:2,draw:()=>{const p=projectPoint(c.x,c.y,c.lane??650),floor=projectPoint(c.x,c.lane??650,c.lane??650);ctx.save();ctx.globalAlpha=c.deathAlpha??1;ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(floor.x,floor.y,160*p.scale,18*p.scale,0,0,Math.PI*2);ctx.fill();ctx.translate(p.x,p.y);ctx.scale((c.dir||1)*p.scale,p.scale);drawCraft(ctx,0,0,{loaded:true,width:430,time,tilt:c.vy/285*.07+(c.crashAngle||0),flash:c.damage>0,crew});if(c.protection>0){ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,200,75,0,0,Math.PI*2);ctx.stroke();}if(c.gunCooldown>.025)drawFlame(ctx,205,90,1,'minigun',time);if(c.missileCooldown>1.0)drawFlame(ctx,-110,30,1,'launcher',time);ctx.restore();}});
+ for(const p of enc.projectiles)layers.push({lane:p.lane??650,order:3,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[p],effects:[]},0,true)});
+ for(const e of enc.effects)layers.push({lane:e.ground??650,order:4,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[],effects:[e]},0,true)});
+ for(const e of enc.comics||[])layers.push({lane:e.ground??650,order:5,draw:()=>drawComicImpacts(ctx,[e])});
+ for(const layer of depthOrder(layers))layer.draw();
+ if(r.lockTime>0&&r.lockTarget){const t=r.lockTarget,p=projectPoint(t.x,t.y,t.lane??650);ctx.save();ctx.strokeStyle='#ff5a44';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.beginPath();ctx.arc(p.x,p.y,(64+Math.sin(time*14)*4)*p.scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff9a7b';ctx.font='700 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText('MISSILE LOCK · SHIFT: FLARES',p.x,p.y-82*p.scale);ctx.restore();}
 }

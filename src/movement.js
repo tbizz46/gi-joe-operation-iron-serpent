@@ -24,7 +24,7 @@ export function movePlayer(s,keys,dt,{jump=false,roll=false}={}){
  s.duck=keys.has('c')&&grounded&&!isRolling(s);
  let rolled=false,jumped=false;
  if(roll&&grounded&&!isRolling(s)&&s.rollCooldown<=0){if(!dx&&!dy)dx=s.dir;startRoll(s,dx,dy);rolled=true;}
- const rolling=isRolling(s),speed=rolling?620:s.duck?130:310;
+ const rolling=isRolling(s),speed=rolling?620:s.melee?105:s.duck?130:310;
  if(rolling){dx=s.rollDX;dy=s.rollDY;}else if(dx)s.dir=Math.sign(dx);
  s.x=clamp(s.x+dx*speed*dt,100,s.worldWidth?s.worldWidth-100:s.stage===3?3360:s.stage===1?3230:1700);
  s.ground=clamp(s.ground+dy*speed*.75*dt,FLOOR_MIN,FLOOR_MAX);

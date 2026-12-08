@@ -11,13 +11,13 @@ export const ENEMY_MOTION={
  18:{speed:170,jump:610,interval:3.7,range:360},
  19:{speed:130,jump:580,interval:4.3,range:440},
  20:{speed:145,jump:590,interval:4.4,range:245},
- 21:{speed:205,jump:720,interval:3.2,range:250},
- 22:{speed:155,jump:780,interval:3.8,range:270},
+ 21:{speed:205,jump:720,interval:3.2,range:85},
+ 22:{speed:155,jump:780,interval:3.8,range:100},
 };
 export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  const oldX=enemy.x,oldGround=enemy.ground??enemy.y;
  enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
- const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0;
+ const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0||!!enemy.melee;
  const facing=player.x<enemy.x?-1:1;enemy.dir=facing;
  const view=enemy.arenaLeft==null?{left:120,right:worldWidth-120}:viewBounds(enemy.ground,enemy.arenaLeft-90,1440,90);
  const arenaLeft=Math.max(120,enemy.arenaLeft??120,view.left),arenaRight=Math.min(worldWidth-120,enemy.arenaRight??worldWidth-120,view.right);

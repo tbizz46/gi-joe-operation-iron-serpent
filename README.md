@@ -55,8 +55,9 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 | --- | --- |
 | WASD / arrows | Move across firing lanes / drive / fly |
 | J / hold click | Fire equipped gun / aircraft cannon |
-| Space | Jump |
-| C (hold) | Duck |
+| F / V | Punch / kick (hold to repeat) |
+| Space | Jump / climb in flight |
+| C (hold) | Duck / dive in flight |
 | Shift / L | Roll / vehicle boost / aircraft flares |
 | K | Grenade / vehicle rockets / aircraft guided missile |
 | E | Board Tomahawk or the three land vehicles when nearby |
@@ -137,8 +138,18 @@ Pythona and Nemesis Enforcer now have individual eight-frame painted full-body r
 
 ## Shared perspective and comic hit reactions
 
-All ground actors, bullets, rockets, dropped weapons, ammunition, blast effects and hit captions use the same world-to-screen projection. Rear lanes converge toward a central vanishing point and the distant edge of the walkway; foreground lanes spread out. Rendering is sorted by ground lane so rear bullets and weapons sit behind nearer soldiers. Physics remains in world coordinates, avoiding double scaling of weapon muzzles and collision boxes. Gunfire can aim across lanes: its ground depth changes during flight, so its position and size change smoothly while it travels into or out of the scene. Ground Rattler fire uses the same depth rules; the separate aerial dogfight retains its flight controls.
+All ground actors, bullets, rockets, dropped weapons, ammunition, blast effects and hit captions use the same world-to-screen projection. Rear lanes converge toward a central vanishing point and the distant edge of the walkway; foreground lanes spread out. Rendering is sorted by ground lane so rear bullets and weapons sit behind nearer soldiers. Physics remains in world coordinates, avoiding double scaling of weapon muzzles and collision boxes. Gunfire can aim across lanes: its ground depth changes during flight, so its position and size change smoothly while it travels into or out of the scene. Ground Rattler fire uses the same depth rules; the aerial dogfight now shares depth scaling and projection.
 
-Pickups have scaled art, glow and floor shadows. Enemies defeated while entering leave their drops inside the reachable playfield. Collection requires getting within the item's actual lane and horizontal reach with feet grounded; standing in another depth plane cannot collect it. Player and enemy bullet hits cause a 0.38-second recoil and flash. Painted starbursts with outlined POW!, BAM! or WHAM! captions remain visible for 0.65 seconds, including after an enemy is defeated, and follow the target's depth.
+Pickups lie still on the floor with scaled art, glow and floor shadows. Their world coordinates remain fixed while actors move, and the floor scrolls at the same projected speed. Enemies defeated while entering leave their drops inside the reachable playfield. Collection requires getting within the item's actual lane and horizontal reach with feet grounded; standing in another depth plane cannot collect it. Player and enemy bullet hits cause a 0.38-second recoil and flash. Painted starbursts with outlined POW!, BAM! or WHAM! captions remain visible for 0.65 seconds, including after an enemy is defeated, and follow the target's depth.
 
 `npm run test:perspective` checks the shared visual scale of soldiers, shots and pickups; actual bullet travel into a rear lane; damage, recoil and POW effects on both enemy and player; pickup collection only after approaching the right lane; and mobile deployment. Requires the local Vite server, Playwright and Chromium. `tests/perspective-combat.test.js` checks projection, world-space collision, lane travel, pickup reach, occlusion order and hit feedback.
+
+## Melee, reactions and flight depth
+
+F punches and V kicks, with dedicated mobile buttons. Holding either repeats the move; hits land once at the strike frame and require horizontal, lane and height reach. Allies fight nearby enemies automatically. Pythona and Nemesis Enforcer approach and alternate punches and kicks using their own painted four-frame sequences. Heroes keep their existing identities, with painted kick poses and animated unarmed punch rigs. Enemies continuously turn toward their live target while firing.
+
+Actual damage plays a character-dependent grunt, with per-actor cooldowns. A defeated player cries out, falls, then fades over roughly two seconds before the retry screen appears. Defeated enemies also fall and fade, leaving stationary salvage. Vehicle defeats expose the pilot's fall; airborne defeats include a fading aircraft crash. All sounds respect master mute.
+
+In the Tomahawk, W/S changes rear-to-front airspace and A/D moves horizontally. Space climbs and C dives independently of depth. Both aircraft, their crew, gunfire, missiles and effects use the same projection and lane-aware collision rules. The Rattler turns toward the Tomahawk and changes depth during its attack patterns.
+
+`npm run test:brawl` checks target tracking, player and Cobra-La melee damage and animation, fixed pickup coordinates, grunts, death fall/fade and retry, aircraft depth and altitude, crash fade, and mobile controls. Source-only test fixtures are injected by Playwright and are not shipped. Unit tests cover strike timing, range, recovery, death sequencing and flight controls.

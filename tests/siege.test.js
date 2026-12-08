@@ -18,9 +18,9 @@ test('the entire crew visibly boards before the craft launches into flight',()=>
 test('flight controls are bounded in both axes and use gradual acceleration',()=>{
  const enc=createEncounter({airborne:true});noEnemyFire(enc);
  for(let i=0;i<180;i++)updateAirBattle(enc,new Set(['a','w']),1/120);
- assert.equal(enc.craft.x,FLIGHT_BOUNDS.left);assert.equal(enc.craft.y,FLIGHT_BOUNDS.top);
+ assert.equal(enc.craft.x,FLIGHT_BOUNDS.left);assert.equal(enc.craft.lane,500);assert.equal(enc.craft.y,300);
  for(let i=0;i<400;i++)updateAirBattle(enc,new Set(['d','s']),1/120);
- assert.equal(enc.craft.x,FLIGHT_BOUNDS.right);assert.equal(enc.craft.y,FLIGHT_BOUNDS.bottom);
+ assert.equal(enc.craft.x,FLIGHT_BOUNDS.right);assert.equal(enc.craft.lane,745);assert.equal(enc.craft.y,545);
 });
 test('heavy cannons track the Rattler and cause actual damage',()=>{
  const enc=createEncounter({airborne:true});noEnemyFire(enc);enc.craft.y=250;

@@ -6,7 +6,7 @@ const base=process.env.GAME_URL||'http://127.0.0.1:3000';
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  try{
-  for(const asset of ['run19.png','run21.png','run22.png','action4.png','rattler.png']){
+  for(const asset of ['run19.png','run21.png','run22.png','action4.png','rattler.png','hero-kick.png']){
    const page=await browser.newPage({viewport:{width:1536,height:1024}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    let release;const gate=new Promise(resolve=>release=resolve);
    await page.route(`**/assets/${asset}`,async route=>{await gate;await route.continue();});
