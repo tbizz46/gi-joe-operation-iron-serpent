@@ -37,3 +37,11 @@ Intentional implementation choices: the aiming rig articulates painted 2D image 
 - Production loading regression delays each animation/vehicle dependency and tests both mobile deployment and failed-art reload recovery.
 
 The implementation was visually compared against the existing art direction and the user's supplied motion reference, with generated production assets and actual browser screenshots inspected directly. Functional behavior was verified independently from the visual comparison.
+
+## Field medicine update
+
+The painted pickup reference is `public/assets/health-pack.png`, inspected with `view_image` against `/workspace/joe-health-enemy-drop.png` and `/workspace/joe-health-pack-depth.png`. The revive state is captured in `/workspace/joe-revive-progress.png`, and mobile in `/workspace/joe-revive-mobile.png`. These use Playwright at the same desktop/mobile dimensions above; native CDP touch input verifies holding the mobile button.
+
+Compared five details directly: the pouch's olive canvas and green medical patch; its readable silhouette and floor shadow; stable floor position and smaller rear-lane size; the existing charcoal/lime/cyan type and control styles; and revive progress/HP/DOWN labels on desktop and mobile. The pouch is painted production art; the beacon ring, percentage and status text are code-native gameplay feedback. Main title, credits and navigation copy are unchanged. Intentional additions are the H revive instruction, contextual hold button, rescue beacon labels and HEALTH +35 pickup label. The update faithfully preserves the existing painted art direction; no material visual mismatch remains in the inspected states.
+
+The medicine browser suite checks health restoration independently for Duke, Scarlett and Snake Eyes, interrupted revival, revived selection, depth-correct collection, real enemy drops, and mobile holds. The squad expansion regression confirms that automatic handoffs, third-death defeat, mission persistence and survivor boarding continue working.

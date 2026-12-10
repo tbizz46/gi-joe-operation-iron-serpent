@@ -56,6 +56,7 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 | WASD / arrows | Move across firing lanes / drive / fly |
 | J / hold click | Fire equipped gun / aircraft cannon |
 | F / V | Punch / kick (hold to repeat) |
+| H (hold) | Revive a nearby fallen teammate · 2 seconds |
 | Space | Jump / climb in flight |
 | C (hold) | Duck / dive in flight |
 | Shift / L | Roll / vehicle boost / aircraft flares |
@@ -156,7 +157,7 @@ In the Tomahawk, W/S changes rear-to-front airspace and A/D moves horizontally. 
 
 ## Three-operative survival and expanded assaults
 
-Every operative has separate health. Enemy bullets, melee, venom and area attacks can hurt the individual crew members. When the leader falls, control immediately passes to a living teammate while the fallen body completes its death animation. Switch buttons and specials for defeated operatives are disabled. Their defeated state persists across campaign chapters; retrying or starting a new mission restores the squad. The defeat screen appears only after all three have fallen. Each squad control shows its current health or DOWN status.
+Every operative has separate health. Enemy bullets, melee, venom and area attacks can hurt the individual crew members. When the leader falls, control immediately passes to a living teammate while the fallen body completes its death animation. Switch buttons and specials for defeated operatives are disabled. Their defeated state persists across campaign chapters until a survivor revives them; retrying or starting a new mission restores the squad. The defeat screen appears only after all three have fallen. Each squad control shows its current health or DOWN status.
 
 A destroyed ground vehicle defeats its pilot and passes control to a surviving mounted crew member. A lost Tomahawk crashes, then surviving crew eject near a replacement aircraft; it can depart with one or two survivors. The Rattler retains its damage. Boarding ignores defeated operatives.
 
@@ -167,3 +168,11 @@ Mission forces now range from 9 final-assault threats to 24 infantry/armor threa
 Pythona has 1,800 health and alternates a warned acid-claw rush with five organic poison-spore projectiles. Nemesis Enforcer has 2,600 health and alternates a genuine wing ascent/hover/blade dive with a close-range tentacle lash. His flight uses four painted states. Both shorten their warnings and recover faster below half health. They retain their melee attacks and do not fire conventional weapons. Attacks remain avoidable by changing lanes, jumping or rolling.
 
 `npm run test:expansion` verifies three-character survival, individual damage, automatic handoff, defeated-character guards, campaign persistence, vehicle losses, survivor boarding, articulated aim, painted punches, biological specials, and mobile layout. Playwright injects fixtures only into the test route; production exposes read-only diagnostics. Unit tests also cover the larger finite wave rosters and boss attack timing.
+
+## Revives and field health packs
+
+Move near a fallen teammate's green rescue beacon in the same depth lane and hold **H** for two uninterrupted seconds. The teammate returns with **50 health**, becomes selectable again, and gets 1.5 seconds of hit protection. Moving, firing, melee, jumping, rolling, releasing H or taking a hit interrupts the rescue and resets its progress. The beacon stays after the body fades. Unresolved beacons move to reachable positions near the next chapter's entry. On mobile, the squad panel provides a hold-to-revive button and progress text. Reviving from a surviving convoy vehicle also restores the fallen pilot's vehicle with 100 armor. Crew lost in a Tomahawk crash can be rescued after the surviving crew lands. The game still ends when all three operatives are down.
+
+Every third defeated enemy, and every defeated boss, leaves a painted **health pack** in addition to weapon/ammo salvage. Health packs remain fixed on the floor for 65 gameplay seconds and obey the shared depth and grounded pickup rules. A pack restores **35 health** to the actual wounded operative who reaches it, capped at 100. Fully healthy characters leave it for someone else; dead operatives cannot collect packs. A health pack heals the pilot, not vehicle armor.
+
+`npm run test:medicine` verifies real revive input and cancellation, restored character switching, healing separately for all three operatives, full-health preservation, health caps, correct pickup depth, actual enemy health/salvage drops and native mobile touch holds. Unit tests also cover convoy rescues and beacon persistence. `DELAY_ASSET=health-pack.png npm run test:deployment` checks delayed medical-art loading along with mobile deployment and failed-art retry.

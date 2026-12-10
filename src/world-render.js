@@ -1,3 +1,4 @@
+import {drawHealthPouch} from './medical-art.js';
 import {drawOrganicProjectile} from './biological-art.js';
 import {projectPoint} from './depth.js';
 import {drawRocket} from './combat-fx.js';
@@ -10,10 +11,10 @@ export function drawWorldBullet(c,b,camera){
 }
 export function drawWorldPickup(c,d,sprites,camera,clock){
  const p=projectPoint(d.x,d.ground,d.ground,camera);if(p.x< -120||p.x>1560)return;
- const def=d.kind==='ammo'?{art:0,name:'AMMO'}:WEAPONS[d.kind];
+ const def=d.kind==='health'?{name:'HEALTH +35'}:d.kind==='ammo'?{art:0,name:'AMMO'}:WEAPONS[d.kind];
  c.save();c.translate(p.x,p.y);c.scale(p.scale,p.scale);c.fillStyle='#0006';c.beginPath();c.ellipse(0,0,46,8,0,0,Math.PI*2);c.fill();c.translate(0,-5);
  c.shadowColor='#b4fa36';c.shadowBlur=9;c.strokeStyle='#b4fa3688';c.lineWidth=1.5;c.beginPath();c.ellipse(0,0,53,10,0,0,Math.PI*2);c.stroke();
- if(sprites[def.art])c.drawImage(sprites[def.art],d.kind==='ammo'?-13:-45,-20,d.kind==='ammo'?26:90,25);c.shadowBlur=0;c.fillStyle='#d9ff93';c.font='800 13px "Barlow Condensed"';c.textAlign='center';c.fillText(def.name,0,-30);c.restore();
+ if(d.kind==='health')drawHealthPouch(c,0,9,1);else if(sprites[def.art])c.drawImage(sprites[def.art],d.kind==='ammo'?-13:-45,-20,d.kind==='ammo'?26:90,25);c.shadowBlur=0;c.fillStyle='#d9ff93';c.font='800 13px "Barlow Condensed"';c.textAlign='center';c.fillText(def.name,0,d.kind==='health'?-40:-30);c.restore();
 }
 export function drawWorldBomb(c,b,camera){const p=projectPoint(b.x,b.y,b.lane,camera);c.save();c.fillStyle='#b4fa36';c.shadowBlur=12*p.scale;c.shadowColor='#b4fa36';c.beginPath();c.arc(p.x,p.y,6*p.scale,0,Math.PI*2);c.fill();c.restore();}
 export function drawWorldParticle(c,p,camera){const point=projectPoint(p.x,p.y,p.ground??650,camera);c.save();c.globalAlpha=Math.max(0,p.life/.8);c.fillStyle=p.color;c.fillRect(point.x,point.y,4*point.scale,4*point.scale);c.restore();}
