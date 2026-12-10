@@ -90,7 +90,7 @@ New environment and character artwork matches the existing painted style. Visibl
 
 ## Combat feedback and the Rattler dogfight
 
-Rifle, heavy gun and rotary-gun rounds originate at the same nozzle positions used by the visible muzzle flashes. The launcher fires a separate rocket with exhaust, a slower travel speed and area damage, and has a visible launch tube/backblast. Painted comic effects provide impact starbursts, metallic sparks and explosion clouds with code-native impact lettering. Characters recoil and briefly flash when hit. Comic captions are throttled to keep fast gunfire readable. The Rattler replaces the earlier stationary mech: it strafes in both axes, aims its nose cannon and launches guided wing missiles. Its hitbox follows the moving fuselage, with a smaller cockpit critical zone.
+Rifle, heavy gun and rotary-gun rounds originate at the same nozzle positions used by the visible muzzle flashes. The launcher fires a separate rocket with exhaust, a slower travel speed and area damage, and has a visible launch tube/backblast. Painted comic effects provide impact starbursts, metallic sparks and explosion clouds with code-native impact lettering. Characters recoil and briefly flash when hit. Comic captions are throttled to keep fast gunfire readable. The Rattler replaces the earlier stationary mech: it strafes in both axes, aims its nose cannon and launches unguided wing missiles. Its hitbox follows the moving fuselage, with a smaller cockpit critical zone.
 
 Actual damage triggers short character-dependent synthesized pain grunts through the existing sound mix. These are game sounds, not official actor recordings. They respect master mute and game pause, with a brief cooldown to prevent overlapping reactions. Theme audio is still awaiting the user's upload.
 
@@ -176,3 +176,9 @@ Move near a fallen teammate's green rescue beacon in the same depth lane and hol
 Every third defeated enemy, and every defeated boss, leaves a painted **health pack** in addition to weapon/ammo salvage. Health packs remain fixed on the floor for 65 gameplay seconds and obey the shared depth and grounded pickup rules. A pack restores **35 health** to the actual wounded operative who reaches it, capped at 100. Fully healthy characters leave it for someone else; dead operatives cannot collect packs. A health pack heals the pilot, not vehicle armor.
 
 `npm run test:medicine` verifies real revive input and cancellation, restored character switching, healing separately for all three operatives, full-health preservation, health caps, correct pickup depth, actual enemy health/salvage drops and native mobile touch holds. Unit tests also cover convoy rescues and beacon persistence. `DELAY_ASSET=health-pack.png npm run test:deployment` checks delayed medical-art loading along with mobile deployment and failed-art retry.
+
+## Dodgeable Rattler fire
+
+Rattler bullets and missiles keep their launch velocity in horizontal position, altitude and depth. They cannot steer toward the helicopter after firing. A missile-volley warning marks a fixed position and stays there; moving away during the warning or after launch dodges the volley. Ground strafing missiles follow the same rule. Player guided missiles and flare cooldowns remain available. Regression tests check fixed enemy velocities through helicopter movement, frozen warning markers, real stationary-target damage and successful dodging.
+
+`npm run test:rattler` checks the actual flight controls against a frozen warning marker and verifies that live enemy bullet/missile velocities cannot change when the helicopter moves.

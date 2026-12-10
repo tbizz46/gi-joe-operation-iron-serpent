@@ -61,5 +61,5 @@ export function drawAirBattle(ctx,enc,time,crew=[]){
  for(const e of enc.effects)layers.push({lane:e.ground??650,order:4,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[],effects:[e]},0,true)});
  for(const e of enc.comics||[])layers.push({lane:e.ground??650,order:5,draw:()=>drawComicImpacts(ctx,[e])});
  for(const layer of depthOrder(layers))layer.draw();
- if(r.lockTime>0&&r.lockTarget){const t=r.lockTarget,p=projectPoint(t.x,t.y,t.lane??650);ctx.save();ctx.strokeStyle='#ff5a44';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.beginPath();ctx.arc(p.x,p.y,(64+Math.sin(time*14)*4)*p.scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff9a7b';ctx.font='700 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText('MISSILE LOCK · SHIFT: FLARES',p.x,p.y-82*p.scale);ctx.restore();}
+ if(r.lockTime>0&&r.lockTarget){const t=r.lockTarget,p=projectPoint(t.x,t.y,t.lane??650);ctx.save();ctx.strokeStyle='#ff5a44';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.beginPath();ctx.arc(p.x,p.y,(64+Math.sin(time*14)*4)*p.scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff9a7b';ctx.font='700 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText('MISSILE VOLLEY · MOVE AWAY',p.x,p.y-82*p.scale);ctx.restore();}
 }

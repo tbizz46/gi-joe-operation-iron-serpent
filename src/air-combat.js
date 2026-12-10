@@ -25,7 +25,7 @@ export function updateBoarding(enc,player,squad,dt){
  }
 }
 function projectile(enc,{x,y,vx,vy,team,kind='bullet',damage=5,life=4,homing=0,lane=650,vlane=0}){const p={id:++enc.serial,x,y,vx,vy,team,kind,damage,life,homing,lane,vlane,age:0};enc.projectiles.push(p);return p;}
-function aimed(enc,x,y,target,speed,team,kind,damage,spread=0,lane=650){const angle=Math.atan2(target.y-y,target.x-x)+spread,p=projectile(enc,{x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,team,kind,damage,lane,life:kind==='missile'?7:3.5,homing:kind==='missile'?(team==='enemy'?2.7:6):0});if(target.lane!=null)aimProjectile(p,{x:target.x,y:target.y,ground:target.lane},0);return p;}
+function aimed(enc,x,y,target,speed,team,kind,damage,spread=0,lane=650){const angle=Math.atan2(target.y-y,target.x-x)+spread,p=projectile(enc,{x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,team,kind,damage,lane,life:kind==='missile'?7:3.5,homing:kind==='missile'&&team==='friendly'?6:0});if(target.lane!=null)aimProjectile(p,{x:target.x,y:target.y,ground:target.lane},0);return p;}
 function event(enc,type,x,y,ground=null){enc.events.push({type,x,y,ground});}
 function blast(enc,x,y,size=50,color='orange',ground=null){enc.effects.push({x,y,size,color,ground,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y,ground);}
 function steer(p,target,dt,turn){
@@ -33,10 +33,12 @@ function steer(p,target,dt,turn){
  let delta=(desired-angle+Math.PI*3)%(Math.PI*2)-Math.PI;delta=clamp(delta,-turn*dt,turn*dt);
  const speed=Math.hypot(p.vx,p.vy),next=angle+delta;p.vx=Math.cos(next)*speed;p.vy=Math.sin(next)*speed;
 }
-function moveProjectiles(enc,dt,target,ground=false){
+function moveProjectiles(enc,dt,ground=false){
  for(const p of enc.projectiles){
   p.life-=dt;p.age+=dt;if(p.life<=0)continue;
-  if(p.kind==='missile'&&p.homing>0){steer(p,p.team==='enemy'?target:{x:enc.rattler.x-35,y:enc.rattler.y},dt,p.team==='enemy'?.65:3.8);if(!ground){const targetLane=p.team==='enemy'?(target.lane??650):(enc.rattler.lane??650);p.vlane=clamp((targetLane-p.lane)*4,-220,220);}p.homing-=dt;}
+  // Only the player's guided missiles steer. Every Rattler round keeps
+  // the velocity and depth trajectory assigned when it was fired.
+  if(p.team==='friendly'&&p.kind==='missile'&&p.homing>0){steer(p,{x:enc.rattler.x-35,y:enc.rattler.y},dt,3.8);if(!ground)p.vlane=clamp(((enc.rattler.lane??650)-p.lane)*4,-220,220);p.homing-=dt;}
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.lane+=(p.vlane||0)*dt;if(p.lane<495||p.lane>750){p.life=0;continue;}
   if(!ground&&p.team==='friendly'&&Math.abs(p.lane-(enc.rattler.lane??650))<55&&enc.rattler.hp>0&&Math.abs(p.x-enc.rattler.x)<190&&Math.abs(p.y-enc.rattler.y)<62){
    const critical=Math.hypot(p.x-(enc.rattler.x+(enc.rattler.dir||-1)*120),p.y-(enc.rattler.y+10))<42;
@@ -57,7 +59,7 @@ export function updateGroundSiege(enc,player,dt){
   if(enc.groundGun<=0){aimProjectile(aimed(enc,RATTLER_WORLD_X-218,350,target,380,'enemy','bullet',7),player,80);enc.rattler.shotsFired++;enc.groundGun=.65;event(enc,'enemy-gun',RATTLER_WORLD_X-218,350);}
   if(enc.groundMissile<=0){aimProjectile(aimed(enc,RATTLER_WORLD_X+20,372,target,220,'enemy','missile',18),player,80);enc.rattler.missilesFired++;enc.groundMissile=3.7;event(enc,'warning',player.x,player.y-150);}
  }
- moveProjectiles(enc,dt,{x:player.x,y:player.y-75},true);
+ moveProjectiles(enc,dt,true);
  let damage=0;
  if(!player.invulnerable&&player.damage<=0){
   const height=player.duck?78:player.rollTime>0?62:135;
@@ -92,8 +94,8 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
   r.shotsFired+=2;event(enc,'enemy-gun',r.x+r.dir*218,r.y+53,r.lane);r.gunTimer=r.phase==='AFTERBURNER'?.23:.34;
  }
  if(r.missileTimer<=0&&r.lockTime<=0){r.lockTime=.9;r.lockTarget={x:c.x,y:c.y,lane:c.lane};r.missileTimer=r.phase==='STRAFING'?4:2.9;event(enc,'warning',c.x,c.y);}
- if(r.lockTime>0){r.lockTarget={x:c.x,y:c.y,lane:c.lane};r.lockTime-=dt;if(r.lockTime<=0){for(const [offset,launchY]of[[-25,r.y+65],[75,r.y+73]])aimed(enc,r.x+offset,launchY,{x:c.x,y:c.y,lane:c.lane},245,'enemy','missile',24,0,r.lane);r.missilesFired+=2;event(enc,'enemy-missile',r.x+20,r.y+70);}}
- moveProjectiles(enc,dt,{x:c.x,y:c.y,lane:c.lane});
+ if(r.lockTime>0){r.lockTime-=dt;if(r.lockTime<=0){for(const [offset,launchY]of[[-25,r.y+65],[75,r.y+73]])aimed(enc,r.x+offset,launchY,r.lockTarget,245,'enemy','missile',24,0,r.lane);r.missilesFired+=2;event(enc,'enemy-missile',r.x+20,r.y+70);}}
+ moveProjectiles(enc,dt);
  if(r.hp<=0){enc.phase='victory';enc.projectiles=[];enc.destroyTime=0;blast(enc,r.x,r.y,180,'orange',r.lane);}
  if(c.hp<=0){enc.phase='defeat';blast(enc,c.x,c.y,110,'orange',c.lane);}
 }

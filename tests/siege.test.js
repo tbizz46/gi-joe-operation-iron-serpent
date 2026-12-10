@@ -36,9 +36,9 @@ test('the Rattler uses both cannons and missiles',()=>{
  const enc=createEncounter({airborne:true});enc.craft.protection=100;advance(enc,9);
  assert(enc.rattler.shotsFired>0);assert(enc.rattler.missilesFired>0);
 });
-test('flares break locks, destroy nearby homing missiles and enforce cooldown',()=>{
+test('flares cancel volley warnings, destroy nearby missiles and enforce cooldown',()=>{
  const enc=createEncounter({airborne:true});noEnemyFire(enc);enc.rattler.lockTime=.8;
- enc.projectiles.push({id:1,x:enc.craft.x+150,y:enc.craft.y,vx:-200,vy:0,team:'enemy',kind:'missile',damage:24,life:5,homing:2,age:0});
+ enc.projectiles.push({id:1,x:enc.craft.x+150,y:enc.craft.y,vx:-200,vy:0,team:'enemy',kind:'missile',damage:24,life:5,homing:0,age:0});
  updateAirBattle(enc,new Set(),1/120,{flares:true});assert.equal(enc.craft.flaresUsed,1);assert.equal(enc.rattler.lockTime,0);assert.equal(enc.projectiles.length,0);assert(enc.craft.protection>0);
  advance(enc,.5,{flares:true});assert.equal(enc.craft.flaresUsed,1);advance(enc,3);updateAirBattle(enc,new Set(),1/120,{flares:true});assert.equal(enc.craft.flaresUsed,2);
 });
