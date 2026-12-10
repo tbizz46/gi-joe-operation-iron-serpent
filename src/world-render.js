@@ -1,7 +1,9 @@
+import {drawOrganicProjectile} from './biological-art.js';
 import {projectPoint} from './depth.js';
 import {drawRocket} from './combat-fx.js';
 import {WEAPONS} from './arsenal.js';
 export function drawWorldBullet(c,b,camera){
+ if(b.bio){drawOrganicProjectile(c,b,camera);return;}
  if(b.rocket){drawRocket(c,b,camera);return;}
  const p=projectPoint(b.x,b.y,b.lane,camera),past=projectPoint(b.x-b.vx*.02,b.y-(b.vy||0)*.02,b.lane-(b.vlane||0)*.02,camera),dx=p.x-past.x,dy=p.y-past.y,length=Math.hypot(dx,dy)||1;
  c.save();c.strokeStyle=b.enemy?'#ff7557':'#ffdb76';c.lineWidth=(b.enemy?3:2)*p.scale;c.shadowBlur=10*p.scale;c.shadowColor=c.strokeStyle;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-dx/length*24*p.scale,p.y-dy/length*24*p.scale);c.stroke();c.restore();

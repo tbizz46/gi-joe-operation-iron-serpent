@@ -17,8 +17,8 @@ export function beginBoarding(enc,player,squad,camera=0){
 export function updateBoarding(enc,player,squad,dt){
  if(enc.phase==='boarding'){
   enc.boardTime+=dt;enc.crewAboard=0;
-  [player,...squad].forEach((e,i)=>{const t=clamp((enc.boardTime-i*.22)/.78,0,1),start=enc.boardStart[i];e.x=start.x+(AIRFIELD_X-45-start.x)*t;e.ground=start.ground+(650-start.ground)*t;e.y=e.ground;e.vy=0;e.air=0;e.duck=false;e.rollTime=0;e.run=t>0&&t<1?1:0;e.hidden=t>=1;if(e.hidden)enc.crewAboard++;});
-  if(enc.crewAboard===3){enc.phase='launching';enc.launchTime=0;enc.craft.x=enc.launchX;enc.craft.y=590;enc.events.push({type:'board',x:enc.craft.x,y:enc.craft.y});}
+  [player,...squad].forEach((e,i)=>{if(e.hp===0||e.death||e.dead)return;const t=clamp((enc.boardTime-i*.22)/.78,0,1),start=enc.boardStart[i];e.x=start.x+(AIRFIELD_X-45-start.x)*t;e.ground=start.ground+(650-start.ground)*t;e.y=e.ground;e.vy=0;e.air=0;e.duck=false;e.rollTime=0;e.run=t>0&&t<1?1:0;e.hidden=t>=1;if(e.hidden)enc.crewAboard++;});
+  if(enc.crewAboard===[player,...squad].filter(e=>e.hp!==0&&!e.death&&!e.dead).length){enc.phase='launching';enc.launchTime=0;enc.craft.x=enc.launchX;enc.craft.y=590;enc.events.push({type:'board',x:enc.craft.x,y:enc.craft.y});}
  }else if(enc.phase==='launching'){
   enc.launchTime+=dt;const t=clamp(enc.launchTime/1.2,0,1),ease=t*t*(3-2*t);enc.craft.x=enc.launchX+(350-enc.launchX)*ease;enc.craft.y=590-140*ease;
   if(t>=1){enc.phase='flight';enc.craft.protection=1.4;enc.rattler.gunTimer=1.6;enc.rattler.missileTimer=3;enc.events.push({type:'takeoff',x:enc.craft.x,y:enc.craft.y});}

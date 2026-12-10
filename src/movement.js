@@ -26,6 +26,7 @@ export function movePlayer(s,keys,dt,{jump=false,roll=false}={}){
  if(roll&&grounded&&!isRolling(s)&&s.rollCooldown<=0){if(!dx&&!dy)dx=s.dir;startRoll(s,dx,dy);rolled=true;}
  const rolling=isRolling(s),speed=rolling?620:s.melee?105:s.duck?130:310;
  if(rolling){dx=s.rollDX;dy=s.rollDY;}else if(dx)s.dir=Math.sign(dx);
+ if(dx)s.moveDir=Math.sign(dx);
  s.x=clamp(s.x+dx*speed*dt,100,s.worldWidth?s.worldWidth-100:s.stage===3?3360:s.stage===1?3230:1700);
  s.ground=clamp(s.ground+dy*speed*.75*dt,FLOOR_MIN,FLOOR_MAX);
  s.y+=s.ground-oldGround;
@@ -38,6 +39,7 @@ export function movePlayer(s,keys,dt,{jump=false,roll=false}={}){
 }
 export function moveSquad(s,dt){
  for(const [i,mate] of s.squad.entries()){
+  if(mate.hp===0||mate.death||mate.dead)continue;
   const oldX=mate.x,oldGround=mate.ground;
   mate.rollCooldown=Math.max(0,(mate.rollCooldown||0)-dt);
   if(mate.rollDelay>=0){mate.rollDelay=Math.max(0,mate.rollDelay-dt);if(mate.rollDelay===0&&mate.y>=mate.ground-.5){startRoll(mate,s.rollDX,s.rollDY);mate.rollDelay=-1;}}
@@ -46,7 +48,7 @@ export function moveSquad(s,dt){
   mate.x+=(s.x-(i+1)*100-mate.x)*Math.min(1,dt*(rolling?4:9));
   mate.ground=clamp(mate.ground+(s.ground+(i===0?14:-14)-mate.ground)*Math.min(1,dt*8),FLOOR_MIN,FLOOR_MAX);
   mate.y+=mate.ground-oldGround;
-  if(Math.abs(mate.x-oldX)>dt*12)mate.dir=s.dir;
+  if(Math.abs(mate.x-oldX)>dt*12){mate.dir=s.dir;mate.moveDir=Math.sign(mate.x-oldX);}
   mate.duck=s.duck&&!rolling&&mate.y>=mate.ground-.5;
   if(mate.jumpDelay>=0){mate.jumpDelay=Math.max(0,mate.jumpDelay-dt);if(mate.jumpDelay===0&&mate.y>=mate.ground-.5&&!rolling){mate.vy=-650;mate.jumpDelay=-1;}}
   jumpStep(mate,dt);mate.rollTime=Math.max(0,(mate.rollTime||0)-dt);

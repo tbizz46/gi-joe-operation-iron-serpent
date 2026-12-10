@@ -1,3 +1,5 @@
+import {drawNemesisFlight} from './biological-art.js';
+import {drawAimedSprite} from './target-pose.js';
 import {drawMelee} from './melee-art.js';
 import { drawActionPose } from './action-atlas.js';
 import { drawRunPose } from './run-atlas.js';
@@ -9,13 +11,14 @@ export function drawCharacter(ctx,image,index,x,y,height,dir,motion={},flash=fal
  const recoil=motion.recoilTime||0,pose=hitPose(motion,motion.depthScale||1);x+=pose.x-dir*recoil*25*(motion.depthScale||1);y+=pose.y;
  ctx.save();ctx.fillStyle=`rgba(0,0,0,${.3*Math.max(.35,1-air/240)})`;ctx.beginPath();ctx.ellipse(x,(motion.ground??650)+2,height*(.22-air/1800),height*.035,0,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.save();if(pose.flash)ctx.filter='brightness(2.5) saturate(.25)';
+ if(drawNemesisFlight(ctx,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawMelee(ctx,image,index,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawActionPose(ctx,index,x,y,height,dir,motion,flash)){ctx.restore();return;}
  const active=air>1||run>.03;
  if(active&&drawRunPose(ctx,index,x,y,height,dir,motion,flash)){ctx.restore();return;}
  ctx.save();ctx.translate(x,y);ctx.scale(dir*(1+landing*.035),1-landing*.08);ctx.globalAlpha=flash?.5:1;
  const width=height*image.naturalWidth/image.naturalHeight;
- ctx.drawImage(image,-width/2,-height+Math.sin(motion.clock||0)*height*.003,width,height);ctx.restore();ctx.restore();
+ drawAimedSprite(ctx,image,-width/2,-height+Math.sin(motion.clock||0)*height*.003,width,height,motion);ctx.restore();ctx.restore();
 }
 
 export { advanceMotion } from './motion-state.js';

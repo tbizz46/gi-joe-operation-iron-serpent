@@ -7,7 +7,7 @@ export function nearestTarget(entity,enemies){
 }
 export function faceEnemy(entity,enemies){
  const target=nearestTarget(entity,enemies);
- if(target)trackTarget(entity,target,{turn:!entity.rollTime});
+ if(target)trackTarget(entity,target,{turn:!entity.rollTime});else entity.aim=null;
  return target;
 }
 export function trackTarget(entity,target,{turn=true}={}){

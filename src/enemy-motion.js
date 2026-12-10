@@ -15,6 +15,7 @@ export const ENEMY_MOTION={
  22:{speed:155,jump:780,interval:3.8,range:100},
 };
 export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
+ if(enemy.scriptedMotion){enemy.run=enemy.rush?1:.2;enemy.air=Math.max(0,enemy.ground-enemy.y);return {running:!!enemy.rush,jumping:enemy.air>1,flipping:false};}
  const oldX=enemy.x,oldGround=enemy.ground??enemy.y;
  enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
  const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0||!!enemy.melee;
@@ -46,6 +47,7 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
   else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
  }
  if(enemy.entering&&enemy.x>=arenaLeft-4&&enemy.x<=arenaRight+4)enemy.entering=false;
+ if(Math.abs(enemy.x-oldX)>dt*5)enemy.moveDir=Math.sign(enemy.x-oldX);
  advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground);
  return {running:enemy.run>.03,jumping:enemy.air>1,flipping:enemy.flipTime>0};
 }

@@ -1,6 +1,6 @@
 export const MELEE={punch:{duration:.48,impact:.25,range:120,damage:42,cooldown:.55},kick:{duration:.66,impact:.35,range:160,damage:64,cooldown:.78}};
 export function startMelee(actor,kind='punch',{enemy=false}={}){
- if(!MELEE[kind]||actor.melee||actor.meleeCooldown>0||actor.hidden||actor.vehicle||actor.mounted||actor.hp<=0||actor.death||actor.rollTime>0||actor.flipTime>0)return false;
+ if(!MELEE[kind]||actor.melee||actor.meleeCooldown>0||actor.hidden||actor.vehicle||actor.mounted||actor.hp<=0||actor.death||actor.rollTime>0||actor.flipTime>0||actor.flight||actor.rush)return false;
  const move=MELEE[kind];actor.melee={kind,time:0,impact:move.impact,duration:move.duration,enemy,resolved:false};actor.meleeCooldown=enemy?(actor.sprite===21?.95:actor.sprite===22?1.35:1.1):move.cooldown;
  actor.meleeCounts??={punch:0,kick:0,hits:0};actor.meleeCounts[kind]++;return true;
 }
@@ -12,7 +12,7 @@ export function tickMelee(actor,dt,targets,{hit=()=>{},swing=()=>{}}={}){
  if(a.time>=a.duration)actor.melee=null;return true;
 }
 export function enemyMelee(actor,target){
- if(actor.warning||actor.stun>0||actor.entering||actor.y<actor.ground-12)return false;
+ if(actor.flight||actor.rush||actor.warning||actor.stun>0||actor.entering||actor.y<actor.ground-12)return false;
  if(Math.abs(actor.x-target.x)>145||Math.abs(actor.ground-target.ground)>48)return false;
  const kind=(actor.meleeCounts?.punch||0)>(actor.meleeCounts?.kick||0)?'kick':'punch';return startMelee(actor,kind,{enemy:true});
 }

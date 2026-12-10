@@ -53,7 +53,7 @@ test('a moving pilot can defeat the final Rattler using guns, missiles and flare
  assert.equal(enc.phase,'victory');assert.equal(enc.rattler.hp,0);assert(enc.craft.hp>0);advance(enc,2.2);assert(enc.destroyTime>2);
 });
 test('the jungle approach is longer than the old interior and has a new wave',()=>{
- assert.equal(createEnemies(3).length,10);assert(createEnemies(3).every(e=>e.hp>0));assert.equal(MISSIONS[3].name,'JUNGLE SIEGE');
+ assert.equal(createEnemies(3).length,24);assert(createEnemies(3).every(e=>e.hp>0));assert.equal(MISSIONS[3].name,'JUNGLE SIEGE');
  const p={x:2000,y:650,ground:650,vy:0,dir:1,stage:3,rollTime:0,rollCooldown:0};movePlayer(p,new Set(['d']),1/60);assert(p.x>2000);
 });
 test('the ground Rattler attacks only as the squad approaches the airfield',()=>{
@@ -72,7 +72,7 @@ test('automatic facing ignores defeated enemies and preserves a roll direction',
 
 test('H.I.S.S. tanks use a wider armored hitbox and still respect firing lanes',async()=>{
  const {bulletHits}=await import('../src/combat-math.js');
- const tank=createEnemies(3).find(e=>e.vehicle);assert.equal(tank.name,'COBRA H.I.S.S.');assert.equal(tank.hp,220);
+ const tank=createEnemies(3).find(e=>e.vehicle);assert.equal(tank.name,'COBRA H.I.S.S.');assert.equal(tank.hp,280);
  assert(bulletHits(tank,{x:tank.x+100,y:tank.y-100,lane:tank.ground}));
  assert(!bulletHits(tank,{x:tank.x+150,y:tank.y-100,lane:tank.ground}));
  assert(!bulletHits(tank,{x:tank.x,y:tank.y-100,lane:tank.ground+70}));

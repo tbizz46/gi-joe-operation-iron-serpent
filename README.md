@@ -21,7 +21,7 @@ A nine-mission browser action campaign. Choose three from twelve G.I. Joe operat
 | 05 | Frozen mountain citadel | Serpentor: Venom Fan |
 | 06 | Jungle airfield | Cobra Commander: strafing Rattler cannon fire, wing missiles and afterburners |
 | 07 | Armored pursuit | Cobra Stinger rocket jeeps and H.I.S.S. tanks |
-| 08 | Cobra-La | Royal Guards, Pythona: Venom Claw Ambush; Nemesis Enforcer: Wing Dive |
+| 08 | Cobra-La | Royal Guards, Pythona: Acid Claws / Spore Burst; Nemesis Enforcer: Wing Dive / Tentacle Lash |
 | 09 | Cobra-La sky gate | Serpentor’s Air Chariot: Cannon Lock and Emperor’s Fury |
 
 Campaign selection can start any mission. The selected roster persists in this browser. Squad selection before deployment starts the chosen mission anew. Infantry health, weapons and ammo carry between missions with a small rifle resupply. Failed aerial fights can be retried immediately without repeating the approach.
@@ -120,7 +120,7 @@ Theme files selected in Soundtrack stay in the individual browser's IndexedDB. N
 
 The main title and browser title read “Terence Boyce’s G.I. Joe: Operation Iron Serpent.” The title screen and footer identify it as a fan-made game and say “Codex assisted.” Each chapter opens with an illustrated cutscene: a fictional president issues mission orders, Cobra Commander and Serpentor plan their conquest, and Golobulus introduces Cobra-La. Next/Back and Enter/Space advance dialogue; Skip or Escape starts combat. The epilogue follows Serpentor’s defeat. Combat freezes during cutscenes.
 
-At the parked convoy press E: the leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Guided Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields both H.I.S.S. tanks and Stinger rocket jeeps.
+At the parked convoy press E: the leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. The final sky-gate assault replaces the RAM with an A.W.E. Striker. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Guided Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields H.I.S.S. tanks, Stinger rocket jeeps, Ferret ATVs and A.S.P. cannon pods.
 
 Local synthesized voice clips call “YO JOE!”, “COOBRAAAA!” and “COOOBRAAA-LALALALALA!” at mission starts and enemy encounters. These clips are generated with eSpeak NG and chorus processing, and play even when the browser has no speech voices installed. Narration uses browser speech synthesis where available; readable dialogue always remains. Soundtrack has a voice toggle and a battle-cry test. Master mute stops voices as well as music/effects. No official actor recordings are bundled.
 
@@ -153,3 +153,17 @@ Actual damage plays a character-dependent grunt, with per-actor cooldowns. A def
 In the Tomahawk, W/S changes rear-to-front airspace and A/D moves horizontally. Space climbs and C dives independently of depth. Both aircraft, their crew, gunfire, missiles and effects use the same projection and lane-aware collision rules. The Rattler turns toward the Tomahawk and changes depth during its attack patterns.
 
 `npm run test:brawl` checks target tracking, player and Cobra-La melee damage and animation, fixed pickup coordinates, grunts, death fall/fade and retry, aircraft depth and altitude, crash fade, and mobile controls. Source-only test fixtures are injected by Playwright and are not shipped. Unit tests cover strike timing, range, recovery, death sequencing and flight controls.
+
+## Three-operative survival and expanded assaults
+
+Every operative has separate health. Enemy bullets, melee, venom and area attacks can hurt the individual crew members. When the leader falls, control immediately passes to a living teammate while the fallen body completes its death animation. Switch buttons and specials for defeated operatives are disabled. Their defeated state persists across campaign chapters; retrying or starting a new mission restores the squad. The defeat screen appears only after all three have fallen. Each squad control shows its current health or DOWN status.
+
+A destroyed ground vehicle defeats its pilot and passes control to a surviving mounted crew member. A lost Tomahawk crashes, then surviving crew eject near a replacement aircraft; it can depart with one or two survivors. The Rattler retains its damage. Boarding ignores defeated operatives.
+
+The existing run-cycle legs are rendered separately from the shoulders and head. The painted upper body swivels toward the target's projected position while the legs continue running or strafing; muzzle and projectile origins follow that pose. Punches use painted anatomical shoulder, forearm and glove components with fixed-length two-bone motion, replacing the earlier flat strokes.
+
+Mission forces now range from 9 final-assault threats to 24 infantry/armor threats. Finite four-enemy ambushes still alternate entry sides. Regular combat missions have five armored positions, including Ferrets and A.S.P. pods; the pursuit has 18 vehicles, Cobra-La has 18 Royal Guards and both guardians, and Serpentor has eight armored escorts. The final squad can drive the VAMP, MOBAT and A.W.E. Striker.
+
+Pythona has 1,800 health and alternates a warned acid-claw rush with five organic poison-spore projectiles. Nemesis Enforcer has 2,600 health and alternates a genuine wing ascent/hover/blade dive with a close-range tentacle lash. His flight uses four painted states. Both shorten their warnings and recover faster below half health. They retain their melee attacks and do not fire conventional weapons. Attacks remain avoidable by changing lanes, jumping or rolling.
+
+`npm run test:expansion` verifies three-character survival, individual damage, automatic handoff, defeated-character guards, campaign persistence, vehicle losses, survivor boarding, articulated aim, painted punches, biological specials, and mobile layout. Playwright injects fixtures only into the test route; production exposes read-only diagnostics. Unit tests also cover the larger finite wave rosters and boss attack timing.

@@ -6,6 +6,7 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "test": "node --test tests/*.test.js",
+    "test:expansion": "node tests/squad-expansion.browser.cjs",
     "test:brawl": "node tests/brawl.browser.cjs",
     "test:perspective": "node tests/perspective.browser.cjs",
     "test:belt-scroll": "node tests/belt-scroll.browser.cjs",

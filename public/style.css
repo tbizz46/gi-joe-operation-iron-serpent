@@ -86,3 +86,4 @@ header nav{gap:18px}header nav button{font-size:19px}.field-kit{border:1px solid
 
 .controls>div{flex-wrap:wrap;white-space:normal;row-gap:4px}
 @media(max-width:760px){.action-pad{grid-template-rows:repeat(3,32px)}.jungle:not(.airborne) .action-pad,.convoy:not(.driving) .action-pad{grid-template-rows:repeat(4,32px)}.airborne .action-pad,.driving .action-pad{grid-template-rows:repeat(2,32px)}}
+.operative-health{display:block;color:#d2e4b9;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:1px;margin-top:3px}.special-slot.fallen{opacity:.42;border-color:#bd6255}.special-slot.fallen .operative-health{color:#ff9585}.switch-hero:disabled{cursor:default}

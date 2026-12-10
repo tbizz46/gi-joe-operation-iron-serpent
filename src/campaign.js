@@ -12,13 +12,14 @@ export const MISSIONS={
 export const CAMPAIGN_ORDER=[1,4,2,5,6,3,7,8,9];
 const boss=(name,sprite,x,ground,power,hp=650)=>({name,sprite,x,y:ground,ground,hp,max:hp,boss:true,fire:1.5,power,specialTimer:2.6});
 export function createEnemies(stage){
- if(stage===9)return [{...boss('SERPENTOR / AIR CHARIOT',19,2200,650,'chariot',4200),vehicle:true,chariot:true}];
- if(stage===7)return Array.from({length:9},(_,i)=>({name:i%2?'COBRA STINGER':'COBRA H.I.S.S.',vehicle:true,vehicleType:i%2?'stinger':'hiss',sprite:5,x:1100+i*390,y:560+(i%3)*70,ground:560+(i%3)*70,hp:i%2?400:520,max:i%2?400:520,fire:1.6+i*.2,rocketVehicle:i%2===1}));
- if(stage===8){const guards=Array.from({length:7},(_,i)=>({name:'COBRA-LA ROYAL GUARD',sprite:20,x:750+i*340,y:550+(i%3)*70,ground:550+(i%3)*70,hp:150,max:150,fire:1.5+i*.15}));return [...guards,boss('PYTHONA',21,3250,580,'pythona',1050),boss('NEMESIS ENFORCER',22,3750,680,'nemesis',1450)];}
- if(stage===2)return[...Array.from({length:4},(_,i)=>({x:600+i*200,y:650,ground:650,hp:85,max:85,sprite:5,fire:2,boss:false})),boss('STORM SHADOW',3,1000,560,'shadow',500),boss('MAJOR BLUDD',4,1460,700,'bludd',600)];
- const lanes=[650,550,715,600,680,520,725,630,570,705],count=stage===3?10:stage===1?8:7;
- const enemies=Array.from({length:count},(_,i)=>({x:(stage===3?600:650)+i*(stage===3?240:stage===1?280:330),y:lanes[i],ground:lanes[i],hp:stage===1?70:85,max:stage===1?70:85,sprite:5,fire:1.2+i*.15,boss:false}));
- for(const index of [3,count-1])Object.assign(enemies[index],{vehicle:true,name:'COBRA H.I.S.S.',hp:220,max:220});
+ if(stage===9)return [...Array.from({length:8},(_,i)=>({name:['COBRA H.I.S.S.','COBRA STINGER','COBRA FERRET','COBRA A.S.P.'][i%4],vehicle:true,vehicleType:['hiss','stinger','ferret','asp'][i%4],rocketVehicle:i%4===1,sprite:5,x:1000+i*140,y:570+(i%3)*65,ground:570+(i%3)*65,hp:320,max:320,fire:2})),{...boss('SERPENTOR / AIR CHARIOT',19,2200,650,'chariot',4200),vehicle:true,chariot:true}];
+ if(stage===7)return Array.from({length:18},(_,i)=>({name:['COBRA H.I.S.S.','COBRA STINGER','COBRA FERRET','COBRA A.S.P.'][i%4],vehicle:true,vehicleType:['hiss','stinger','ferret','asp'][i%4],sprite:5,x:1000+i*190,y:560+(i%3)*70,ground:560+(i%3)*70,hp:i%2?400:520,max:i%2?400:520,fire:1.6+i*.2,rocketVehicle:i%4===1}));
+ if(stage===8){const guards=Array.from({length:18},(_,i)=>({name:'COBRA-LA ROYAL GUARD',sprite:20,x:750+i*130,y:550+(i%3)*70,ground:550+(i%3)*70,hp:150,max:150,fire:1.5+i*.15}));return [...guards,boss('PYTHONA',21,3250,580,'pythona',1800),boss('NEMESIS ENFORCER',22,3750,680,'nemesis',2600)];}
+ if(stage===2)return[...Array.from({length:14},(_,i)=>({x:600+i*65,y:650,ground:650,hp:85,max:85,sprite:5,fire:2,boss:false,...(i%5===4?{vehicle:true,vehicleType:'stinger',rocketVehicle:true,name:'COBRA STINGER',hp:230,max:230}:{})})),boss('STORM SHADOW',3,1000,560,'shadow',500),boss('MAJOR BLUDD',4,1460,700,'bludd',600)];
+ const lanes=[650,550,715,600,680,520,725,630,570,705],count=stage===3?24:stage===1?20:22;
+ const enemies=Array.from({length:count},(_,i)=>({x:(stage===3?600:650)+i*(stage===3?105:stage===1?110:130),y:lanes[i%lanes.length],ground:lanes[i%lanes.length],hp:stage===1?70:85,max:stage===1?70:85,sprite:5,fire:1.2+i*.15,boss:false}));
+ for(const index of [3,7,11,15,count-1])Object.assign(enemies[index],{vehicle:true,vehicleType:index%3===0?'hiss':'stinger',rocketVehicle:index%3!==0,name:index%3===0?'COBRA H.I.S.S.':'COBRA STINGER',hp:index%3===0?280:230,max:index%3===0?280:230});
+ for(const [index,type]of [[7,'ferret'],[11,'asp']])Object.assign(enemies[index],{vehicleType:type,name:type==='ferret'?'COBRA FERRET':'COBRA A.S.P.',rocketVehicle:false,hp:type==='asp'?350:190,max:type==='asp'?350:190});
  if(stage===4)enemies.push(boss('ZARTAN',18,3150,575,'zartan'),boss('FIREFLY',17,3580,700,'firefly'));
  if(stage===5)enemies.push(boss('DESTRO',15,3450,580,'destro',850),boss('BARONESS',16,3900,700,'baroness',700));
  if(stage===6)enemies.push(boss('SERPENTOR',19,4140,650,'serpentor',1800));

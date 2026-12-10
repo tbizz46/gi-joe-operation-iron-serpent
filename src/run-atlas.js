@@ -1,3 +1,4 @@
+import {drawAimedSprite} from './target-pose.js';
 import {assetURL} from './asset-url.js';
 // Full-body painted run frames preserve the original five character designs.
 // No body part is stretched, rotated independently, or replaced by a 3D model.
@@ -34,5 +35,5 @@ export function drawRunPose(ctx,index,x,y,height,dir,motion,flash=false,opacity=
  samples[index]={frame,calls:(samples[index]?.calls||0)+1};
  const sprite=atlas.frames[frame],scale=height/atlas.height,landing=motion.landing||0;
  ctx.save();ctx.translate(x,y);ctx.scale(dir*(1+landing*.035),1-landing*.08);ctx.globalAlpha=opacity*(flash?.5:1);
- ctx.drawImage(sprite.canvas,-sprite.headFront*scale+height*.075,-height-sprite.minY*scale,sprite.canvas.width*scale,sprite.canvas.height*scale);ctx.restore();return true;
+ drawAimedSprite(ctx,sprite.canvas,-sprite.headFront*scale+height*.075,-height-sprite.minY*scale,sprite.canvas.width*scale,sprite.canvas.height*scale,motion);ctx.restore();return true;
 }
