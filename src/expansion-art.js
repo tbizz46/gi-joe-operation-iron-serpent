@@ -1,3 +1,6 @@
+import {hoverArtReady,drawHoverSmoke,drawTurbineFan} from './hover-propulsion.js';
+export {drawHoverGroundWash} from './hover-propulsion.js';
+import {TOW_OFFSET} from './vehicle-rigs.js';
 import {vehicleCrewReady,seatProfile,drawSeatedCrew} from './vehicle-crew.js';
 import {drawWheelHubs} from './vehicle-wheels.js';
 import {depthScale,projectPoint} from './depth.js';
@@ -7,21 +10,22 @@ import {VEHICLES} from './ground-vehicles.js';
 import {drawFlame} from './combat-fx.js';
 const art={ready:false,vehicles:[]};
 const load=file=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not load '+file));i.src=assetURL(file);});
-export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load('air-chariot.png'),load('story-panels.png'),load('assault-vehicles.png'),vehicleCrewReady]).then(([vehicles,chariot,panels,assault])=>{
+export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load('air-chariot.png'),load('story-panels.png'),load('assault-vehicles.png'),vehicleCrewReady,hoverArtReady]).then(([vehicles,chariot,panels,assault])=>{
  const edges=[0,526,1133,1638,vehicles.width];for(let n=0;n<4;n++){const x=edges[n],right=edges[n+1];art.vehicles[n]=cleanSprite(vehicles,x,0,right-x,vehicles.height);}
  const extraEdges=[0,.325,.656,1].map(v=>Math.round(v*assault.width));for(let i=0;i<3;i++)art.vehicles[4+i]=cleanSprite(assault,extraEdges[i],0,extraEdges[i+1]-extraEdges[i],assault.height);
  art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
-export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
+export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,towed=false,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
  if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
  c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
- if(flash)c.filter='brightness(1.8)';c.drawImage(im,-w/2,-h,w,h);drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.filter='none';
- if(crewHero){
+ if(flash)c.filter='brightness(1.8)';c.save();if(towed){c.beginPath();c.rect(-w/2,-h,w,h);c.rect(w*.14,-h*.205,w*.16,h*.22);c.clip('evenodd');}c.drawImage(im,-w/2,-h,w,h);c.restore();drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.filter='none';
+ if(crewHero!==false){
+  crewHero??=['stinger','asp','ferret'].includes(type)?(type==='asp'?'cobra-gunner':type==='ferret'?'cobra-rider':'cobra-driver'):'joe-driver';
   const seat=seatProfile(type,h);if(seat.rider){c.strokeStyle='#343e37';c.lineWidth=3;c.beginPath();c.moveTo(-61,-37);c.lineTo(-36,-37);c.lineTo(-27,-26);c.stroke();}drawSeatedCrew(c,crewHero,seat);
   if(seat.front!=null){
    // Doors, hood and turret lip sit in front of the pilot's lap and legs.
-   c.save();c.beginPath();c.rect(-w/2,seat.front,w,h);c.clip();c.drawImage(im,-w/2,-h,w,h);drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.restore();
+   c.save();c.beginPath();c.rect(-w/2,seat.front,w,h);if(towed){c.rect(w*.14,-h*.205,w*.16,h*.22);c.clip('evenodd');}else c.clip();c.drawImage(im,-w/2,-h,w,h);drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.restore();
   }else{
    // The motorcycle's handlebar assembly overlaps the rider's hands.
    c.save();c.beginPath();c.rect(-w*.12,-h*.94,w*.21,h*.13);c.clip();c.drawImage(im,-w/2,-h,w,h);c.restore();
@@ -31,7 +35,21 @@ export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=fals
  if(muzzle)drawFlame(c,def.muzzle||135,-(def.height||105),1,type==='mobat'||type==='stinger'?'launcher':'minigun',time);
  c.restore();if(label){c.save();c.textAlign='center';c.font='700 14px "Barlow Condensed"';c.fillStyle='#dfff9b';c.fillText(label,x,ground-h-48);c.restore();}c.restore();
 }
-export function drawChariot(c,e,camera,time){if(!art.ready)return;const point=projectPoint(e.x,e.y-(e.hover||75)-70,e.ground,camera),x=point.x,y=point.y,w=385*depthScale(e.ground),h=w*art.chariot.height/art.chariot.width;c.save();c.translate(x,y);c.rotate(Math.sin(time*2)*.035);c.scale(e.dir===1?-1:1,1);if(e.hitTime>.17)c.filter='brightness(1.8)';c.drawImage(art.chariot,-w/2,-h/2,w,h);c.filter='none';drawFlame(c,w*.37,h*.22,1,'rifle',time,depthScale(e.ground));if(e.muzzleTime>0)drawFlame(c,-w*.035,h*.29,-1,'minigun',time,depthScale(e.ground));c.restore();}
+export function drawTowRig(c,x,ground,{scale=depthScale(ground),dir=1,time=0,wheelTravel=0,moving=false,muzzle=false,active=true}={}){
+ c.save();c.translate(x,ground);c.scale(scale,scale);
+ // Gun-pod tongue joins the transport's rear hitch in both facings.
+ c.save();c.scale(dir,1);c.strokeStyle='#151c18';c.lineWidth=7;c.beginPath();c.moveTo(65,-53);c.lineTo(TOW_OFFSET-133,-58);c.stroke();c.strokeStyle='#adb09a';c.lineWidth=2;c.stroke();c.restore();
+ drawLandVehicle(c,0,0,{type:'asp',scale:1,dir,time,wheelTravel,moving,towed:true,muzzle,crewHero:active?'cobra-gunner':false});
+ drawLandVehicle(c,dir*TOW_OFFSET,0,{type:'stinger',scale:1,dir,time,wheelTravel,moving,crewHero:active?'cobra-driver':false});c.restore();
+}
+export function drawChariot(c,e,camera,time){
+ if(!art.ready)return;const point=projectPoint(e.x,e.y-(e.hover||75)-70,e.ground,camera),x=point.x,y=point.y,w=385*depthScale(e.ground),h=w*art.chariot.height/art.chariot.width;
+ c.save();c.translate(x,y);c.rotate(Math.sin(time*2)*.035);c.scale(e.dir===1?-1:1,1);
+ drawHoverSmoke(c,w,h,time);
+ for(const nx of [-.10,.20])drawFlame(c,w*nx,h*.405,1,'rifle',time+nx,.55*point.scale,Math.PI/2);
+ if(e.hitTime>.17)c.filter='brightness(1.8)';c.drawImage(art.chariot,-w/2,-h/2,w,h);drawTurbineFan(c,art.chariot,w,h,time);c.filter='none';
+ drawFlame(c,w*.37,h*.22,1,'rifle',time,depthScale(e.ground));if(e.muzzleTime>0)drawFlame(c,-w*.035,h*.29,-1,'minigun',time,depthScale(e.ground));c.restore();
+}
 export function drawStoryPanel(c,line,time){
  if(!art.ready)return;const panel=line.side==='cobrala'?2:line.side==='cobra'?1:0;
  const scale=1.03+Math.sin(time*.15)*.015;c.save();c.translate(720,400);c.scale(scale,scale);c.drawImage(art.panels,-720,-400,1440,800);c.restore();c.fillStyle='#020b0770';for(let n=0;n<3;n++)if(n!==panel)c.fillRect(n*480,0,480,800);

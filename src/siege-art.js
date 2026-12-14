@@ -18,7 +18,8 @@ export function drawCraft(ctx,x,y,{loaded=false,width=430,time=0,tilt=0,flash=fa
  if(!art.ready)return;const sprite=loaded?art.loaded:art.empty,scale=width/(sprite.width*.95);
  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.globalAlpha=flash?.62:1;
  ctx.drawImage(sprite,-sprite.width*.5*scale,-350*scale,sprite.width*scale,sprite.height*scale);
- if(loaded&&crew.length){
+ if(!crew.length)crew=['joe-driver'];
+ if(crew.length){
   for(const [i,slot]of [{x:108,y:10,w:42,h:61},{x:-73,y:23,w:43,h:64},{x:-27,y:23,w:43,h:64}].entries()){
    const member=crew[i];if(!member)continue;ctx.save();ctx.beginPath();ctx.rect(slot.x,slot.y,slot.w,slot.h);ctx.clip();drawCabinCrew(ctx,member,slot.x+8,slot.y+2,slot.h*1.35);ctx.restore();
   }

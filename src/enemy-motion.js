@@ -1,3 +1,4 @@
+import {syncTransport} from './vehicle-rigs.js';
 import {advanceRunningGear} from './vehicle-wheels.js';
 import {viewBounds} from './depth.js';
 import {advanceMotion} from './motion-state.js';
@@ -51,7 +52,7 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
   if(enemy.y>=enemy.ground){enemy.vy=0;enemy.flipTime=0;enemy.moveName=Math.abs(enemy.x-oldX)>dt*12?'RUN':'AIM';}
   else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
  }
- if(enemy.vehicle&&!enemy.chariot)advanceRunningGear(enemy,oldX,oldGround);
+ if(enemy.vehicle&&!enemy.chariot){advanceRunningGear(enemy,oldX,oldGround);syncTransport(enemy);}
  if(enemy.entering&&enemy.x>=arenaLeft-4&&enemy.x<=arenaRight+4)enemy.entering=false;
  if(Math.abs(enemy.x-oldX)>dt*5)enemy.moveDir=Math.sign(enemy.x-oldX);
  advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground);

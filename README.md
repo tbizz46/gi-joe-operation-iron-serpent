@@ -203,3 +203,13 @@ All twelve operatives have separate painted seated-driver and motorcycle-rider a
 The floor perspective uses finer overlapping strips to reduce visible horizontal banding. High-quality image smoothing preserves the painted presentation.
 
 `npm run test:graphics` checks a connected silhouette at both facings and multiple aim heights, actual movement/retreat, all twelve driver/rider assets, mounted convoy and Tomahawk rendering, and mobile boarding. `DELAY_ASSET=crew-drivers.png npm run test:deployment` verifies the new art cannot leave deployment stuck.
+
+## Occupied vehicles, gun transports and hover propulsion
+
+Usable parked Joe vehicles have visible support drivers until the selected operatives board. Open Cobra Stingers and Ferrets have seated drivers; A.S.P. guns have Viper operators. H.I.S.S. tanks and the Rattler retain their painted cockpit pilots. Destroyed wrecks are unoccupied.
+
+Every moving A.S.P. is coupled to a driven Stinger through a visible tow bar, with its support jack raised. The pair shares movement, depth, facing, wheel displacement and health. Bullets and explosions can damage either the tractor or the gun; the gun never drives independently.
+
+Serpentor’s Air Chariot has a rotating turbine, downward exhaust flames, drifting smoke and ground dust with scattered debris. Effects follow the craft’s lane depth and freeze when paused.
+
+`npm run test:transport` verifies visible crew, both tow facings, real damage through the tractor, animated and paused hover effects, and mobile boarding. `DELAY_ASSET=vehicle-operators.png npm run test:deployment` and `DELAY_ASSET=hover-wash.png npm run test:deployment` cover delayed artwork loading.

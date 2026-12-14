@@ -1,3 +1,4 @@
+import {equipVehicle} from './vehicle-rigs.js';
 export const MISSIONS={
  1:{number:'01',name:'PERIMETER',location:'JUNGLE APPROACH',objective:'BREACH THE COMMAND CENTER',music:'perimeter',bg:'bg',width:3360,next:4},
  4:{number:'02',name:'SWAMP INFILTRATION',location:'CYPRESS BLACKWATER',objective:'DEFEAT ZARTAN & FIREFLY',music:'jungle',bg:'swamp',width:4000,next:2},
@@ -22,7 +23,7 @@ export function mixEliteTroops(enemies){
   return {...e,elite:true,name:guard?'CRIMSON GUARD':'COBRA VIPER',uniform:guard?'crimson-red':'blue-red-visor',sprite:guard?26:27,hp:guard?160:130,max:guard?160:130,damage:guard?8:7,fireInterval:guard?1:1.2};
  });
 }
-export function createEnemies(stage){
+function authoredEnemies(stage){
  if(stage===10){
   const guards=Array.from({length:28},(_,i)=>({sprite:5,x:650+i*105,y:550+i%3*70,ground:550+i%3*70,hp:90,max:90,fire:2}));
   return [...mixEliteTroops(guards),...[1850,2750].map(x=>({name:'COBRA STINGER',sprite:5,vehicle:true,vehicleType:'stinger',rocketVehicle:true,x,y:650,ground:650,hp:300,max:300,fire:2})),boss('TOMAX',24,3420,570,'tomax',1500),boss('XAMOT',25,3940,700,'xamot',1500)];
@@ -40,3 +41,5 @@ export function createEnemies(stage){
  if(stage===6)enemies.push(boss('SERPENTOR',19,4140,650,'serpentor',1800));
  return mixEliteTroops(enemies);
 }
+
+export function createEnemies(stage){return authoredEnemies(stage).map(equipVehicle);}
