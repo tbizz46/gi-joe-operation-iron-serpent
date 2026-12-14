@@ -193,3 +193,13 @@ Crimson Guards (red uniforms, black helmet visors, silver shoulder braids) and V
 Painted wheel hubs and tank rollers spin with actual vehicle displacement, including reverse and depth movement. Parked and paused vehicles retain their wheel orientation. H.I.S.S. tread motion uses the same movement clock. The original vehicle bodies and wheel artwork are preserved.
 
 `npm run test:crimson` checks direct mission selection, both twins’ special attacks, mixed uniforms, run animation samples, campaign advancement, wheel pixel changes, forward/reverse/parked/paused movement and mobile deployment.
+
+## Connected bodies and seated vehicle crews
+
+Aiming now bends a continuous textured mesh through the waist, rather than clipping the upper and lower body independently. The feet retain their authored geometry. Retreat reverses the full-body run cadence; it never mirrors only the legs. Facing changes apply to the entire connected sprite. The small mesh cache stores native-resolution poses and preserves shared edges to prevent waist gaps.
+
+All twelve operatives have separate painted seated-driver and motorcycle-rider artwork. VAMP and A.W.E. drivers sit behind the body panels, MOBAT commanders emerge through the turret hatch, and RAM riders lean toward the handlebars with bent knees and boots at footrests. Crew share the vehicle’s complete facing, depth and suspension transform. The Tomahawk also uses seated crew poses in its cabin. New crew artwork participates in the existing loading/retry gate.
+
+The floor perspective uses finer overlapping strips to reduce visible horizontal banding. High-quality image smoothing preserves the painted presentation.
+
+`npm run test:graphics` checks a connected silhouette at both facings and multiple aim heights, actual movement/retreat, all twelve driver/rider assets, mounted convoy and Tomahawk rendering, and mobile boarding. `DELAY_ASSET=crew-drivers.png npm run test:deployment` verifies the new art cannot leave deployment stuck.

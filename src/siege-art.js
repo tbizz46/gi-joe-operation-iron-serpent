@@ -1,3 +1,4 @@
+import {vehicleCrewReady,drawCabinCrew} from './vehicle-crew.js';
 import {projectPoint,projectGround,depthOrder} from './depth.js';
 import {assetURL} from './asset-url.js';
 import {drawFlame,drawComicImpacts} from './combat-fx.js';
@@ -7,7 +8,7 @@ function cut(image,sx,sy,width,height){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(image,sx,sy,width,height,0,0,width,height);
  const data=c.getImageData(0,0,width,height);for(let i=3;i<data.data.length;i+=4)data.data[i]=data.data[i]>=165?255:0;c.putImageData(data,0,0);return canvas;
 }
-export const siegeArtReady=Promise.all([image(assetURL('tomahawk.png')),image(assetURL('rattler.png')),image(assetURL('hiss.png')),image(assetURL('skyhawk.png'))]).then(([craft,rattler,hiss,ordnance])=>{
+export const siegeArtReady=Promise.all([image(assetURL('tomahawk.png')),image(assetURL('rattler.png')),image(assetURL('hiss.png')),image(assetURL('skyhawk.png')),vehicleCrewReady]).then(([craft,rattler,hiss,ordnance])=>{
  const half=Math.floor(craft.naturalWidth/2);art.empty=cut(craft,0,0,half,craft.naturalHeight);art.loaded=cut(craft,half,0,half,craft.naturalHeight);art.rattler=cut(rattler,0,0,rattler.naturalWidth,rattler.naturalHeight);art.hiss=cut(hiss,0,0,hiss.naturalWidth,hiss.naturalHeight);
  // Reuse the painted missile mounted on the generated aircraft asset.
  const missile=cut(ordnance,190,408,95,30);const body=document.createElement('canvas');body.width=95;body.height=30;const mc=body.getContext('2d');mc.beginPath();mc.moveTo(0,5);mc.lineTo(60,1);mc.lineTo(94,15);mc.lineTo(60,29);mc.lineTo(0,25);mc.closePath();mc.clip();mc.drawImage(missile,0,0);art.missile=body;art.ready=true;
@@ -19,7 +20,7 @@ export function drawCraft(ctx,x,y,{loaded=false,width=430,time=0,tilt=0,flash=fa
  ctx.drawImage(sprite,-sprite.width*.5*scale,-350*scale,sprite.width*scale,sprite.height*scale);
  if(loaded&&crew.length){
   for(const [i,slot]of [{x:108,y:10,w:42,h:61},{x:-73,y:23,w:43,h:64},{x:-27,y:23,w:43,h:64}].entries()){
-   const member=crew[i];if(!member)continue;ctx.save();ctx.beginPath();ctx.rect(slot.x,slot.y,slot.w,slot.h);ctx.clip();ctx.drawImage(member,member.width*.12,0,member.height*.34,member.height*.49,slot.x,slot.y,slot.w,slot.h);ctx.restore();
+   const member=crew[i];if(!member)continue;ctx.save();ctx.beginPath();ctx.rect(slot.x,slot.y,slot.w,slot.h);ctx.clip();drawCabinCrew(ctx,member,slot.x+8,slot.y+2,slot.h*1.35);ctx.restore();
   }
  }
  // Animated conventional tandem rotors follow the Tomahawk rotor masts.

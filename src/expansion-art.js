@@ -1,3 +1,4 @@
+import {vehicleCrewReady,seatProfile,drawSeatedCrew} from './vehicle-crew.js';
 import {drawWheelHubs} from './vehicle-wheels.js';
 import {depthScale,projectPoint} from './depth.js';
 import {assetURL} from './asset-url.js';
@@ -6,17 +7,26 @@ import {VEHICLES} from './ground-vehicles.js';
 import {drawFlame} from './combat-fx.js';
 const art={ready:false,vehicles:[]};
 const load=file=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not load '+file));i.src=assetURL(file);});
-export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load('air-chariot.png'),load('story-panels.png'),load('assault-vehicles.png')]).then(([vehicles,chariot,panels,assault])=>{
+export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load('air-chariot.png'),load('story-panels.png'),load('assault-vehicles.png'),vehicleCrewReady]).then(([vehicles,chariot,panels,assault])=>{
  const edges=[0,526,1133,1638,vehicles.width];for(let n=0;n<4;n++){const x=edges[n],right=edges[n+1];art.vehicles[n]=cleanSprite(vehicles,x,0,right-x,vehicles.height);}
  const extraEdges=[0,.325,.656,1].map(v=>Math.round(v*assault.width));for(let i=0;i<3;i++)art.vehicles[4+i]=cleanSprite(assault,extraEdges[i],0,extraEdges[i+1]-extraEdges[i],assault.height);
  art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
-export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,portrait=null,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
+export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
  if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
  c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
  if(flash)c.filter='brightness(1.8)';c.drawImage(im,-w/2,-h,w,h);drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.filter='none';
- if(portrait){const slot=type==='awe'?{x:8,y:-h*.64,w:38,h:55}:type==='ram'?{x:-20,y:-h-43,w:44,h:67}:type==='mobat'?{x:-34,y:-h-25,w:38,h:50}:{x:-40,y:-h+10,w:40,h:56};c.save();c.beginPath();c.rect(slot.x,slot.y,slot.w,slot.h);c.clip();c.drawImage(portrait,portrait.width*.16,0,portrait.width*.62,portrait.height*.42,slot.x,slot.y,slot.w,slot.h);c.restore();}
+ if(crewHero){
+  const seat=seatProfile(type,h);if(seat.rider){c.strokeStyle='#343e37';c.lineWidth=3;c.beginPath();c.moveTo(-61,-37);c.lineTo(-36,-37);c.lineTo(-27,-26);c.stroke();}drawSeatedCrew(c,crewHero,seat);
+  if(seat.front!=null){
+   // Doors, hood and turret lip sit in front of the pilot's lap and legs.
+   c.save();c.beginPath();c.rect(-w/2,seat.front,w,h);c.clip();c.drawImage(im,-w/2,-h,w,h);drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.restore();
+  }else{
+   // The motorcycle's handlebar assembly overlaps the rider's hands.
+   c.save();c.beginPath();c.rect(-w*.12,-h*.94,w*.21,h*.13);c.clip();c.drawImage(im,-w/2,-h,w,h);c.restore();
+  }
+ }
  if(moving){c.globalAlpha=.24;c.fillStyle='#aa9e6c';for(let n=0;n<5;n++){c.beginPath();c.ellipse(-w*.4-((time*80+n*15)%70),-5-n%2*4,14+n*4,4+n,0,0,7);c.fill();}c.globalAlpha=1;}
  if(muzzle)drawFlame(c,def.muzzle||135,-(def.height||105),1,type==='mobat'||type==='stinger'?'launcher':'minigun',time);
  c.restore();if(label){c.save();c.textAlign='center';c.font='700 14px "Barlow Condensed"';c.fillStyle='#dfff9b';c.fillText(label,x,ground-h-48);c.restore();}c.restore();

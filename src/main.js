@@ -37,6 +37,7 @@ import { beginActors, sampleActor, characterStatus } from './motion-sampler.js';
 import { drawCharacter, advanceMotion } from './character-animation.js';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingQuality='high';
 const W=1440,H=800,G=650,keys=new Set();
 canvas.width=W;canvas.height=H;
 const images={},backgroundLoads=[];let assetError=null;
@@ -292,7 +293,7 @@ function drawGroundActor(member,c){const s=state;
  const scale=depthScale(e.ground),height=characterHeight(e);
  if(e.death?.wreck){const w=e.death.wreck,p=projectPoint(w.x,w.ground,w.ground,c);ctx.save();ctx.globalAlpha=e.death.opacity;ctx.filter='brightness(.4)';drawLandVehicle(ctx,p.x,p.y,{type:w.type,scale:p.scale,time});ctx.restore();}
  ctx.save();if(e.death&&e.vehicle)ctx.globalAlpha=e.death.opacity;if(e.cloak>0)ctx.globalAlpha=.22;if(!member.enemy&&s.cloak>0)ctx.globalAlpha=.45;
- if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,portrait:images['a'+member.sprite],muzzle:e.muzzleTime>0,flash:e.hitTime>.16,label:hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:290*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
+ if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,flash:e.hitTime>.16,label:hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:290*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
  if(e.specialTime>0){ctx.strokeStyle=hero(e.hero).color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,projectGround(e.ground),90*scale,22*scale,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=hero(e.hero).color;ctx.font='800 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText(e.specialName,x,point.y-height-25);}
  if(e.rush||e.tentacleTime>0)drawOrganicAttack(ctx,e,c);
  if(e.warning){const warning=projectPoint(e.warning.x,e.warning.lane,e.warning.lane,c);ctx.strokeStyle='#ff6754';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.strokeRect(warning.x-110*warning.scale,warning.y-30*warning.scale,220*warning.scale,60*warning.scale);ctx.setLineDash([]);ctx.fillStyle='#ffab8c';ctx.font='800 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText(e.warning.name,warning.x,warning.y-45*warning.scale);}
@@ -306,7 +307,7 @@ function drawGroundActor(member,c){const s=state;
 function draw(){beginActors(time);ctx.clearRect(0,0,W,H);ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const interior=state?.stage===2;const jungle=state?.stage===3;const air=jungle&&['launching','flight','victory','defeat'].includes(state.encounter.phase);const bg=images[state?MISSIONS[state.stage].bg:'bg'];if(bg.complete&&bg.naturalWidth){const camera=air?0:state?.camera||0;drawWorldBackground(ctx,bg,camera,{flight:air,title:mode==='intro',organic:state&&MISSIONS[state.stage].bg==='cobrala'});}else{ctx.fillStyle='#182218';ctx.fillRect(0,0,W,H);}
 if(mode==='cutscene'&&scene){drawStoryPanel(ctx,scene.lines[scene.index],time);}
 else if(mode==='intro'){actor(hero(selection[2]).sprite,130,G,195,1,Math.sin(time*2)*1.5);actor(hero(selection[1]).sprite,310,G,192,1,Math.sin(time*2+1)*1.5);actor(hero(selection[0]).sprite,510,G,210,1,Math.sin(time*2+2));actor(3,1120,G,205,-1);actor(4,1335,G,210,-1);if(Math.sin(time*4)>.7){ctx.globalAlpha=.7;ctx.fillStyle='#ffdc8b';ctx.shadowColor='#ffaa33';ctx.shadowBlur=24;ctx.beginPath();ctx.ellipse(610,G-130,25,5,0,0,7);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;}}
-else if(air){drawAirBattle(ctx,state.encounter,time,livingCrew(state).map(e=>images['a'+hero(e.hero).sprite]));if(state.death)drawGroundActor({sprite:hero(state.hero).sprite,entity:state,dir:state.dir},0);}
+else if(air){drawAirBattle(ctx,state.encounter,time,livingCrew(state).map(e=>e.hero));if(state.death)drawGroundActor({sprite:hero(state.hero).sprite,entity:state,dir:state.dir},0);}
 else if(state){const s=state,c=s.camera;
 if(s.stage===3){drawRattler(ctx,RATTLER_WORLD_X-c,300+Math.sin(time*.8)*28,{width:460,time,hp:1});}
 

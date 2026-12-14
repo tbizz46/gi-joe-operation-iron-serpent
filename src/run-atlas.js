@@ -41,7 +41,7 @@ export function drawRunPose(ctx,index,x,y,height,dir,motion,flash=false,opacity=
  const atlas=atlases[index];if(!atlas)return false;
  let frame;
  if((motion.air||0)>1){const velocity=motion.vy||0;frame=velocity< -180?3:velocity<180?2:0;}
- else {const duration=motion.pose?.duration||.7,cycle=motion.pose?.cycle??(motion.clock||0)*.92;frame=Math.floor(((cycle/duration)%1+1)%1*atlas.frames.length)%atlas.frames.length;}
+ else {const duration=motion.pose?.duration||.7,cycle=motion.pose?.cycle??(motion.clock||0)*.92;let phase=((cycle/duration)%1+1)%1;if(motion.moveDir&&motion.moveDir!==(motion.dir||1)&&motion.run>.03)phase=(1-phase)%1;frame=Math.floor(phase*atlas.frames.length)%atlas.frames.length;}
  samples[index]={frame,calls:(samples[index]?.calls||0)+1};
  const sprite=atlas.frames[frame],scale=height/atlas.height,landing=motion.landing||0;
  ctx.save();ctx.translate(x,y);ctx.scale(dir*(1+landing*.035),1-landing*.08);ctx.globalAlpha=opacity*(flash?.5:1);

@@ -14,7 +14,8 @@
     "test:belt-scroll": "node tests/belt-scroll.browser.cjs",
     "test:campaign": "node tests/campaign.browser.cjs",
     "test:deployment": "node tests/deploy.browser.cjs",
-    "test:crimson": "node tests/crimson.browser.cjs"
+    "test:crimson": "node tests/crimson.browser.cjs",
+    "test:graphics": "node tests/graphics.browser.cjs"
   },
   "devDependencies": {
     "vite": "^6.1.0"
