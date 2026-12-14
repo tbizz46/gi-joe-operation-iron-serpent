@@ -9,7 +9,7 @@ test('Crimson Tower sits between command center and arsenal, with both twins and
  const enemies=createEnemies(10),bosses=enemies.filter(e=>e.boss);
  assert.deepEqual(bosses.map(e=>e.name),['TOMAX','XAMOT']);
  for(const sprite of [5,26,27])assert(enemies.some(e=>e.sprite===sprite));
- for(const stage of [1,2,3,4,5,6,10]){const troops=createEnemies(stage);assert(troops.some(e=>e.elite));assert(troops.some(e=>e.sprite===5&&!e.vehicle&&!e.boss));assert(troops.filter(e=>e.elite).every(e=>e.hp>90&&e.fireInterval<1.5));}
+ for(const stage of [1,2,3,4,5,6,10]){const troops=createEnemies(stage);assert(troops.some(e=>e.elite));assert(troops.some(e=>e.sprite===5&&!e.vehicle&&!e.boss));assert(troops.filter(e=>e.elite&&!e.bodyguard).every(e=>e.hp>90&&e.fireInterval<1.5));}
 });
 test('both twins and elite infantry run, jump and flip without leaving the battlefield',()=>{
  for(const sprite of [24,25,26,27]){const e={sprite,x:1000,y:650,ground:650,hp:100};for(let i=0;i<1800;i++)updateEnemyMotion(e,{x:500,y:650,ground:650},1/120,4400);assert(e.motionCounts.run>0&&e.motionCounts.jump>0&&e.motionCounts.flip>0);assert(e.x>=120&&e.x<=4280);}

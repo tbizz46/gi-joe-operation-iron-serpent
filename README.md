@@ -213,3 +213,15 @@ Every moving A.S.P. is coupled to a driven Stinger through a visible tow bar, wi
 Serpentor’s Air Chariot has a rotating turbine, downward exhaust flames, drifting smoke and ground dust with scattered debris. Effects follow the craft’s lane depth and freeze when paused.
 
 `npm run test:transport` verifies visible crew, both tow facings, real damage through the tractor, animated and paused hover effects, and mobile boarding. `DELAY_ASSET=vehicle-operators.png npm run test:deployment` and `DELAY_ASSET=hover-wash.png npm run test:deployment` cover delayed artwork loading.
+
+## Cobra air raids and commander details
+
+Four piloted Cobra C.L.A.W. hang gliders join each outdoor Cobra mission in small groups mixed with ground troops. They bank and hover above the lanes, fire downward, and have altitude-aware hitboxes. Rifle fire tracks a target’s launch position in height and depth; it does not home after firing. Joes can raise their connected aiming pose to 54 degrees above horizontal, and their muzzle follows the same pose. The hang-gliders remain outside the interior command center and Cobra-La.
+
+Main ground villains have 80% more health, with a minimum of 1,400; Cobra Commander’s Rattler has 6,800 health. Every ground boss has three finite personal escorts who enter with the commander rather than being spent in earlier ambush waves. Zartan brings Buzzer, Ripper and Torch, each with a distinct Dreadnok outfit and animated running poses. Storm Shadow brings white ninjas, Destro brings black-and-gold Iron Grenadiers, Firefly brings grey saboteurs, the twins bring Crimson Guards, and Cobra-La leaders bring Royal Guards. Escorts remain part of the mission’s clear condition.
+
+All twelve Joes use four painted full-body punch poses: guard, wind-up, extension and recovery. The same whole pose mirrors when turning, keeping each fist connected to its authored shoulder. Kicks retain their existing artwork.
+
+A separate six-shot-style **grenade launcher** can drop from infantry alongside existing weapons. Pick it up, use **J** to launch arcing explosive rounds, and **B** to cycle available weapons. It has its own ammunition, resupplied by ammo packs. **K** still throws a hand grenade. The grenade launcher and rocket launcher have separate shaded stocks/tubes, grips, sights and open muzzles; grenade launchers have a revolving drum. Grenade rounds have gravity and detonate on direct hits, landing or fuse expiry.
+
+`npm run test:air-raid` checks all twelve punch poses, raised aiming in both directions, real glider fire and damage, Dreadnok deployment, launched-grenade ammo and damage, and mobile punch input. Unit tests cover finite escort activation, themed forces, boss endurance, altitude collisions and grenade trajectories. Delayed-art deployment checks include `cobra-gliders.png`, `cobra-details.png`, and all three `punch-*.png` sheets.

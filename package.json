@@ -16,7 +16,8 @@
     "test:deployment": "node tests/deploy.browser.cjs",
     "test:crimson": "node tests/crimson.browser.cjs",
     "test:graphics": "node tests/graphics.browser.cjs",
-    "test:transport": "node tests/transport.browser.cjs"
+    "test:transport": "node tests/transport.browser.cjs",
+    "test:air-raid": "node tests/air-raid.browser.cjs"
   },
   "devDependencies": {
     "vite": "^6.1.0"

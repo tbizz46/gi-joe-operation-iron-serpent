@@ -3,7 +3,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function aimPose(actor){
  if(!actor.aim||actor.vehicle||actor.mounted||actor.death)return {angle:0,head:0,turn:1};
  const from=projectPoint(actor.x,actor.y-104,actor.worldGround??actor.ground),to=projectPoint(actor.aim.x,actor.aim.y,actor.aim.ground);
- const dx=Math.abs(to.x-from.x),angle=clamp(Math.atan2(to.y-from.y,Math.max(110,dx)),-.26,.26);
+ const dx=Math.abs(to.x-from.x),angle=clamp(Math.atan2(to.y-from.y,Math.max(110,dx)),-.95,.35);
  return {angle,head:angle*.32,turn:1-Math.min(.05,Math.abs((actor.aim.ground??650)-(actor.worldGround??actor.ground??650))/3600)};
 }
 // A continuous skin deformation: feet are fixed, the belt blends into the
@@ -34,7 +34,7 @@ export function drawAimedSprite(c,image,sx,sy,width,height,motion={}){
  const hipX=Math.round(-sx/width*image.width),hipY=Math.round((-79*(motion.depthScale||1)-sy)/height*image.height);
  const key=[identities.get(image),angle,turn,hipX,hipY].join(':');let warped=cache.get(key);
  if(!warped){
-  const pad=Math.ceil(Math.max(image.width,image.height)*.2),canvas=document.createElement('canvas');canvas.width=image.width+2*pad;canvas.height=image.height+2*pad;
+  const pad=Math.ceil(Math.max(image.width,image.height)*.4),canvas=document.createElement('canvas');canvas.width=image.width+2*pad;canvas.height=image.height+2*pad;
   const ctx=canvas.getContext('2d');ctx.imageSmoothingQuality='high';ctx.translate(pad,pad);
   const rows=24,cols=2,point=(x,y)=>aimVertex(x,y,hipX,hipY,image.height*.28,angle,turn);
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
@@ -42,7 +42,7 @@ export function drawAimedSprite(c,image,sx,sy,width,height,motion={}){
    const a={x,y},b={x:nx,y},d={x,y:ny},e={x:nx,y:ny},pa=point(x,y),pb=point(nx,y),pd=point(x,ny),pe=point(nx,ny);
    triangle(ctx,image,a,b,d,pa,pb,pd);triangle(ctx,image,b,e,d,pb,pe,pd);
   }
-  warped={canvas,pad};cache.set(key,warped);if(cache.size>64)cache.delete(cache.keys().next().value);
+  warped={canvas,pad};cache.set(key,warped);if(cache.size>32)cache.delete(cache.keys().next().value);
  }
  const rx=width/image.width,ry=height/image.height;
  c.drawImage(warped.canvas,sx-warped.pad*rx,sy-warped.pad*ry,warped.canvas.width*rx,warped.canvas.height*ry);

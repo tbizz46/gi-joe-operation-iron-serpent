@@ -12,7 +12,7 @@ export function tickMelee(actor,dt,targets,{hit=()=>{},swing=()=>{}}={}){
  if(a.time>=a.duration)actor.melee=null;return true;
 }
 export function enemyMelee(actor,target){
- if(actor.flight||actor.rush||actor.warning||actor.stun>0||actor.entering||actor.y<actor.ground-12)return false;
+ if(actor.glider||actor.flight||actor.rush||actor.warning||actor.stun>0||actor.entering||actor.y<actor.ground-12)return false;
  if(Math.abs(actor.x-target.x)>145||Math.abs(actor.ground-target.ground)>48)return false;
  const kind=(actor.meleeCounts?.punch||0)>(actor.meleeCounts?.kick||0)?'kick':'punch';return startMelee(actor,kind,{enemy:true});
 }

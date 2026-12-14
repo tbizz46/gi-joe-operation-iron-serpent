@@ -1,5 +1,5 @@
 import {aimPose} from './target-pose.js';
-export const GUN_GEOMETRY={rifle:{muzzle:62,frame:0,width:52,height:25},heavy:{muzzle:104,frame:0,width:80,height:34},minigun:{muzzle:94,frame:1,width:83,height:49},launcher:{muzzle:104,frame:2,width:82,height:33}};
+export const GUN_GEOMETRY={grenade:{muzzle:66,frame:0,width:45,height:25},rifle:{muzzle:62,frame:0,width:52,height:25},heavy:{muzzle:104,frame:0,width:80,height:34},minigun:{muzzle:94,frame:1,width:83,height:49},launcher:{muzzle:104,frame:2,width:82,height:33}};
 export function registerShot(entity,kind='rifle'){const geometry=GUN_GEOMETRY[kind]||GUN_GEOMETRY.rifle;entity.muzzleTime=kind==='launcher'?.16:.075;entity.firingWeapon=kind;entity.recoilTime=.1;return geometry;}
 export const HIT_DURATION=.38;
 export function registerHit(entity,dir=1){entity.hitTime=HIT_DURATION;entity.hitDirection=Math.sign(dir)||1;entity.hitsReceived=(entity.hitsReceived||0)+1;}
@@ -8,7 +8,7 @@ export function tickCombatPose(entity,dt){for(const key of ['muzzleTime','recoil
 export function gunMuzzle(entity,kind='rifle',height=104){const g=GUN_GEOMETRY[kind]||GUN_GEOMETRY.rifle;const angle=aimPose(entity).angle,reach=entity.vehicle?(entity.vehicleMuzzle??115):g.muzzle,offset=height-79;return{x:entity.x+(entity.dir||1)*(Math.cos(angle)*reach+Math.sin(angle)*offset),y:entity.y-79+Math.sin(angle)*reach-Math.cos(angle)*offset};}
 export function createGunshot(entity,shot,height=104){
  registerShot(entity,shot.kind);const muzzle=gunMuzzle(entity,shot.kind,height),rocket=shot.kind==='launcher';
- return{...muzzle,lane:entity.ground,vx:(entity.dir||1)*(rocket?720:1250),life:rocket?2.5:1.8,enemy:false,damage:shot.damage,weapon:shot.kind,rocket};
+ return{...muzzle,lane:entity.ground,vx:(entity.dir||1)*(rocket?720:shot.kind==='grenade'?620:1250),life:rocket?2.5:1.8,enemy:false,damage:shot.damage,weapon:shot.kind,grenade:shot.kind==='grenade',rocket};
 }
 
 export function newComicImpact(x,y,kind='hit',serial=0,ground=null){const explosive=kind==='explosion',metal=kind==='metal';return{x,y,ground,kind,frame:explosive?5:metal?4:3,word:explosive?'KRAKOOM!':metal?'CLANG!':['POW!','BAM!','WHAM!'][(serial+2)%3],life:explosive?.8:.65,max:explosive?.8:.65,angle:(serial%3-1)*.08};}

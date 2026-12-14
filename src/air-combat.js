@@ -1,6 +1,6 @@
 import {depthScale,viewBounds} from './depth.js';
 import {aimProjectile} from './projectiles.js';
-export const AIRFIELD_X=3000,RATTLER_WORLD_X=3520,CRAFT_MAX_HP=220,RATTLER_MAX_HP=4800;
+export const AIRFIELD_X=3000,RATTLER_WORLD_X=3520,CRAFT_MAX_HP=220,RATTLER_MAX_HP=6800;
 export const FLIGHT_BOUNDS={left:210,right:790,top:210,bottom:625};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);

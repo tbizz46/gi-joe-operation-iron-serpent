@@ -56,7 +56,8 @@ export class GameAudio{
  }
  tone(freq=90,duration=.045,type='sawtooth',volume=.03){if(!this.enabled||!this.ctx||this.ctx.state!=='running')return;const c=this.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(20,freq/3),c.currentTime+duration);g.gain.setValueAtTime(Math.max(.001,volume*3),c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g).connect(this.fx);o.start();o.stop(c.currentTime+duration);o.onended=()=>{o.disconnect();g.disconnect();};}
  weapon(kind='rifle'){
-  if(kind==='launcher'){this.tone(280,.24,'sawtooth',.085);this.tone(52,.22,'triangle',.08);}
+  if(kind==='grenade'){this.tone(110,.15,'triangle',.12);this.tone(53,.13,'sawtooth',.05);}
+  else if(kind==='launcher'){this.tone(280,.24,'sawtooth',.085);this.tone(52,.22,'triangle',.08);}
   else if(kind==='minigun')this.tone(68,.035,'sawtooth',.055);
   else if(kind==='heavy'){this.tone(62,.07,'sawtooth',.065);this.tone(125,.025,'square',.025);}
   else this.tone(105,.045,'sawtooth',.04);

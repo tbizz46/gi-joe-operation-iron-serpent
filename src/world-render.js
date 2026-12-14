@@ -5,6 +5,7 @@ import {drawRocket} from './combat-fx.js';
 import {WEAPONS} from './arsenal.js';
 export function drawWorldBullet(c,b,camera){
  if(b.bio){drawOrganicProjectile(c,b,camera);return;}
+ if(b.grenade){const p=projectPoint(b.x,b.y,b.lane,camera);c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(b.vy||0,b.vx));c.scale(p.scale,p.scale);c.fillStyle='#737e42';c.strokeStyle='#17271a';c.lineWidth=2;c.beginPath();c.roundRect(-7,-4,14,8,3);c.fill();c.stroke();c.fillStyle='#e6ba5c';c.fillRect(3,-4,4,8);c.restore();return;}
  if(b.rocket){drawRocket(c,b,camera);return;}
  const p=projectPoint(b.x,b.y,b.lane,camera),past=projectPoint(b.x-b.vx*.02,b.y-(b.vy||0)*.02,b.lane-(b.vlane||0)*.02,camera),dx=p.x-past.x,dy=p.y-past.y,length=Math.hypot(dx,dy)||1;
  c.save();c.strokeStyle=b.enemy?'#ff7557':'#ffdb76';c.lineWidth=(b.enemy?3:2)*p.scale;c.shadowBlur=10*p.scale;c.shadowColor=c.strokeStyle;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-dx/length*24*p.scale,p.y-dy/length*24*p.scale);c.stroke();c.restore();

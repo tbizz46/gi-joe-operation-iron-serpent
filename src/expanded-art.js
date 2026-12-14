@@ -1,3 +1,4 @@
+import {figureCells} from './sprite-cells.js';
 import {registerRunFrames} from './run-atlas.js';
 import {assetURL} from './asset-url.js';
 const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});
@@ -19,6 +20,8 @@ export async function loadExpandedArtwork(){
   });
   registerRunFrames(24+row,frames);result[24+row]=cleanSprite(frames[0],0,0,frames[0].width,frames[0].height);
  }
+ const escorts=await load(assetURL('cobra-details.png')),cells=figureCells(escorts,4,6);
+ for(let row=0;row<6;row++){const frames=cells.slice(row*4,row*4+4);registerRunFrames(28+row,frames);result[28+row]=frames[0];}
  return result;
 }
 export const portraits=new Map();

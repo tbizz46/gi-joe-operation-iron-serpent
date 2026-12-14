@@ -1,3 +1,4 @@
+import {reinforceCommanders,addGliderSquad} from './cobra-forces.js';
 import {equipVehicle} from './vehicle-rigs.js';
 export const MISSIONS={
  1:{number:'01',name:'PERIMETER',location:'JUNGLE APPROACH',objective:'BREACH THE COMMAND CENTER',music:'perimeter',bg:'bg',width:3360,next:4},
@@ -42,4 +43,4 @@ function authoredEnemies(stage){
  return mixEliteTroops(enemies);
 }
 
-export function createEnemies(stage){return authoredEnemies(stage).map(equipVehicle);}
+export function createEnemies(stage){return addGliderSquad(reinforceCommanders(authoredEnemies(stage)),stage).map(equipVehicle);}
