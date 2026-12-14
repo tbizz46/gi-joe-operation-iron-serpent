@@ -27,11 +27,11 @@ export function drawCraft(ctx,x,y,{loaded=false,width=430,time=0,tilt=0,flash=fa
  for(const [fx,fy,rx,ry]of[[-115,-96,106,10],[100,-73,117,11]])for(let blade=0;blade<3;blade++){const a=time*35+blade*Math.PI*2/3;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+Math.cos(a)*rx,fy+Math.sin(a)*ry);ctx.stroke();}
  ctx.restore();
 }
-export function drawHiss(ctx,x,foot,{width=290,dir=1,time=0,moving=false}={}){
+export function drawHiss(ctx,x,foot,{width=290,dir=1,time=0,moving=false,wheelTravel=0}={}){
  if(!art.ready)return;const sprite=art.hiss,height=width*sprite.height/sprite.width;
  ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,foot,width*.44,12,0,0,Math.PI*2);ctx.fill();
  ctx.translate(x,foot+(moving?Math.sin(time*22)*.8:0));ctx.scale(dir,1);ctx.drawImage(sprite,-width/2,-height,width,height);
- if(moving){ctx.strokeStyle='rgba(181,183,164,.35)';ctx.lineWidth=2;for(let i=0;i<12;i++){const tx=((i*23+time*75)%250)-125;ctx.beginPath();ctx.moveTo(tx,-12);ctx.lineTo(tx+6,-18);ctx.stroke();}}
+ if(moving){ctx.strokeStyle='rgba(181,183,164,.35)';ctx.lineWidth=2;for(let i=0;i<12;i++){const tx=((i*23+wheelTravel)%250)-125;ctx.beginPath();ctx.moveTo(tx,-12);ctx.lineTo(tx+6,-18);ctx.stroke();}}
  ctx.restore();
 }
 export function drawRattler(ctx,x,y,{width=460,time=0,hp=1,hit=false,tilt=0}={}){

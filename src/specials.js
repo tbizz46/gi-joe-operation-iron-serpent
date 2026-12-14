@@ -21,7 +21,7 @@ export function activateSpecial(state,actor,hooks){
  if(def.id==='jinx'){damage(near.filter(e=>Math.abs(e.x-actor.x)<300),180);state.shots=state.shots.filter(b=>!b.enemy||Math.abs(b.x-actor.x)>450);state.shield=1.5;}
  return true;
 }
-export const BOSS_MOVES={shadow:'BLADE DASH',bludd:'MISSILE VOLLEY',zartan:'CHAMELEON AMBUSH',firefly:'SABOTAGE MINES',destro:'ROCKET BARRAGE',baroness:'SNIPER LOCK',serpentor:'VENOM FAN',pythona:'VENOM CLAW AMBUSH',nemesis:'WING DIVE',chariot:'AIR CHARIOT CANNON LOCK'};
+export const BOSS_MOVES={tomax:'CROSSFIRE BURST',xamot:'FLANKING ASSAULT',shadow:'BLADE DASH',bludd:'MISSILE VOLLEY',zartan:'CHAMELEON AMBUSH',firefly:'SABOTAGE MINES',destro:'ROCKET BARRAGE',baroness:'SNIPER LOCK',serpentor:'VENOM FAN',pythona:'VENOM CLAW AMBUSH',nemesis:'WING DIVE',chariot:'AIR CHARIOT CANNON LOCK'};
 export function updateBossSpecial(enemy,state,dt,hooks){
  if(!enemy.boss||!enemy.power||enemy.hp<=0)return;
  if(['pythona','nemesis'].includes(enemy.power)){updateCobraLaBoss(enemy,state,dt,hooks);return;}
@@ -29,6 +29,14 @@ export function updateBossSpecial(enemy,state,dt,hooks){
  if(enemy.warning){enemy.warning.life-=dt;if(enemy.warning.life>0)return;
   const warning=enemy.warning;enemy.warning=null;enemy.specialTimer=enemy.power==='baroness'?5:6.5;enemy.specialUses=(enemy.specialUses||0)+1;
   const dir=state.x<enemy.x?-1:1;
+  if(enemy.power==='tomax'||enemy.power==='xamot'){
+   if(enemy.power==='xamot'){
+    enemy.x=Math.max(180,Math.min(state.worldWidth-180,warning.x+dir*340));enemy.ground=Math.max(525,Math.min(725,warning.lane+65));enemy.y=enemy.ground;enemy.vy=-540;enemy.flipTime=0;
+   }
+   const twin=state.enemies.find(e=>e.hp>0&&e!==enemy&&['tomax','xamot'].includes(e.power));
+   enemy.enraged=!twin;enemy.specialTimer=twin?5.4:3.8;
+   for(let i=-1;i<=1;i++)hooks.shot(enemy.x,enemy.y-100,state.x<enemy.x?-1:1,true,twin?10:13,warning.lane+i*30);
+  }
   if(enemy.power==='shadow'){enemy.x=Math.max(160,Math.min(state.worldWidth-150,warning.x));enemy.ground=warning.lane;enemy.y=enemy.ground;enemy.vy=0;enemy.flipTime=0;if(Math.abs(state.x-enemy.x)<150&&Math.abs(state.ground-warning.lane)<45)hooks.hurt(17);}
   if(enemy.power==='bludd'||enemy.power==='destro')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*140,ground:warning.lane,y:warning.lane,life:.65+Math.abs(i)*.2,max:.85,damage:16,radius:95,enemy:true});
   if(enemy.power==='zartan'){enemy.cloak=2.7;for(let i=-1;i<=1;i++)hooks.shot(enemy.x,enemy.y-90,dir,true,8,warning.lane+i*34);}

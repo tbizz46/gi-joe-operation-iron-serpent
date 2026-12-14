@@ -1,3 +1,4 @@
+import {registerRunFrames} from './run-atlas.js';
 import {assetURL} from './asset-url.js';
 const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});
 export function cleanSprite(source,sx,sy,w,h,trim=true){
@@ -10,6 +11,14 @@ export async function loadExpandedArtwork(){
  const result={};await Promise.all([6,7,8,9,10,11,12,13,14].map(async i=>{const im=await load(assetURL(`run${i}.png`));result[i]=cleanSprite(im,0,0,Math.round(im.width/4),Math.round(im.height/2));}));
  const villains=await load(assetURL('villains.png'));for(let i=0;i<5;i++){const left=Math.round(i*villains.width/5),right=Math.round((i+1)*villains.width/5);result[15+i]=cleanSprite(villains,left,0,right-left,villains.height);}
  const cobraLa=await load(assetURL('cobra-la-cast.png'));const edges=[0,568,915,1612,cobraLa.width];for(let i=0;i<4;i++){const left=edges[i],right=edges[i+1];result[20+i]=cleanSprite(cobraLa,left,0,right-left,cobraLa.height);}
+ const crimson=await load(assetURL('crimson-cast.png'));
+ for(let row=0;row<4;row++){
+  const frames=Array.from({length:4},(_,col)=>{
+   const x=Math.round(col*crimson.width/4),right=Math.round((col+1)*crimson.width/4),y=Math.round(row*crimson.height/4),bottom=Math.round((row+1)*crimson.height/4);
+   return cleanSprite(crimson,x,y,right-x,bottom-y,false);
+  });
+  registerRunFrames(24+row,frames);result[24+row]=cleanSprite(frames[0],0,0,frames[0].width,frames[0].height);
+ }
  return result;
 }
 export const portraits=new Map();

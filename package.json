@@ -13,7 +13,8 @@
     "test:perspective": "node tests/perspective.browser.cjs",
     "test:belt-scroll": "node tests/belt-scroll.browser.cjs",
     "test:campaign": "node tests/campaign.browser.cjs",
-    "test:deployment": "node tests/deploy.browser.cjs"
+    "test:deployment": "node tests/deploy.browser.cjs",
+    "test:crimson": "node tests/crimson.browser.cjs"
   },
   "devDependencies": {
     "vite": "^6.1.0"

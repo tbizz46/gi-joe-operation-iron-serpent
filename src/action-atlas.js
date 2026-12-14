@@ -1,3 +1,4 @@
+import {drawRunPose} from './run-atlas.js';
 import {assetURL} from './asset-url.js';
 import {flipProgress} from './enemy-motion.js';
 const atlases=[],samples={};
@@ -20,6 +21,13 @@ export const actionAtlasReady=Promise.all(Array.from({length:23},(_,i)=>i).map(i
  };image.src=(index===2||index===5||index>=6)?assetURL(`run${index}.png`):assetURL(`action${index}.png`);
 })));
 export function drawActionPose(ctx,index,x,y,height,dir,motion,flash){
+ if(index>=24){
+  const flip=(motion.flipTime||0)>0,roll=(motion.rollTime||0)>0;
+  if(!flip&&!roll&&!motion.duck)return false;
+  const progress=flip?flipProgress(motion):roll?1-motion.rollTime/.55:0;
+  ctx.save();ctx.translate(x,y);if(flip||roll){ctx.translate(0,-height*.32);ctx.rotate(progress*Math.PI*2*dir);ctx.translate(0,height*.32);}
+  const drawn=drawRunPose(ctx,index,0,0,height*.68,dir,{...motion,air:0,pose:{duration:1,cycle:progress}},flash);ctx.restore();return drawn;
+ }
  const atlas=atlases[index];if(!atlas)return false;
  const flipping=(motion.flipTime||0)>0;
  const rolling=(motion.rollTime||0)>0;

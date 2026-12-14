@@ -1,3 +1,4 @@
+import {advanceRunningGear} from './vehicle-wheels.js';
 import {aimProjectile} from './projectiles.js';
 import {advanceMotion} from './motion-state.js';
 import {hero} from './roster.js';
@@ -14,8 +15,8 @@ export function driveConvoy(s,keys,dt,{boost=false}={}){
  c.boostTime=Math.max(0,(c.boostTime||0)-dt);s.invulnerable=c.boostTime>.35;s.duck=false;s.rollTime=0;s.air=0;
  let dx=Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dy=Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp'));const n=Math.hypot(dx,dy)||1;
  const speed=VEHICLES[s.loadouts[s.hero].vehicleType].speed*(c.boostTime>0?1.6:1),ox=s.x,og=s.ground;
- s.x=clamp(s.x+dx/n*speed*dt,160,s.worldWidth-170);s.ground=clamp(s.ground+dy/n*speed*.65*dt,520,735);s.y=s.ground;s.vy=0;advanceMotion(s,Math.hypot(s.x-ox,s.ground-og),dt,s.ground);
- s.squad.forEach((a,i)=>{if(a.hp===0||a.death||a.dead)return;const ax=a.x,ag=a.ground;a.x+=(s.x-(i+1)*205-a.x)*Math.min(1,dt*5);a.ground=clamp(a.ground+(s.ground+(i===0?-65:35)-a.ground)*Math.min(1,dt*5),520,735);a.y=a.ground;a.vy=0;a.air=0;advanceMotion(a,Math.hypot(a.x-ax,a.ground-ag),dt,a.ground);});
+ s.x=clamp(s.x+dx/n*speed*dt,160,s.worldWidth-170);s.ground=clamp(s.ground+dy/n*speed*.65*dt,520,735);s.y=s.ground;s.vy=0;advanceMotion(s,Math.hypot(s.x-ox,s.ground-og),dt,s.ground);advanceRunningGear(s,ox,og);
+ s.squad.forEach((a,i)=>{if(a.hp===0||a.death||a.dead)return;const ax=a.x,ag=a.ground;a.x+=(s.x-(i+1)*205-a.x)*Math.min(1,dt*5);a.ground=clamp(a.ground+(s.ground+(i===0?-65:35)-a.ground)*Math.min(1,dt*5),520,735);a.y=a.ground;a.vy=0;a.air=0;advanceMotion(a,Math.hypot(a.x-ax,a.ground-ag),dt,a.ground);advanceRunningGear(a,ax,ag);});
 }
 export function vehicleShot(s,a,missile=false){
  const v=VEHICLES[s.loadouts[a.hero].vehicleType];const bullet={x:a.x+a.dir*v.muzzle,y:a.y-v.height,lane:a.ground,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};

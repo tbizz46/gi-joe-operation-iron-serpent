@@ -27,11 +27,21 @@ export const runAtlasReady=Promise.all(Array.from({length:23},(_,i)=>i).map(inde
   atlases[index]={frames,height};resolve();
  };image.src=assetURL(`run${index}.png`);
 })));
+// Register the four authored run cells for each new Crimson Tower character.
+export function registerRunFrames(index,canvases){
+ const frames=canvases.map(canvas=>{
+  const c=canvas.getContext('2d',{willReadFrequently:true}),pixels=c.getImageData(0,0,canvas.width,canvas.height);let minY=canvas.height,maxY=0,headFront=0;
+  for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++)if(pixels.data[(y*canvas.width+x)*4+3]>220){minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+  for(let y=minY;y<Math.min(canvas.height,minY+canvas.height*.16);y++)for(let x=0;x<canvas.width;x++)if(pixels.data[(y*canvas.width+x)*4+3]>220)headFront=Math.max(headFront,x);
+  return {canvas,minY,maxY,headFront:headFront||canvas.width*.6};
+ });
+ atlases[index]={frames,height:Math.max(...frames.map(f=>f.maxY-f.minY))};
+}
 export function drawRunPose(ctx,index,x,y,height,dir,motion,flash=false,opacity=1){
  const atlas=atlases[index];if(!atlas)return false;
  let frame;
  if((motion.air||0)>1){const velocity=motion.vy||0;frame=velocity< -180?3:velocity<180?2:0;}
- else {const duration=motion.pose?.duration||.7,cycle=motion.pose?.cycle??(motion.clock||0)*.92;frame=Math.floor(((cycle/duration)%1+1)%1*8)%8;}
+ else {const duration=motion.pose?.duration||.7,cycle=motion.pose?.cycle??(motion.clock||0)*.92;frame=Math.floor(((cycle/duration)%1+1)%1*atlas.frames.length)%atlas.frames.length;}
  samples[index]={frame,calls:(samples[index]?.calls||0)+1};
  const sprite=atlas.frames[frame],scale=height/atlas.height,landing=motion.landing||0;
  ctx.save();ctx.translate(x,y);ctx.scale(dir*(1+landing*.035),1-landing*.08);ctx.globalAlpha=opacity*(flash?.5:1);

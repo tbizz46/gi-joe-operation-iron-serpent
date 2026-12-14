@@ -4,7 +4,7 @@
 
 A fan-made game by **Terence Boyce** · **Codex assisted**.
 
-A nine-mission browser action campaign. Choose three from twelve G.I. Joe operatives, collect guns and ammunition from defeated Cobra soldiers, and use each operative’s special move. After the Tomahawk–Rattler dogfight, pursue Cobra in three separate land vehicles, fight Cobra-La, and bring down Serpentor’s Air Chariot. Presidential briefings and Cobra planning cutscenes connect all nine chapters.
+A ten-mission browser action campaign. Choose three from twelve G.I. Joe operatives, collect guns and ammunition from defeated Cobra soldiers, and use each operative’s special move. After the Tomahawk–Rattler dogfight, pursue Cobra in three separate land vehicles, fight Cobra-La, and bring down Serpentor’s Air Chariot. Presidential briefings and Cobra planning cutscenes connect all ten chapters.
 
 ## Run
 
@@ -17,12 +17,13 @@ A nine-mission browser action campaign. Choose three from twelve G.I. Joe operat
 | 01 | Jungle perimeter | Infantry and H.I.S.S. tanks |
 | 02 | Cypress Blackwater swamp | Zartan: Chameleon Ambush; Firefly: Sabotage Mines |
 | 03 | Command center | Storm Shadow: Blade Dash; Major Bludd: Missile Volley |
-| 04 | Desert arsenal | Destro: Rocket Barrage; Baroness: Sniper Lock |
-| 05 | Frozen mountain citadel | Serpentor: Venom Fan |
-| 06 | Jungle airfield | Cobra Commander: strafing Rattler cannon fire, wing missiles and afterburners |
-| 07 | Armored pursuit | Cobra Stinger rocket jeeps and H.I.S.S. tanks |
-| 08 | Cobra-La | Royal Guards, Pythona: Acid Claws / Spore Burst; Nemesis Enforcer: Wing Dive / Tentacle Lash |
-| 09 | Cobra-La sky gate | Serpentor’s Air Chariot: Cannon Lock and Emperor’s Fury |
+| 04 | Crimson Tower | Tomax: Crossfire Burst; Xamot: Flanking Assault |
+| 05 | Desert arsenal | Destro: Rocket Barrage; Baroness: Sniper Lock |
+| 06 | Frozen mountain citadel | Serpentor: Venom Fan |
+| 07 | Jungle airfield | Cobra Commander: strafing Rattler cannon fire, wing missiles and afterburners |
+| 08 | Armored pursuit | Cobra Stinger rocket jeeps and H.I.S.S. tanks |
+| 09 | Cobra-La | Royal Guards, Pythona: Acid Claws / Spore Burst; Nemesis Enforcer: Wing Dive / Tentacle Lash |
+| 10 | Cobra-La sky gate | Serpentor’s Air Chariot: Cannon Lock and Emperor’s Fury |
 
 Campaign selection can start any mission. The selected roster persists in this browser. Squad selection before deployment starts the chosen mission anew. Infantry health, weapons and ammo carry between missions with a small rifle resupply. Failed aerial fights can be retried immediately without repeating the approach.
 
@@ -182,3 +183,13 @@ Every third defeated enemy, and every defeated boss, leaves a painted **health p
 Rattler bullets and missiles keep their launch velocity in horizontal position, altitude and depth. They cannot steer toward the helicopter after firing. A missile-volley warning marks a fixed position and stays there; moving away during the warning or after launch dodges the volley. Ground strafing missiles follow the same rule. Player guided missiles and flare cooldowns remain available. Regression tests check fixed enemy velocities through helicopter movement, frozen warning markers, real stationary-target damage and successful dodging.
 
 `npm run test:rattler` checks the actual flight controls against a frozen warning marker and verifies that live enemy bullet/missile velocities cannot change when the helicopter moves.
+
+## Crimson Tower and rolling wheels
+
+A tenth board links the command center to the desert arsenal. Crimson Tower has 28 infantry, two Stinger escorts and Tomax/Xamot, each with 1,500 health. Tomax telegraphs a crossfire burst; Xamot jumps to the opposite flank before firing. The surviving twin attacks more frequently. New painted four-pose run atlases support their running, jumps and flips.
+
+Crimson Guards (red uniforms, black helmet visors, silver shoulder braids) and Vipers (blue uniforms, red armor, silver faceplates) appear alongside regular blue Cobra troops throughout the Cobra infantry missions. They have stronger armor and faster gunfire. Cobra-La keeps its organic Royal Guards.
+
+Painted wheel hubs and tank rollers spin with actual vehicle displacement, including reverse and depth movement. Parked and paused vehicles retain their wheel orientation. H.I.S.S. tread motion uses the same movement clock. The original vehicle bodies and wheel artwork are preserved.
+
+`npm run test:crimson` checks direct mission selection, both twins’ special attacks, mixed uniforms, run animation samples, campaign advancement, wheel pixel changes, forward/reverse/parked/paused movement and mobile deployment.

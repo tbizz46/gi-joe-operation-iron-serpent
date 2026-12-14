@@ -1,3 +1,4 @@
+import {drawWheelHubs} from './vehicle-wheels.js';
 import {depthScale,projectPoint} from './depth.js';
 import {assetURL} from './asset-url.js';
 import {cleanSprite} from './expanded-art.js';
@@ -11,10 +12,10 @@ export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load(
  art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
-export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,portrait=null,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
+export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,portrait=null,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
  if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
  c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
- if(flash)c.filter='brightness(1.8)';c.drawImage(im,-w/2,-h,w,h);c.filter='none';
+ if(flash)c.filter='brightness(1.8)';c.drawImage(im,-w/2,-h,w,h);drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.filter='none';
  if(portrait){const slot=type==='awe'?{x:8,y:-h*.64,w:38,h:55}:type==='ram'?{x:-20,y:-h-43,w:44,h:67}:type==='mobat'?{x:-34,y:-h-25,w:38,h:50}:{x:-40,y:-h+10,w:40,h:56};c.save();c.beginPath();c.rect(slot.x,slot.y,slot.w,slot.h);c.clip();c.drawImage(portrait,portrait.width*.16,0,portrait.width*.62,portrait.height*.42,slot.x,slot.y,slot.w,slot.h);c.restore();}
  if(moving){c.globalAlpha=.24;c.fillStyle='#aa9e6c';for(let n=0;n<5;n++){c.beginPath();c.ellipse(-w*.4-((time*80+n*15)%70),-5-n%2*4,14+n*4,4+n,0,0,7);c.fill();}c.globalAlpha=1;}
  if(muzzle)drawFlame(c,def.muzzle||135,-(def.height||105),1,type==='mobat'||type==='stinger'?'launcher':'minigun',time);

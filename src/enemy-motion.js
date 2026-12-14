@@ -1,7 +1,12 @@
+import {advanceRunningGear} from './vehicle-wheels.js';
 import {viewBounds} from './depth.js';
 import {advanceMotion} from './motion-state.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const ENEMY_MOTION={
+ 24:{speed:180,jump:680,interval:3.4,range:350},
+ 25:{speed:180,jump:680,interval:3.6,range:420},
+ 26:{speed:145,jump:570,interval:4.7,range:330},
+ 27:{speed:155,jump:590,interval:4.5,range:290},
  3:{speed:180,jump:640,interval:3.3,range:310},
  4:{speed:105,jump:520,interval:4.8,range:450},
  5:{speed:115,jump:530,interval:5.1,range:230},
@@ -46,6 +51,7 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
   if(enemy.y>=enemy.ground){enemy.vy=0;enemy.flipTime=0;enemy.moveName=Math.abs(enemy.x-oldX)>dt*12?'RUN':'AIM';}
   else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
  }
+ if(enemy.vehicle&&!enemy.chariot)advanceRunningGear(enemy,oldX,oldGround);
  if(enemy.entering&&enemy.x>=arenaLeft-4&&enemy.x<=arenaRight+4)enemy.entering=false;
  if(Math.abs(enemy.x-oldX)>dt*5)enemy.moveDir=Math.sign(enemy.x-oldX);
  advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground);
