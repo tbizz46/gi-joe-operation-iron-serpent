@@ -44,7 +44,8 @@ export function updateGlider(enemy,player,dt,worldWidth){
  if(Math.abs(goal-player.x)<240){const opposite=Math.max(left,Math.min(right,player.x-side*380));if(Math.abs(opposite-player.x)>240)goal=opposite;}
  enemy.x+=Math.max(-180*dt,Math.min(180*dt,goal-enemy.x));
  enemy.ground+=Math.max(-40*dt,Math.min(40*dt,player.ground-enemy.ground));
- enemy.altitude=210+Math.sin(enemy.flightClock*1.4)*45;enemy.y=enemy.ground-enemy.altitude;enemy.vy=0;enemy.air=enemy.altitude;
+ // A low pass puts the pilot in reach of level fire. Jumping opens a longer window.
+ enemy.altitude=147+Math.sin(enemy.flightClock*1.4)*95;enemy.y=enemy.ground-enemy.altitude;enemy.vy=0;enemy.air=enemy.altitude;
  enemy.dir=player.x<enemy.x?-1:1;enemy.bank=Math.sign(goal-enemy.x)*Math.min(.12,Math.abs(goal-enemy.x)/1800);
  if(enemy.entering&&enemy.x>=left&&enemy.x<=right)enemy.entering=false;
  enemy.run=Math.abs(enemy.x-oldX)>dt?1:0;enemy.moveName='GLIDE';return {running:false,jumping:false,flipping:false};

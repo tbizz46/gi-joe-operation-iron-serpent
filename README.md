@@ -132,7 +132,7 @@ Local synthesized voice clips call “YO JOE!”, “COOBRAAAA!” and “COOOBR
 
 The ground campaign uses finite ambush waves entering from both screen edges. An ambush holds the camera within an arena while its troops approach from the left and right. Clear the active wave to get a GO arrow and continue scrolling toward the next encounter. Reserves remain part of the mission clear condition; there are no endless surprise spawns. Vehicles wait until the crew boards before starting their ambush. Bosses approach their arenas and only fire or start special attacks when near the visible screen.
 
-Moving up and down changes an actor’s size continuously with its feet’s ground lane: scale 0.5 at the rear, 1.0 at the middle reference lane, and 1.28 in front, with positions converging toward the center as they recede. Jumping keeps the lane scale. Characters are drawn back to front; shadows, held guns, muzzle positions, flashes, vehicle art and hitboxes follow the same depth. The painted ground is expanded to cover every walking lane.
+Move up or down to line up shots. Characters stay the same size in every lane, including while jumping. The game draws the rear lanes first so characters can pass in front of one another.
 
 Pythona and Nemesis Enforcer now have individual eight-frame painted full-body running sheets and use the same jump, flip, landing and hit animation path as the other villains. Pythona’s earlier cutout rig and Nemesis’s static hover override were removed. Their original character designs, claws, hair and wings remain.
 
@@ -140,11 +140,11 @@ Pythona and Nemesis Enforcer now have individual eight-frame painted full-body r
 
 ## Shared perspective and comic hit reactions
 
-All ground actors, bullets, rockets, dropped weapons, ammunition, blast effects and hit captions use the same world-to-screen projection. Rear lanes converge toward a central vanishing point and the distant edge of the walkway; foreground lanes spread out. Rendering is sorted by ground lane so rear bullets and weapons sit behind nearer soldiers. Physics remains in world coordinates, avoiding double scaling of weapon muzzles and collision boxes. Gunfire can aim across lanes: its ground depth changes during flight, so its position and size change smoothly while it travels into or out of the scene. Ground Rattler fire uses the same depth rules; the aerial dogfight now shares depth scaling and projection.
+Joes and Cobra soldiers face left or right automatically. Z cycles which enemy the squad faces. Ordinary shots travel horizontally at the firing character’s current height and remain in the original lane even if either character moves. Duck to fire low or jump to fire high. Launched grenades follow a fixed arc. Vehicles and special abilities have separate targeting rules.
 
 Pickups lie still on the floor with scaled art, glow and floor shadows. Their world coordinates remain fixed while actors move, and the floor scrolls at the same projected speed. Enemies defeated while entering leave their drops inside the reachable playfield. Collection requires getting within the item's actual lane and horizontal reach with feet grounded; standing in another depth plane cannot collect it. Player and enemy bullet hits cause a 0.38-second recoil and flash. Painted starbursts with outlined POW!, BAM! or WHAM! captions remain visible for 0.65 seconds, including after an enemy is defeated, and follow the target's depth.
 
-`npm run test:perspective` checks the shared visual scale of soldiers, shots and pickups; actual bullet travel into a rear lane; damage, recoil and POW effects on both enemy and player; pickup collection only after approaching the right lane; and mobile deployment. Requires the local Vite server, Playwright and Chromium. `tests/perspective-combat.test.js` checks projection, world-space collision, lane travel, pickup reach, occlusion order and hit feedback.
+`npm run test:perspective` checks the shared visual scale of soldiers, shots and pickups; straight shots for both teams and manual lane alignment; damage, recoil and POW effects on both enemy and player; pickup collection only after approaching the right lane; and mobile deployment. Requires the local Vite server, Playwright and Chromium. `tests/perspective-combat.test.js` checks projection, world-space collision, lane travel, pickup reach, occlusion order and hit feedback.
 
 ## Melee, reactions and flight depth
 
@@ -168,7 +168,7 @@ Mission forces now range from 9 final-assault threats to 24 infantry/armor threa
 
 Pythona has 1,800 health and alternates a warned acid-claw rush with five organic poison-spore projectiles. Nemesis Enforcer has 2,600 health and alternates a genuine wing ascent/hover/blade dive with a close-range tentacle lash. His flight uses four painted states. Both shorten their warnings and recover faster below half health. They retain their melee attacks and do not fire conventional weapons. Attacks remain avoidable by changing lanes, jumping or rolling.
 
-`npm run test:expansion` verifies three-character survival, individual damage, automatic handoff, defeated-character guards, campaign persistence, vehicle losses, survivor boarding, articulated aim, painted punches, biological specials, and mobile layout. Playwright injects fixtures only into the test route; production exposes read-only diagnostics. Unit tests also cover the larger finite wave rosters and boss attack timing.
+`npm run test:expansion` verifies three-character survival, individual damage, automatic handoff, defeated-character guards, campaign persistence, vehicle losses, survivor boarding, level aim, painted punches, biological specials, and mobile layout. Playwright injects fixtures only into the test route; production exposes read-only diagnostics. Unit tests also cover the larger finite wave rosters and boss attack timing.
 
 ## Revives and field health packs
 
@@ -196,11 +196,11 @@ Painted wheel hubs and tank rollers spin with actual vehicle displacement, inclu
 
 ## Connected bodies and seated vehicle crews
 
-Aiming now bends a continuous textured mesh through the waist, rather than clipping the upper and lower body independently. The feet retain their authored geometry. Retreat reverses the full-body run cadence; it never mirrors only the legs. Facing changes apply to the entire connected sprite. The small mesh cache stores native-resolution poses and preserves shared edges to prevent waist gaps.
+The sprite renderer supports bending a continuous textured mesh through the waist for custom poses. The feet retain their authored geometry. Retreat reverses the full-body run cadence; it never mirrors only the legs. Facing changes apply to the entire connected sprite. The small mesh cache stores native-resolution poses and preserves shared edges to prevent waist gaps.
 
 All twelve operatives have separate painted seated-driver and motorcycle-rider artwork. VAMP and A.W.E. drivers sit behind the body panels, MOBAT commanders emerge through the turret hatch, and RAM riders lean toward the handlebars with bent knees and boots at footrests. Crew share the vehicle’s complete facing, depth and suspension transform. The Tomahawk also uses seated crew poses in its cabin. New crew artwork participates in the existing loading/retry gate.
 
-The floor perspective uses finer overlapping strips to reduce visible horizontal banding. High-quality image smoothing preserves the painted presentation.
+The tiled floor moves at the same speed as grounded objects. High-quality image smoothing preserves the painted presentation.
 
 `npm run test:graphics` checks a connected silhouette at both facings and multiple aim heights, actual movement/retreat, all twelve driver/rider assets, mounted convoy and Tomahawk rendering, and mobile boarding. `DELAY_ASSET=crew-drivers.png npm run test:deployment` verifies the new art cannot leave deployment stuck.
 
@@ -216,7 +216,7 @@ Serpentor’s Air Chariot has a rotating turbine, downward exhaust flames, drift
 
 ## Cobra air raids and commander details
 
-Four piloted Cobra C.L.A.W. hang gliders join each outdoor Cobra mission in small groups mixed with ground troops. They bank and hover above the lanes, fire downward, and have altitude-aware hitboxes. Rifle fire tracks a target’s launch position in height and depth; it does not home after firing. Joes can raise their connected aiming pose to 54 degrees above horizontal, and their muzzle follows the same pose. The hang-gliders remain outside the interior command center and Cobra-La.
+Four piloted Cobra C.L.A.W. hang gliders join each outdoor Cobra mission. They fire level shots and swoop low enough for standing Joes to hit them. Jump and fire to catch them higher up.
 
 Main ground villains have 80% more health, with a minimum of 1,400; Cobra Commander’s Rattler has 6,800 health. Every ground boss has three finite personal escorts who enter with the commander rather than being spent in earlier ambush waves. Zartan brings Buzzer, Ripper and Torch, each with a distinct Dreadnok outfit and animated running poses. Storm Shadow brings white ninjas, Destro brings black-and-gold Iron Grenadiers, Firefly brings grey saboteurs, the twins bring Crimson Guards, and Cobra-La leaders bring Royal Guards. Escorts remain part of the mission’s clear condition.
 
@@ -224,4 +224,4 @@ All twelve Joes use four painted full-body punch poses: guard, wind-up, extensio
 
 A separate six-shot-style **grenade launcher** can drop from infantry alongside existing weapons. Pick it up, use **J** to launch arcing explosive rounds, and **B** to cycle available weapons. It has its own ammunition, resupplied by ammo packs. **K** still throws a hand grenade. The grenade launcher and rocket launcher have separate shaded stocks/tubes, grips, sights and open muzzles; grenade launchers have a revolving drum. Grenade rounds have gravity and detonate on direct hits, landing or fuse expiry.
 
-`npm run test:air-raid` checks all twelve punch poses, raised aiming in both directions, real glider fire and damage, Dreadnok deployment, launched-grenade ammo and damage, and mobile punch input. Unit tests cover finite escort activation, themed forces, boss endurance, altitude collisions and grenade trajectories. Delayed-art deployment checks include `cobra-gliders.png`, `cobra-details.png`, and all three `punch-*.png` sheets.
+`npm run test:air-raid` checks all twelve punch poses, level shots in both directions, real glider fire and damage, Dreadnok deployment, launched-grenade ammo and damage, and mobile punch input. Unit tests cover finite escort activation, themed forces, boss endurance, altitude collisions and grenade trajectories. Delayed-art deployment checks include `cobra-gliders.png`, `cobra-details.png`, and all three `punch-*.png` sheets.

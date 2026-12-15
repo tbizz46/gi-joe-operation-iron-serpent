@@ -97,7 +97,7 @@ export function updateBossSpecial(enemy,state,dt,hooks){
   if(enemy.power==='bludd'||enemy.power==='destro')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*140,ground:warning.lane,y:warning.lane,life:.65+Math.abs(i)*.2,max:.85,damage:enemy.power==='bludd'?13:16,radius:95,enemy:true});
   if(enemy.power==='zartan'){enemy.cloak=2.7;for(let i=-1;i<=1;i++)hooks.shot(enemy.x,enemy.y-90,dir,true,8,warning.lane+i*34);}
   if(enemy.power==='firefly')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*135,ground:warning.lane+i*35,y:warning.lane+i*35,life:1.35,max:1.35,damage:20,radius:100,enemy:true});
-  if(enemy.power==='baroness'){hooks.shot(enemy.x,enemy.y-104,dir,true,24,warning.lane);const b=state.shots.at(-1);b.vx=dir*1600;b.y=warning.lane-104;}
+  if(enemy.power==='baroness'){hooks.shot(enemy.x,enemy.y-104,dir,true,24,warning.lane);const b=state.shots.at(-1);b.vx=dir*1600;}
   if(enemy.power==='serpentor')for(let i=-2;i<=2;i++){hooks.shot(enemy.x,enemy.y-90,dir,true,9,warning.lane+i*30);state.shots.at(-1).poison=true;}
   if(enemy.power==='chariot'){const enraged=enemy.hp<enemy.max*.4;enemy.moveName=enraged?'EMPEROR’S FURY':'CANNON LOCK';for(let i=-2;i<=2;i++)state.charges.push({x:warning.x+i*150,ground:warning.lane+i*15,life:.7+Math.abs(i)*.15,max:1,damage:enraged?34:25,radius:105,enemy:true});for(let i=-2;i<=2;i++){hooks.shot(enemy.x,warning.lane-95,dir,true,enraged?15:11,warning.lane+i*34);state.shots.at(-1).poison=true;}enemy.specialTimer=enraged?3.8:5.5;}
  }else if(enemy.specialTimer<=0){enemy.warning={life:enemy.power==='bludd'?1.35:.95,x:state.x,lane:state.ground,name:BOSS_MOVES[enemy.power]};hooks.warn(enemy.name+': '+BOSS_MOVES[enemy.power]);}

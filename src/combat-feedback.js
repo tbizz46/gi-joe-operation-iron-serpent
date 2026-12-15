@@ -8,7 +8,9 @@ export function tickCombatPose(entity,dt){for(const key of ['muzzleTime','recoil
 export function gunMuzzle(entity,kind='rifle',height=104){const g=GUN_GEOMETRY[kind]||GUN_GEOMETRY.rifle;const angle=aimPose(entity).angle,reach=entity.vehicle?(entity.vehicleMuzzle??115):g.muzzle,offset=height-79;return{x:entity.x+(entity.dir||1)*(Math.cos(angle)*reach+Math.sin(angle)*offset),y:entity.y-79+Math.sin(angle)*reach-Math.cos(angle)*offset};}
 export function createGunshot(entity,shot,height=104){
  registerShot(entity,shot.kind);const muzzle=gunMuzzle(entity,shot.kind,height),rocket=shot.kind==='launcher';
- return{...muzzle,lane:entity.ground,vx:(entity.dir||1)*(rocket?720:shot.kind==='grenade'?620:1250),life:rocket?2.5:1.8,enemy:false,damage:shot.damage,weapon:shot.kind,grenade:shot.kind==='grenade',rocket};
+ // A launched grenade has one fixed arc. Other rounds stay at muzzle height.
+ const arc=shot.kind==='grenade'?{gravity:650,vy:-135}:{vy:0};
+ return{...muzzle,...arc,lane:entity.ground,vlane:0,vx:(entity.dir||1)*(rocket?720:shot.kind==='grenade'?620:1250),life:rocket?2.5:1.8,enemy:false,damage:shot.damage,weapon:shot.kind,grenade:shot.kind==='grenade',rocket};
 }
 
 export function newComicImpact(x,y,kind='hit',serial=0,ground=null){const explosive=kind==='explosion',metal=kind==='metal';return{x,y,ground,kind,frame:explosive?5:metal?4:3,word:explosive?'KRAKOOM!':metal?'CLANG!':['POW!','BAM!','WHAM!'][(serial+2)%3],life:explosive?.8:.65,max:explosive?.8:.65,angle:(serial%3-1)*.08};}

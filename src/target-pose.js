@@ -1,7 +1,7 @@
 import {projectPoint} from './depth.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function aimPose(actor){
- if(!actor.aim||actor.vehicle||actor.mounted||actor.death)return {angle:0,head:0,turn:1};
+ if(!actor.aim||actor.aim.level||actor.vehicle||actor.mounted||actor.death)return {angle:0,head:0,turn:1};
  const from=projectPoint(actor.x,actor.y-104,actor.worldGround??actor.ground),to=projectPoint(actor.aim.x,actor.aim.y,actor.aim.ground);
  const dx=Math.abs(to.x-from.x),angle=clamp(Math.atan2(to.y-from.y,Math.max(110,dx)),-.95,.35);
  return {angle,head:angle*.32,turn:1-Math.min(.05,Math.abs((actor.aim.ground??650)-(actor.worldGround??actor.ground??650))/3600)};

@@ -12,5 +12,6 @@ export function faceEnemy(entity,enemies){
 }
 export function trackTarget(entity,target,{turn=true}={}){
  if(!target)return null;if(turn&&Math.abs(target.x-entity.x)>2)entity.dir=target.x<entity.x?-1:1;
- entity.aim={x:target.x,y:target.y-(target.glider?55:100),ground:target.ground??target.y};return target;
+ // Keep horizontal facing independent from the lane and altitude of the target.
+ entity.aim={x:target.x,level:true};return target;
 }
