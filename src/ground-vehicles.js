@@ -26,17 +26,17 @@ export function activateVehicleSpecial(s,a,hooks){
  const def=hero(a.hero),l=s.loadouts[a.hero];if(a.hp===0||a.death||!a.mounted||l.specialCooldown>0)return false;l.specialCooldown=def.cooldown;l.specialUses++;a.specialTime=1.2;a.specialPending=false;hooks.effect(a.x,a.y-70,def.color,30);
  const living=s.enemies.filter(e=>e.hp>0&&!e.reserve),near=living.filter(e=>Math.abs(e.x-a.x)<1000);const hit=(targets,amount)=>targets.forEach(e=>hooks.hit(e,amount,e.x,e.y-85));
  if(a.hero==='sarge'){s.shield=Math.max(s.shield||0,4);s.convoy.boostCooldown=0;}
- if(a.hero==='duke')s.rally=6;
- if(a.hero==='scarlett'){const target=near.slice().sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)s.charges.push({x:target.x,ground:target.ground,life:.4,max:.4,damage:320,radius:210,enemy:false});}
- if(a.hero==='snake'){near.forEach(e=>e.stun=3);s.shield=1.5;s.convoy.boostTime=1.3;}
- if(a.hero==='roadblock'){for(let i=-2;i<=2;i++)hooks.shot(a.x+a.dir*150,a.y-95,a.dir,false,70,a.ground+i*23);near.forEach(e=>e.stun=2);}
- if(a.hero==='flint')for(let i=1;i<=3;i++)s.charges.push({x:a.x+a.dir*220*i,ground:a.ground,life:i*.2,max:i*.2,damage:180,radius:180,enemy:false});
- if(a.hero==='ladyjaye'){hit(near.filter(e=>Math.abs(e.ground-a.ground)<100),250);s.traces.push({ground:a.ground,x:a.x,y:a.y-95,end:a.x+a.dir*1200,color:def.color,life:.5});}
- if(a.hero==='gungho'){hit(near.filter(e=>Math.abs(e.x-a.x)<500),200);near.forEach(e=>e.stun=3);}
- if(a.hero==='beachhead'){s.cloak=4;if(near[0])hit([near[0]],320);}
- if(a.hero==='shipwreck')for(let i=0;i<3;i++)s.charges.push({x:a.x+a.dir*(120+i*170),ground:a.ground,life:.8+i*.3,max:1.4,damage:230,radius:190,enemy:false});
+ if(a.hero==='duke')s.rally=8;
+ if(a.hero==='scarlett'){const target=near.slice().sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)s.charges.push({x:target.x,ground:target.ground,life:.4,max:.4,damage:420,radius:210,enemy:false});}
+ if(a.hero==='snake'){near.forEach(e=>e.stun=3);s.shield=Math.max(s.shield||0,2);s.convoy.boostTime=1.3;}
+ if(a.hero==='roadblock'){for(let i=-2;i<=2;i++)hooks.shot(a.x+a.dir*150,a.y-95,a.dir,false,70,a.ground+i*23);hit(near,140);near.forEach(e=>e.stun=3);}
+ if(a.hero==='flint')for(let i=1;i<=3;i++)s.charges.push({x:a.x+a.dir*220*i,ground:a.ground,life:i*.2,max:i*.2,damage:240,radius:240,enemy:false});
+ if(a.hero==='ladyjaye')hit(near,340);
+ if(a.hero==='gungho'){hit(near.filter(e=>Math.abs(e.x-a.x)<600),300);near.forEach(e=>e.stun=3);}
+ if(a.hero==='beachhead'){s.cloak=5;if(near[0])hit([near[0]],460);}
+ if(a.hero==='shipwreck')for(let i=0;i<3;i++)s.charges.push({x:a.x+a.dir*(120+i*170),ground:a.ground,life:.8+i*.3,max:1.4,damage:290,radius:260,enemy:false});
  if(a.hero==='stalker'){s.recon=8;s.convoy.missileCooldown=0;}
- if(a.hero==='doc')for(const loadout of Object.values(s.loadouts))loadout.vehicleHP=Math.min(VEHICLES[loadout.vehicleType].max,loadout.vehicleHP+90);
- if(a.hero==='jinx'){s.shots=s.shots.filter(b=>!b.enemy);s.shield=2.5;hit(near.filter(e=>Math.abs(e.x-a.x)<400),150);}
+ if(a.hero==='doc')for(const loadout of Object.values(s.loadouts))loadout.vehicleHP=Math.min(VEHICLES[loadout.vehicleType].max,loadout.vehicleHP+150);
+ if(a.hero==='jinx'){s.shots=s.shots.filter(b=>!b.enemy);s.shield=Math.max(s.shield||0,3);hit(near.filter(e=>Math.abs(e.x-a.x)<550),260);}
  return true;
 }

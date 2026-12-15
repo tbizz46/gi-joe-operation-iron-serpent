@@ -48,7 +48,7 @@ export function drawSiegeProjectiles(ctx,enc,camera=0,ground=false){
   if(p.kind==='missile'){
    ctx.save();ctx.translate(x,point.y);ctx.rotate(angle);ctx.scale(point.scale,point.scale);ctx.globalAlpha=.32;ctx.fillStyle=friendly?'#b8d8a4':'#dd8878';for(let i=1;i<7;i++){ctx.beginPath();ctx.arc(-i*8,Math.sin(p.age*20-i)*2,2+i*.6,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
    ctx.shadowBlur=12;ctx.shadowColor=friendly?'#b4fa36':'#ff5d32';ctx.drawImage(art.missile,-22,-7,46,14);ctx.restore();
-  }else{ctx.save();ctx.strokeStyle=friendly?'#e5ff88':'#ff704e';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;ctx.lineWidth=(friendly?3:4)*point.scale;ctx.beginPath();ctx.moveTo(x,point.y);ctx.lineTo(x-Math.cos(angle)*27*point.scale,point.y-Math.sin(angle)*27*point.scale);ctx.stroke();ctx.restore();}
+  }else{ctx.save();ctx.strokeStyle=friendly?'#e5ff88':'#ff704e';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;ctx.lineWidth=(friendly?3:4)*point.scale;ctx.beginPath();ctx.moveTo(x,point.y);ctx.lineTo(x-Math.cos(angle)*10*point.scale,point.y-Math.sin(angle)*10*point.scale);ctx.stroke();ctx.restore();}
  }
  for(const effect of enc.effects){
   const progress=1-effect.life/effect.max,alpha=Math.max(0,effect.life/effect.max),point=ground?projectPoint(effect.x,effect.y,effect.ground??650,camera):{x:effect.x-camera,y:effect.y,scale:1},size=effect.size*(.4+progress*.8)*point.scale,x=point.x;

@@ -1,5 +1,5 @@
 import {updateCobraLaBoss} from './cobra-la-combat.js';
-import {HERO_HP} from './squad-life.js';
+import {HERO_HP,livingCrew} from './squad-life.js';
 import {hero} from './roster.js';
 export const SPECIAL_DURATION=1.2;
 // Seconds from the first pose to the contact or release frame.
@@ -20,24 +20,61 @@ export function advanceSpecial(state,actor,dt,hooks){
  if(actor.mounted){actor.specialPending=false;return;}
  if(!actor.specialPending||SPECIAL_DURATION-actor.specialTime+1e-6<contact[actor.hero])return;
  actor.specialPending=false;
- const def=hero(actor.hero),loadout=state.loadouts[def.id];
- const living=state.enemies.filter(e=>e.hp>0&&!e.reserve),near=living.filter(e=>Math.abs(e.x-actor.x)<520&&Math.abs(e.ground-actor.ground)<130);
+ const def=hero(actor.hero);
+ const distance=e=>Math.hypot(e.x-actor.x,e.ground-actor.ground);
+ const enemies=state.enemies.filter(e=>e.hp>0&&!e.reserve&&distance(e)<1350)
+  .sort((a,b)=>distance(a)-distance(b));
+ const target=enemies[0],near=enemies.filter(e=>distance(e)<560);
  const damage=(targets,amount)=>targets.forEach(e=>hooks.hit(e,amount,e.x,e.y-60));
- const blast=(x,lane,amount,radius=210,delay=.05)=>state.charges.push({x,ground:lane,y:lane,life:delay,max:delay,damage:amount,radius,enemy:false});
+ const stun=seconds=>near.forEach(e=>e.stun=Math.max(e.stun||0,seconds));
+ const guard=seconds=>state.shield=Math.max(state.shield||0,seconds);
+ const blast=(x,ground,damage,radius,life)=>state.charges.push({x,ground,y:ground,life,max:life,damage,radius,enemy:false});
  hooks.effect(actor.x,actor.y-70,def.color,10);
- if(def.id==='sarge'){state.shield=Math.max(state.shield||0,3);near.forEach(e=>e.stun=Math.max(e.stun||0,1.5));}
- if(def.id==='duke')state.rally=6;
- if(def.id==='scarlett'){const target=living.slice().sort((a,b)=>Math.abs(a.x-actor.x)-Math.abs(b.x-actor.x))[0];if(target)blast(target.x,target.ground,210,170,.45);}
- if(def.id==='snake'){damage(near.filter(e=>Math.abs(e.x-actor.x)<350),170);actor.x=Math.min(state.worldWidth-130,Math.max(100,actor.x+actor.dir*240));state.shield=1.2;}
- if(def.id==='roadblock'){for(let i=-2;i<=2;i++)hooks.shot(actor.x+actor.dir*50,actor.y-100,actor.dir,false,35,actor.ground+i*20);near.forEach(e=>e.stun=3);}
- if(def.id==='flint')for(let i=1;i<=3;i++)blast(actor.x+actor.dir*i*150,actor.ground,110,120,i*.22);
- if(def.id==='ladyjaye'){damage(living.filter(e=>Math.abs(e.ground-actor.ground)<60&&(e.x-actor.x)*actor.dir>0&&Math.abs(e.x-actor.x)<1100),150);state.traces.push({ground:actor.ground,x:actor.x,y:actor.y-100,end:actor.x+actor.dir*1000,color:def.color,life:.45});}
- if(def.id==='gungho'){damage(near.filter(e=>Math.abs(e.x-actor.x)<300),135);near.forEach(e=>e.stun=2.5);}
- if(def.id==='beachhead'){state.cloak=4;if(near[0])damage([near[0]],240);}
- if(def.id==='shipwreck')for(let i=0;i<3;i++)blast(actor.x+actor.dir*(100+i*130),actor.ground,150,170,1+i*.2);
- if(def.id==='stalker'){state.recon=6;loadout.ammo.rifle=Math.min(600,loadout.ammo.rifle+60);}
- if(def.id==='doc'){state.hp=Math.min(HERO_HP,state.hp+35);state.poison=0;}
- if(def.id==='jinx'){damage(near.filter(e=>Math.abs(e.x-actor.x)<300),180);state.shots=state.shots.filter(b=>!b.enemy||Math.abs(b.x-actor.x)>450);state.shield=1.5;}
+ switch(def.id){
+  case 'sarge':
+   guard(5);stun(3);break;
+  case 'duke':
+   state.rally=8;break;
+  case 'scarlett':
+   if(target)blast(target.x,target.ground,360,270,.25);
+   break;
+  case 'snake':
+   damage(near,270);
+   actor.x=Math.min(state.worldWidth-130,Math.max(100,actor.x+actor.dir*300));
+   guard(2);break;
+  case 'roadblock':
+   for(let i=-2;i<=2;i++)hooks.shot(actor.x+actor.dir*50,actor.y-100,actor.dir,false,60,actor.ground+i*20);
+   stun(3);damage(near,120);break;
+  case 'flint':
+  case 'shipwreck': {
+   const mines=def.id==='shipwreck';
+   for(let i=0;i<3;i++){
+    const mark=enemies[i]||target;
+    const x=mark?.x??actor.x+actor.dir*200;
+    blast(x+(enemies[i]?0:i===1?-150:150),mark?.ground??actor.ground,mines?225:170,mines?250:215,(mines?.55:.15)+i*.18);
+   }
+   break;
+  }
+  case 'ladyjaye':
+   if(target)damage(enemies.filter(e=>Math.abs(e.ground-target.ground)<100&&(e.x-actor.x)*(target.x-actor.x)>=0),280);
+   break;
+  case 'gungho':
+   stun(3.5);damage(near,240);break;
+  case 'beachhead':
+   state.cloak=5;if(target)damage([target],420);break;
+  case 'stalker':
+   state.recon=9;
+   for(const {ammo} of Object.values(state.loadouts))ammo.rifle=Math.min(600,ammo.rifle+120);
+   break;
+  case 'doc':
+   for(const member of livingCrew(state)){
+    member.hp=Math.min(HERO_HP,member.hp+65);
+    member.poison=0;
+   }
+   break;
+  case 'jinx':
+   damage(near,300);state.shots=state.shots.filter(b=>!b.enemy);guard(2.5);break;
+ }
  return true;
 }
 export const BOSS_MOVES={tomax:'CROSSFIRE BURST',xamot:'FLANKING ASSAULT',shadow:'BLADE DASH',bludd:'MISSILE VOLLEY',zartan:'CHAMELEON AMBUSH',firefly:'SABOTAGE MINES',destro:'ROCKET BARRAGE',baroness:'SNIPER LOCK',serpentor:'VENOM FAN',pythona:'VENOM CLAW AMBUSH',nemesis:'WING DIVE',chariot:'AIR CHARIOT CANNON LOCK'};

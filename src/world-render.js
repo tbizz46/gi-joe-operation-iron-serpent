@@ -8,7 +8,7 @@ export function drawWorldBullet(c,b,camera){
  if(b.grenade){const p=projectPoint(b.x,b.y,b.lane,camera);c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(b.vy||0,b.vx));c.scale(p.scale,p.scale);c.fillStyle='#737e42';c.strokeStyle='#17271a';c.lineWidth=2;c.beginPath();c.roundRect(-7,-4,14,8,3);c.fill();c.stroke();c.fillStyle='#e6ba5c';c.fillRect(3,-4,4,8);c.restore();return;}
  if(b.rocket){drawRocket(c,b,camera);return;}
  const p=projectPoint(b.x,b.y,b.lane,camera),past=projectPoint(b.x-b.vx*.02,b.y-(b.vy||0)*.02,b.lane-(b.vlane||0)*.02,camera),dx=p.x-past.x,dy=p.y-past.y,length=Math.hypot(dx,dy)||1;
- c.save();c.strokeStyle=b.enemy?'#ff7557':'#ffdb76';c.lineWidth=(b.enemy?3:2)*p.scale;c.shadowBlur=10*p.scale;c.shadowColor=c.strokeStyle;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-dx/length*24*p.scale,p.y-dy/length*24*p.scale);c.stroke();c.restore();
+ c.save();c.strokeStyle=b.enemy?'#ff7557':'#ffdb76';c.lineWidth=(b.enemy?3:2)*p.scale;c.shadowBlur=4*p.scale;c.shadowColor=c.strokeStyle;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-dx/length*9*p.scale,p.y-dy/length*9*p.scale);c.stroke();c.restore();
 }
 export function drawWorldPickup(c,d,sprites,camera,clock){
  const p=projectPoint(d.x,d.ground,d.ground,camera);if(p.x< -120||p.x>1560)return;
@@ -22,4 +22,3 @@ export function drawWorldParticle(c,p,camera){const point=projectPoint(p.x,p.y,p
 export function drawWorldCharge(c,charge,camera){
  const p=projectPoint(charge.x,charge.ground,charge.ground,camera);c.save();c.translate(p.x,p.y);c.scale(p.scale,p.scale);c.strokeStyle=charge.enemy?'#ff5644':'#b4fa36';c.fillStyle=charge.enemy?'#ff564433':'#b4fa3622';c.lineWidth=2;c.beginPath();c.ellipse(0,0,charge.radius,25,0,0,Math.PI*2);c.fill();c.stroke();c.fillStyle=charge.enemy?'#ffb9a3':'#dfff9b';c.font='800 15px "Barlow Condensed"';c.textAlign='center';c.fillText(charge.enemy?'DANGER · MOVE!':'CHARGE',0,-36);c.restore();
 }
-export function drawWorldTrace(c,t,camera){const a=projectPoint(t.x,t.y,t.ground??650,camera),b=projectPoint(t.end,t.y,t.ground??650,camera);c.save();c.strokeStyle=t.color;c.lineWidth=5*a.scale;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.restore();}

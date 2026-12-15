@@ -117,10 +117,16 @@ export function drawVehicleSpecial(c,a,x,y,scale){
   case 'jinx':case 'snake':
    for(const side of [-1,1])arc(c,135*side,-10,104,46,side*(p*4-2),'#baf7ffde');
    break;
-  case 'stalker':c.fillStyle='#aaff8466';c.fillRect(650*p-120,-190,10,260);break;
+  case 'stalker':
+   c.fillStyle='#bcff83';
+   for(let j=0;j<3;j++){
+    c.globalAlpha=Math.max(0,1-Math.abs(p*4-j-1));
+    c.beginPath();c.arc(65+125*j,-100+35*(j%2),6,0,Math.PI*2);c.fill();
+   }
+   break;
   case 'shipwreck':c.fillStyle='#ffc034';c.fillRect(-170*p,60*p,25,10);break;
   case 'duke':case 'beachhead':
-   for(let j=0;j<5;j++){c.fillStyle=a.hero==='duke'?'#ffcc77':'#78efef';c.fillRect(-125-190*((p+j*.32)%1),j*18-45,90,3);}
+   for(let j=0;j<5;j++){c.fillStyle=a.hero==='duke'?'#ffcc77':'#78efef';c.fillRect(-125-190*((p+j*.32)%1),j*18-45,18,3);}
    break;
   default:
    for(let j=-1;j<=1;j++)arc(c,125+460*p,-20+j*90*p,72,12,.14*j,'#ffda67');
