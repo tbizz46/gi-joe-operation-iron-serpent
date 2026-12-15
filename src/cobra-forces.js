@@ -11,7 +11,7 @@ const DETAILS={
 export function reinforceCommanders(enemies){
  const guards=[];
  for(const boss of enemies.filter(e=>e.boss)){
-  boss.hp=boss.max=Math.max(1400,Math.round(boss.max*1.8));
+  boss.hp=boss.max=boss.power==='bludd'?1200:Math.max(1400,Math.round(boss.max*1.8));
   const detail=DETAILS[boss.power]||[['COBRA VIPER',27,'blue-red-visor']];
   for(let i=0;i<3;i++){const [name,sprite,uniform]=detail[i%detail.length],ground=Math.max(525,Math.min(725,boss.ground+(i-1)*45));guards.push({name,sprite,uniform,elite:true,bodyguard:true,leader:boss.power,leaderX:boss.x,x:boss.x-100-i*55,y:ground,ground,hp:220,max:220,damage:7,fire:2+i*.4,fireInterval:1.6});}
  }

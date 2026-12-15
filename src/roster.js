@@ -11,6 +11,7 @@ export const ROSTER=[
  {id:'stalker',name:'Stalker',sprite:12,role:'Recon ranger',special:'Recon',detail:'Mark enemies, slow their attacks and replenish 60 rifle rounds.',cooldown:14,color:'#a0e45b'},
  {id:'doc',name:'Doc',sprite:13,role:'Combat medic',special:'Field medic',detail:'Restore 35 squad health and clear venom.',cooldown:20,color:'#ff8888'},
  {id:'jinx',name:'Jinx',sprite:14,role:'Ninja',special:'Whirlwind',detail:'Spin through nearby enemies and deflect incoming shots.',cooldown:11,color:'#ff78b2'},
+ {id:'sarge',name:'Sarge',sprite:34,role:'Drill instructor',special:'Hold the line',detail:'Shield the squad for 3 seconds and stun nearby foes.',cooldown:16,color:'#ffb451'},
 ];
 export const DEFAULT_SQUAD=['duke','scarlett','snake'];
 export const hero=id=>ROSTER.find(h=>h.id===id)||ROSTER[0];

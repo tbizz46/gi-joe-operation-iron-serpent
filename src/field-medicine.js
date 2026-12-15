@@ -1,4 +1,4 @@
-import {isAlive,livingCrew} from './squad-life.js';
+import {HERO_HP,isAlive,livingCrew} from './squad-life.js';
 import {createDrop,canCollectDrop} from './arsenal.js';
 export const REVIVE_SECONDS=2,REVIVE_HP=50,HEALTH_PACK_HP=35;
 export function markFallen(a){a.rescue={x:a.x,ground:a.ground,progress:0,rescuer:null};return a.rescue;}
@@ -21,7 +21,7 @@ export function updateRevival(s,keys,dt,{mouseFire=false}={}){
 }
 export function createHealthDrop(enemy,serial,options){const d=createDrop({...enemy,x:(enemy.x??100)+78},serial,options);return {...d,id:'health-'+serial,kind:'health',x:d.x,life:65,healing:HEALTH_PACK_HP};}
 export const shouldDropHealth=(enemy,serial)=>!!enemy.boss||serial%3===0;
-export function healthCollector(s,drop){return livingCrew(s).find(a=>a.hp<100&&canCollectDrop(a,drop))||null;}
-export function collectHealth(a,drop){if(!isAlive(a)||a.hp>=100||drop.life<=0)return 0;const old=a.hp;a.hp=Math.min(100,a.hp+(drop.healing||HEALTH_PACK_HP));drop.life=0;return a.hp-old;}
+export function healthCollector(s,drop){return livingCrew(s).find(a=>a.hp<HERO_HP&&canCollectDrop(a,drop))||null;}
+export function collectHealth(a,drop){if(!isAlive(a)||a.hp>=HERO_HP||drop.life<=0)return 0;const old=a.hp;a.hp=Math.min(HERO_HP,a.hp+(drop.healing||HEALTH_PACK_HP));drop.life=0;return a.hp-old;}
 // A new mission makes unresolved rescue beacons reachable near the new entry.
 export function relocateRescues(s,x=s.x,ground=s.ground){s.squad.forEach((a,i)=>{if(!isAlive(a)){a.hidden=true;a.rescue={x:Math.max(110,x-(i+1)*90),ground,progress:0,rescuer:null};}});}

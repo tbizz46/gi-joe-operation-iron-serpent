@@ -1,8 +1,8 @@
 // Campaign records and secondary objectives, independent of the renderer.
 export const levels = {
-  recruit: {incoming:.62, health:.82, points: .8},
-  veteran: {incoming:1, health:1, points:1},
-  elite: {incoming:1.15, health:1.18, points:1.5}
+  recruit: {incoming:.58, health:.82, points: .8},
+  veteran: {incoming:.93, health:1, points:1},
+  elite: {incoming:1.08, health:1.18, points:1.5}
 };
 export const assignments = {
   1:['Recover patrol orders','collect'], 4:['Tap swamp transmitters','hold'],

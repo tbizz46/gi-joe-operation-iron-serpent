@@ -27,7 +27,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),fs=re
    const pix=a.getImageData(0,0,300,340).data;let gap=false;for(let y=65;y<280;y++){let hits=0;for(let x=0;x<300;x++)if(pix[(y*300+x)*4+3]>100)hits++;if(!hits)gap=true;}connected.push(!gap);
   }out.connected=connected;out.status=vehicleCrewStatus();return out;
  });
- assert(pictures.connected.every(Boolean));assert.equal(pictures.status.drivers,12);assert.equal(pictures.status.riders,12);
+ assert(pictures.connected.every(Boolean));assert.equal(pictures.status.drivers,13);assert.equal(pictures.status.riders,13);
  for(const n of ['vehicles','poses'])fs.writeFileSync('/workspace/graphics-'+n+'.png',Buffer.from(pictures[n].split(',')[1],'base64'));
  await mission(7);await p.evaluate(()=>graphicsFixture.empty());await p.keyboard.press('e');await p.waitForFunction(()=>gameSnapshot().convoy.phase==='driving');await p.keyboard.down('d');await p.waitForTimeout(550);await p.keyboard.up('d');await p.screenshot({path:'/workspace/graphics-convoy.png'});assert((await p.evaluate(()=>gameSnapshot())).convoy.members.every(a=>a.mounted));
  await p.evaluate(()=>graphicsFixture.air());await p.keyboard.down('j');await p.waitForTimeout(400);await p.keyboard.up('j');assert.equal((await p.evaluate(()=>gameSnapshot())).siege.phase,'flight');await p.screenshot({path:'/workspace/graphics-aircrew.png'});
