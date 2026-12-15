@@ -2,8 +2,9 @@ import {reinforceCommanders,addGliderSquad} from './cobra-forces.js';
 import {equipVehicle} from './vehicle-rigs.js';
 export const MISSIONS={
  1:{number:'01',name:'PERIMETER',location:'JUNGLE APPROACH',objective:'BREACH THE COMMAND CENTER',music:'perimeter',bg:'bg',width:3360,next:4},
- 4:{number:'02',name:'SWAMP INFILTRATION',location:'CYPRESS BLACKWATER',objective:'DEFEAT ZARTAN & FIREFLY',music:'jungle',bg:'swamp',width:4000,next:2},
- 2:{number:'03',name:'COMMAND CENTER',location:'COMMAND CENTER',objective:'DEFEAT STORM SHADOW & MAJOR BLUDD',music:'command',bg:'inside',width:1840,next:10},
+ 4:{number:'02',name:'SWAMP INFILTRATION',location:'CYPRESS BLACKWATER',objective:'DEFEAT ZARTAN & FIREFLY',music:'jungle',bg:'swamp',width:4000,next:11},
+ 11:{number:'02B',name:'MOONLIT DOJO',location:'MOUNTAIN TEMPLE',objective:'DEFEAT STORM SHADOW · HAND-TO-HAND',music:'dojo',bg:'dojo',width:1440,next:2},
+ 2:{number:'03',name:'COMMAND CENTER',location:'COMMAND CENTER',objective:'DEFEAT MAJOR BLUDD',music:'command',bg:'inside',width:1840,next:10},
  10:{number:'04',name:'CRIMSON TOWER',location:'EXTENSIVE ENTERPRISES · CRIMSON TOWER',objective:'DEFEAT TOMAX & XAMOT',music:'command',bg:'crimson',width:4400,next:5},
  5:{number:'05',name:'DESERT ARSENAL',location:'CRIMSON WEAPONS DEPOT',objective:'DEFEAT DESTRO & THE BARONESS',music:'command',bg:'desert',width:4300,next:6},
  6:{number:'06',name:'SERPENT CITADEL',location:'FROZEN MOUNTAIN PASS',objective:'DEFEAT SERPENTOR',music:'command',bg:'mountain',width:4600,next:3},
@@ -12,7 +13,7 @@ export const MISSIONS={
  8:{number:'09',name:'COBRA-LA',location:'THE LIVING CITADEL',objective:'DEFEAT PYTHONA & NEMESIS ENFORCER',music:'command',bg:'cobrala',width:4200,next:9},
  9:{number:'10',name:'THE LAST EMPEROR',location:'COBRA-LA SKY GATE',objective:'DEFEAT SERPENTOR’S AIR CHARIOT',music:'air',bg:'cobrala',width:3400,next:null,convoy:true},
 };
-export const CAMPAIGN_ORDER=[1,4,2,10,5,6,3,7,8,9];
+export const CAMPAIGN_ORDER=[1,4,11,2,10,5,6,3,7,8,9];
 const boss=(name,sprite,x,ground,power,hp=650)=>({name,sprite,x,y:ground,ground,hp,max:hp,boss:true,fire:1.5,power,specialTimer:2.6});
 export function mixEliteTroops(enemies){
  let infantry=0;
@@ -32,7 +33,7 @@ function authoredEnemies(stage){
  if(stage===9)return [...Array.from({length:8},(_,i)=>({name:['COBRA H.I.S.S.','COBRA STINGER','COBRA FERRET','COBRA A.S.P.'][i%4],vehicle:true,vehicleType:['hiss','stinger','ferret','asp'][i%4],rocketVehicle:i%4===1,sprite:5,x:1000+i*140,y:570+(i%3)*65,ground:570+(i%3)*65,hp:320,max:320,fire:2})),{...boss('SERPENTOR / AIR CHARIOT',19,2200,650,'chariot',4200),vehicle:true,chariot:true}];
  if(stage===7)return Array.from({length:18},(_,i)=>({name:['COBRA H.I.S.S.','COBRA STINGER','COBRA FERRET','COBRA A.S.P.'][i%4],vehicle:true,vehicleType:['hiss','stinger','ferret','asp'][i%4],sprite:5,x:1000+i*190,y:560+(i%3)*70,ground:560+(i%3)*70,hp:i%2?400:520,max:i%2?400:520,fire:1.6+i*.2,rocketVehicle:i%4===1}));
  if(stage===8){const guards=Array.from({length:18},(_,i)=>({name:'COBRA-LA ROYAL GUARD',sprite:20,x:750+i*130,y:550+(i%3)*70,ground:550+(i%3)*70,hp:150,max:150,fire:1.5+i*.15}));return [...guards,boss('PYTHONA',21,3250,580,'pythona',1800),boss('NEMESIS ENFORCER',22,3750,680,'nemesis',2600)];}
- if(stage===2)return mixEliteTroops([...Array.from({length:14},(_,i)=>({x:600+i*65,y:650,ground:650,hp:85,max:85,sprite:5,fire:2,boss:false,...(i%5===4?{vehicle:true,vehicleType:'stinger',rocketVehicle:true,name:'COBRA STINGER',hp:230,max:230}:{})})),boss('STORM SHADOW',3,1000,560,'shadow',500),boss('MAJOR BLUDD',4,1460,700,'bludd',600)]);
+ if(stage===2)return mixEliteTroops([...Array.from({length:14},(_,i)=>({x:600+i*65,y:650,ground:650,hp:85,max:85,sprite:5,fire:2,boss:false,...(i%5===4?{vehicle:true,vehicleType:'stinger',rocketVehicle:true,name:'COBRA STINGER',hp:230,max:230}:{})})),boss('MAJOR BLUDD',4,1460,700,'bludd',600)]);
  const lanes=[650,550,715,600,680,520,725,630,570,705],count=stage===3?24:stage===1?20:22;
  const enemies=Array.from({length:count},(_,i)=>({x:(stage===3?600:650)+i*(stage===3?105:stage===1?110:130),y:lanes[i%lanes.length],ground:lanes[i%lanes.length],hp:stage===1?70:85,max:stage===1?70:85,sprite:5,fire:1.2+i*.15,boss:false}));
  for(const index of [3,7,11,15,count-1])Object.assign(enemies[index],{vehicle:true,vehicleType:index%3===0?'hiss':'stinger',rocketVehicle:index%3!==0,name:index%3===0?'COBRA H.I.S.S.':'COBRA STINGER',hp:index%3===0?280:230,max:index%3===0?280:230});
@@ -43,4 +44,6 @@ function authoredEnemies(stage){
  return mixEliteTroops(enemies);
 }
 
-export function createEnemies(stage){return addGliderSquad(reinforceCommanders(authoredEnemies(stage)),stage).map(equipVehicle);}
+export function createEnemies(stage){
+ if(stage===11)return [{...boss('STORM SHADOW',3,1060,650,'shadow',1250),smokeCooldown:3.2,acrobatics:1,jumpTimer:1.35}];
+ return addGliderSquad(reinforceCommanders(authoredEnemies(stage)),stage).map(equipVehicle);}

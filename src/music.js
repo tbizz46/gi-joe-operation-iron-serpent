@@ -1,7 +1,7 @@
 // An original adaptive action score: synth bass, minor-key lead, pads and drums.
 // All sound is synthesized locally. No external samples, services or API keys.
 const midi=n=>440*2**((n-69)/12);
-const tracks={perimeter:{bpm:112,root:38},command:{bpm:124,root:38},jungle:{bpm:132,root:40},air:{bpm:138,root:38},victory:{bpm:112,root:50}};
+const tracks={dojo:{bpm:116,root:43},perimeter:{bpm:112,root:38},command:{bpm:124,root:38},jungle:{bpm:132,root:40},air:{bpm:138,root:38},victory:{bpm:112,root:50}};
 export class GameAudio{
  constructor(){this.enabled=localStorage.getItem('strike-sound')!=='off';this.volume=Number(localStorage.getItem('strike-music-volume')??35)/100;this.track='perimeter';this.paused=false;this.started=false;this.step=0;this.notes=0;}
  init(){

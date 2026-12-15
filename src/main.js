@@ -1,3 +1,5 @@
+import {DOJO,ninja,vanished,disappear,tickSmoke} from './ninja.js';
+import {dojoReady,drawFighter,drawSmoke} from './dojo-art.js';
 import {drawVehicleSpecial,specialArtReady} from './special-art.js';
 import {HERO_HP} from './squad-life.js';
 import {instructorReady} from './instructor.js';
@@ -50,11 +52,11 @@ ctx.imageSmoothingQuality='high';
 const W=1440,H=800,G=650,keys=new Set();
 canvas.width=W;canvas.height=H;
 const images={},backgroundLoads=[];let assetError=null;
-for(const [key,src] of Object.entries({bg:'deck',inside:'command-deck',jungle:'jungle-airfield',swamp:'swamp',desert:'desert',mountain:'mountain',crimson:'crimson-tower',cobrala:'cobra-la-world'})) {const im=new Image();backgroundLoads.push(new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(new Error('Could not load '+src));}));im.src=assetURL(src+'.png');images[key]=im;}
+for(const [key,src] of Object.entries({dojo:'dojo',bg:'deck',inside:'command-deck',jungle:'jungle-airfield',swamp:'swamp',desert:'desert',mountain:'mountain',crimson:'crimson-tower',cobrala:'cobra-la-world'})) {const im=new Image();backgroundLoads.push(new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(new Error('Could not load '+src));}));im.src=assetURL(src+'.png');images[key]=im;}
 for(let i=0;i<24;i++)images['a'+i]=new Image();
 const characterArtworkReady=loadOriginalArtwork().then(actors=>actors.forEach((art,i)=>{images['a'+i]=art;}));
 let expandedReady=false;
-const expandedArtworkReady=Promise.all([loadExpandedArtwork(),instructorReady,specialArtReady]).then(([actors,instructor])=>{Object.entries(actors).forEach(([i,art])=>images['a'+i]=art);images.a34=instructor.idle;expandedReady=true;});
+const expandedArtworkReady=Promise.all([loadExpandedArtwork(),instructorReady,dojoReady,specialArtReady]).then(([actors,instructor])=>{Object.entries(actors).forEach(([i,art])=>images['a'+i]=art);images.a34=instructor.idle;expandedReady=true;});
 const gameAudio=new GameAudio(),voices=new BattleVoices();
 let scene=null;
 let mode='intro',previous=0,time=0,state=null,sound=gameAudio.enabled,lastGrenade=false,mouseFire=false,shake=0,pendingJump=false,pendingGrenade=false,pendingRoll=false,pendingBoard=false;
@@ -80,8 +82,8 @@ function setStage(stage,{airborne=false}={}){
  const s=state,mission=MISSIONS[stage];
  if(s.op&&s.stage!==stage)recordClear(s,record,stage);
  record.next=stage;record.level=$('level').value;saveProgress();
- for(const member of [s,...s.squad]){member.specialTime=0;member.specialPending=false;}
- pendingMelee=null;meleeBuffer=0;s.melee=null;s.meleeCooldown=0;s.death=null;s.convoy=null;s.mounted=false;s.vehicle=false;s.stage=stage;s.worldWidth=mission.width;s.dir=1;s.x=560;s.y=G;s.ground=G;s.vy=0;s.rollTime=0;s.rollCooldown=0;s.duck=false;s.air=0;s.invulnerable=false;s.hidden=false;s.transition=0;s.battleCall=false;s.camera=0;s.shots=[];s.bombs=[];
+ for(const member of [s,...s.squad]){member.smokeTime=0;member.smokeCooldown=0;member.specialTime=0;member.specialPending=false;}
+ pendingMelee=null;meleeBuffer=0;s.melee=null;s.meleeCooldown=0;s.death=null;s.convoy=null;s.mounted=false;s.vehicle=false;s.smokeClouds=[];s.stage=stage;s.worldWidth=mission.width;s.dir=1;s.x=560;s.y=G;s.ground=G;s.vy=0;s.rollTime=0;s.rollCooldown=0;s.duck=false;s.air=0;s.invulnerable=false;s.hidden=false;s.transition=0;s.battleCall=false;s.camera=0;s.shots=[];s.bombs=[];
  s.enemies=createEnemies(stage);s.encounters=prepareEncounters(s.enemies,stage,s.worldWidth);s.comicImpacts=[];s.impactSerial=0;s.hitCount=0;s.drops=[];s.charges=[];s.traces=[];s.rally=0;s.cloak=0;s.recon=0;s.shield=0;s.poison=0;
  for(const loadout of Object.values(s.loadouts)){loadout.ammo.rifle=Math.min(600,loadout.ammo.rifle+60);loadout.specialCooldown=0;}s.encounter=stage===3?createEncounter({airborne}):null;
  s.squad.forEach((mate,i)=>{if(!isAlive(mate))return;Object.assign(mate,{x:s.x-(i+1)*100,y:G,ground:G,vy:0,jumpDelay:-1,rollTime:0,rollDelay:-1,duck:false,hidden:false,mounted:false,vehicle:false,melee:null,meleeCooldown:0,death:null});});
@@ -94,8 +96,8 @@ function setStage(stage,{airborne=false}={}){
  $('boarding-prompt').classList.add('hidden');$('board-touch').disabled=true;$('pause').textContent='Ⅱ';setTouchMode(airborne);
  gameAudio.setTrack(airborne?'air':mission.music);
  if(stage===1)radio('SCARLETT: WASD to move. C to duck. Shift to roll.');
- if(stage===2)radio('COMMAND: Storm Shadow and Major Bludd are guarding the command center.');
- if(stage>=4)radio('COMMAND: '+mission.objective+'. Collect Cobra weapon drops and watch for special attacks.');
+ if(stage===2)radio('COMMAND: Major Bludd is guarding the command center.');
+ if(stage===DOJO)radio('DOJO · J / F punch · K / V kick · N ninja smoke');else if(stage>=4)radio('COMMAND: '+mission.objective+'. Collect Cobra weapon drops and watch for special attacks.');
  if(stage===3)radio(airborne?'DUKE: All crew aboard. J: cannons. K: missiles. Shift: flares.':'SCARLETT: Cobra Commander is flying the Rattler! Reach the Tomahawk airfield.');
  updateHud();
  if(mode==='playing')showStory(stage);
@@ -114,13 +116,17 @@ function setTouchMode(air){
  document.querySelector('.game').classList.toggle('airborne',air);document.querySelector('.game').classList.toggle('driving',!!state?.mounted&&!air);
  const roll=document.querySelector('[data-key="Shift"]'),missile=document.querySelector('[data-key="k"]');
  const drive=!!state?.mounted&&!air;document.querySelector('[data-key="c"]').textContent=air?'DIVE':'DUCK';document.querySelector('[data-key=" "]').textContent=air?'CLIMB':'JUMP';roll.textContent=air?'FLARES':drive?'BOOST':'ROLL';roll.setAttribute('aria-label',air?'Deploy flares':drive?'Vehicle boost':'Combat roll');missile.textContent=air?'MISSILE':drive?'ROCKET':'K';missile.setAttribute('aria-label',air?'Fire missile':drive?'Fire vehicle rocket':'Grenade');$('board-touch').setAttribute('aria-label',state?.convoy?'Board your land vehicles':'Board Tomahawk');
- $('controls-copy').innerHTML=air?'<kbd>WASD</kbd> FLY IN DEPTH <i>/</i> <kbd>SPACE / C</kbd> CLIMB / DIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> MISSILES <i>/</i> <kbd>SHIFT</kbd> FLARES':drive?'<kbd>WASD</kbd> DRIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> ROCKETS <i>/</i> <kbd>SHIFT</kbd> BOOST':'<kbd>H</kbd> HOLD TO REVIVE <i>/</i> <kbd>WASD</kbd> MOVE <i>/</i> <kbd>SPACE</kbd> JUMP <i>/</i> <kbd>C</kbd> DUCK <i>/</i> <kbd>SHIFT</kbd> ROLL <i>/</i> <kbd>J</kbd> FIRE <i>/</i> <kbd>K</kbd> GRENADE';
+ const dojo=state?.stage===DOJO;
+ const fire=document.querySelector('[data-key="j"]');
+ fire.textContent=dojo?'PUNCH':'FIRE';fire.setAttribute('aria-label',dojo?'Punch':'Fire');
+ if(dojo){missile.textContent='KICK';missile.setAttribute('aria-label','Kick');}
+ $('controls-copy').innerHTML=dojo?'<kbd>J / F</kbd> PUNCH · <kbd>K / V</kbd> KICK · <kbd>N</kbd> NINJA SMOKE · <kbd>SHIFT</kbd> ROLL':air?'<kbd>WASD</kbd> FLY IN DEPTH <i>/</i> <kbd>SPACE / C</kbd> CLIMB / DIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> MISSILES <i>/</i> <kbd>SHIFT</kbd> FLARES':drive?'<kbd>WASD</kbd> DRIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> ROCKETS <i>/</i> <kbd>SHIFT</kbd> BOOST':'<kbd>H</kbd> HOLD TO REVIVE <i>/</i> <kbd>WASD</kbd> MOVE <i>/</i> <kbd>SPACE</kbd> JUMP <i>/</i> <kbd>C</kbd> DUCK <i>/</i> <kbd>SHIFT</kbd> ROLL <i>/</i> <kbd>J</kbd> FIRE <i>/</i> <kbd>K</kbd> GRENADE';
 }
 function updateHud(){
  if(!state)return;const s=state,enc=s.encounter,air=enc&&['launching','flight','victory','defeat'].includes(enc.phase);
  const hp=air?enc.craft.hp:s.hp,max=air?enc.craft.max:HERO_HP;
  const vehicle=s.mounted?VEHICLES[s.loadouts[s.hero].vehicleType]:null,armor=s.loadouts[s.hero].vehicleHP;
- $('hp').textContent='+ '+Math.ceil(vehicle?armor:hp);$('health').style.width=(vehicle?armor/vehicle.max:hp/max)*100+'%';$('pilot-name').textContent=air?'TOMAHAWK':vehicle?hero(s.hero).name.toUpperCase()+' / '+vehicle.name:hero(s.hero).name.toUpperCase();const loadout=s.loadouts[s.hero];$('weapon-name').textContent=air?'20MM CANNON':vehicle?vehicle.name+' CANNONS':WEAPONS[loadout.weapon].name;document.querySelector('.ammo>b').textContent=air||vehicle?'∞':loadout.ammo[loadout.weapon];
+ $('hp').textContent='+ '+Math.ceil(vehicle?armor:hp);$('health').style.width=(vehicle?armor/vehicle.max:hp/max)*100+'%';$('pilot-name').textContent=air?'TOMAHAWK':vehicle?hero(s.hero).name.toUpperCase()+' / '+vehicle.name:hero(s.hero).name.toUpperCase();const loadout=s.loadouts[s.hero];$('weapon-name').textContent=s.stage===DOJO?'HAND-TO-HAND':air?'20MM CANNON':vehicle?vehicle.name+' CANNONS':WEAPONS[loadout.weapon].name;document.querySelector('.ammo>b').textContent=s.stage===DOJO?'':air||vehicle?'∞':loadout.ammo[loadout.weapon];
  const o=s.op;
  if(o){
   const d=s.encounters;
@@ -132,7 +138,7 @@ function updateHud(){
  updateSpecialUI(air);
  const rescue=reviveTarget(s),canRescue=mode==='playing'&&!air&&s.convoy?.phase!=='boarding'&&!!rescue;const rb=$('revive-touch');rb.disabled=!canRescue;rb.textContent=rescue?'HOLD TO REVIVE '+hero(rescue.hero).name.toUpperCase():'MOVE NEAR A FALLEN TEAMMATE';rb.classList.toggle('hidden',!s.squad.some(a=>!isAlive(a)&&a.rescue)||!!air);$('revive-status').textContent=canRescue?(s.reviving?'REVIVING '+hero(rescue.hero).name.toUpperCase()+' · '+Math.round(rescue.rescue.progress/2*100)+'%':'HOLD H NEAR '+hero(rescue.hero).name.toUpperCase()+' TO REVIVE'):s.squad.some(a=>!isAlive(a))?'FALLEN TEAMMATE · FIND THEIR RESCUE BEACON':'';
  if(s.convoy){const c=s.convoy,boardable=canBoardConvoy(s);$('boarding-prompt').classList.toggle('hidden',!boardable);$('board-touch').disabled=!boardable;$('boarding-prompt').innerHTML='<kbd>E</kbd> BOARD '+[...new Set(currentCrew().filter(id=>s.loadouts[id].vehicleType).map(id=>VEHICLES[s.loadouts[id].vehicleType].name))].join(' / ')+' <small>'+livingCrew(s).map(a=>hero(a.hero).name.toUpperCase()).join(' + ')+'</small>';if(c.phase==='boarding')$('objective').textContent='BOARDING VEHICLES · CREW '+c.crewAboard+'/'+livingCrew(s).length;if(s.mounted){$('objective').textContent=s.stage===9?MISSIONS[9].objective:'DESTROY COBRA’S ARMORED CONVOY';$('grenades').textContent=c.missileCooldown>0?'ROCKETS '+c.missileCooldown.toFixed(1)+'s':'K · ROCKETS READY';$('stance').textContent='DRIVING '+vehicle.name;$('roll-status').textContent=c.boostCooldown>0?'BOOST '+c.boostCooldown.toFixed(1)+'s':'SHIFT · BOOST READY';$('roll-meter').style.width=(1-c.boostCooldown/3)*100+'%';}}
- $('grenades').textContent=air?(enc.craft.missileCooldown>0?`MISSILES ${enc.craft.missileCooldown.toFixed(1)}s`:'MISSILES READY'):s.mounted?(s.convoy.missileCooldown>0?`ROCKETS ${s.convoy.missileCooldown.toFixed(1)}s`:'K · ROCKETS READY'):s.grenades+' GRENADES';
+ $('grenades').textContent=s.stage===DOJO?'J PUNCH · K KICK':air?(enc.craft.missileCooldown>0?`MISSILES ${enc.craft.missileCooldown.toFixed(1)}s`:'MISSILES READY'):s.mounted?(s.convoy.missileCooldown>0?`ROCKETS ${s.convoy.missileCooldown.toFixed(1)}s`:'K · ROCKETS READY'):s.grenades+' GRENADES';
  if(s.stage!==3&&s.stage!==1){const threats=s.enemies.filter(e=>s.stage===7?e.vehicle:e.boss),alive=threats.filter(e=>e.hp>0);$('boss-name').textContent=s.stage===7?'COBRA ARMORED CONVOY · '+alive.length+' REMAINING':alive.map(e=>e.name).join(' + ')||'COMMANDERS NEUTRALIZED';$('boss-health').style.width=(threats.reduce((a,e)=>a+Math.max(0,e.hp),0)/Math.max(1,threats.reduce((a,e)=>a+e.max,0))*100)+'%';}
  if(s.stage===3){
   $('boss-name').textContent=`COBRA COMMANDER / COBRA RATTLER${air?' · '+enc.rattler.phase:''}`;$('boss-health').style.width=enc.rattler.hp/enc.rattler.max*100+'%';
@@ -183,7 +189,7 @@ function shoot(x,y,dir,enemy=false,damage=13,lane=state.ground){const bullet={x,
 function fireOperative(actor,shot){const bullet=createGunshot(actor,shot,muzzleHeight(actor));const target=state.focus||nearestTarget(actor,state.enemies.filter(e=>(e.x-actor.x)*actor.dir>0&&Math.abs(e.x-actor.x)<1250));if(target)aimProjectile(bullet,target,target.glider?55:100);if(bullet.grenade){const seconds=target?Math.max(.12,Math.abs((target.x-bullet.x)/bullet.vx)):.7;bullet.gravity=650;bullet.vy=(bullet.vy||0)-bullet.gravity*seconds/2;bullet.life=Math.min(2.5,seconds+.3);}state.shots.push(bullet);burst(bullet.x,bullet.y,'#ffda6a',3,actor.ground);gameAudio.weapon(shot.kind);}
 function comicImpact(x,y,kind='hit',ground=state.ground){if(state.comicImpacts.length>15)state.comicImpacts.shift();state.comicImpacts.push(newComicImpact(x,y,kind,++state.impactSerial,ground));state.hitCount++;}
 
-function grenade(){if(state.grenades<=0)return;state.grenades--;state.bombs.push({x:state.x+35*state.dir,y:state.y-95,vx:state.dir*550,vy:-400,life:1.1,lane:state.ground});tone(280,.08,'triangle');updateHud();}
+function grenade(){if(state.stage===DOJO||state.grenades<=0)return;state.grenades--;state.bombs.push({x:state.x+35*state.dir,y:state.y-95,vx:state.dir*550,vy:-400,life:1.1,lane:state.ground});tone(280,.08,'triangle');updateHud();}
 function bossStage(){state.hp=Math.min(HERO_HP,state.hp+30);setStage(2);tone(180,.5,'sawtooth',.08);}
 function finish(win){
  if(mode!=='playing')return;const airLoss=!win&&state.stage===3&&state.encounter?.phase==='defeat';mode=win?'won':'lost';keys.clear();mouseFire=false;
@@ -197,7 +203,7 @@ function pause(){if(mode==='playing'){mode='paused';voices.stop();gameAudio.paus
 function squadName(s){return hero(s.hero).name;}
 function hurtPlayer(amount,dir=-state.dir){return hurtOperative(state,amount,dir);}
 function hurtOperative(a,amount,dir=-a.dir){
- const s=state;if(!isAlive(a)||(a.damage||0)>0||a.invulnerable||s.shield>0||s.cloak>0)return false;
+ const s=state;if(vanished(a)||!isAlive(a)||(a.damage||0)>0||a.invulnerable||s.shield>0||s.cloak>0)return false;
  amount=Math.max(1,Math.round(amount*levels[s.op.level].incoming));
  if(a.mounted){const l=s.loadouts[a.hero];l.vehicleHP=Math.max(0,l.vehicleHP-amount);if(l.vehicleHP<=0)a.hp=0;}else damageOperative(a,amount);
  a.damage=.3;registerHit(a,dir);comicImpact(a.x,a.y-90,'hit',a.ground);gameAudio.reaction(a.hero,a);shake=3;
@@ -210,7 +216,7 @@ function hitEnemy(enemy,damage,x,y,dir=Math.sign(enemy.x-state.x)||state.dir){
  gameAudio.reaction(enemy.sprite===21?'pythona':enemy.sprite===22?'nemesis':enemy.sprite===16?'scarlett':'cobra',enemy);enemy.hp-=damage*(state.rally>0?1.75:1);burst(x,y,'#ffd58a',9,enemy.ground);
  if(enemy.hp<=0){
   if(enemy.transport)enemy.transport.active=false;
-  beginDeath(enemy,{duration:1.35});state.kills++;if(enemy.boss&&gameAudio.enabled)voices.cry('joe',state.elapsed);state.drops.push(createDrop(enemy,++state.dropSerial,{camera:state.camera,worldWidth:state.worldWidth}));if(shouldDropHealth(enemy,state.dropSerial))state.drops.push(createHealthDrop(enemy,state.dropSerial,{camera:state.camera,worldWidth:state.worldWidth}));award(state,enemy.boss?1500:150);burst(enemy.x,enemy.y-50,'#ffaa44',22,enemy.ground);tone(60,.2,'sawtooth',.05);
+  beginDeath(enemy,{duration:1.35});state.kills++;if(enemy.boss&&gameAudio.enabled)voices.cry('joe',state.elapsed);if(state.stage!==DOJO)state.drops.push(createDrop(enemy,++state.dropSerial,{camera:state.camera,worldWidth:state.worldWidth}));if(state.stage!==DOJO&&shouldDropHealth(enemy,state.dropSerial))state.drops.push(createHealthDrop(enemy,state.dropSerial,{camera:state.camera,worldWidth:state.worldWidth}));award(state,enemy.boss?1500:150);burst(enemy.x,enemy.y-50,'#ffaa44',22,enemy.ground);tone(60,.2,'sawtooth',.05);
   const remaining=state.enemies.filter(e=>e.hp>0).length;
   radio(enemy.boss?`DUKE: ${enemy.name} is down.`:remaining?`SCARLETT: Hostile down. ${remaining} ${state.stage===3?'jungle hostiles':'perimeter guards'} remaining.`:state.stage===3?'SCARLETT: Airfield clear. Get to the Tomahawk and press E to board.':'SCARLETT: Perimeter cleared. Move right to breach the gate.');
  }
@@ -236,6 +242,8 @@ function updateDeathSequence(dt){
 function stepMelee(actor,dt,enemy=false){tickMelee(actor,dt,enemy?livingCrew(state):state.enemies,{hit:enemy?(target,damage,x,y,dir)=>hurtOperative(target,damage,dir):hitEnemy,swing:kind=>gameAudio.event(kind)});}
 function update(dt){
  const s=state;if(!s)return;
+ const dojo=s.stage===DOJO;
+ tickSmoke(s,dt);
  s.elapsed+=dt;
  if(s.convoy?.phase==='boarding'){updateConvoyBoarding(s,dt);if(s.mounted&&s.convoy.phase==='driving'){setTouchMode(false);radio('ALL CREW MOUNTED · WASD drive · J cannons · K rockets · Shift boost · Q/R/T vehicle specials');voices.cry('joe',s.elapsed);}pendingJump=false;pendingRoll=false;pendingGrenade=false;pendingBoard=false;updateHud();return;}
  if(s.convoy?.phase==='parked'&&pendingBoard){boardConvoy(s);pendingBoard=false;return;}
@@ -246,42 +254,47 @@ function update(dt){
  if(s.stage===3&&s.encounter.phase!=='foot'){shake=Math.max(0,shake-dt*20);updateSiegeSequence(dt);return;}
  s.fire-=dt;s.squadFire-=dt;shake=Math.max(0,shake-dt*20);
  if(pendingSwitch>=0){switchLeader(pendingSwitch);pendingSwitch=-1;}
- for(const index of pendingSpecials)(s.mounted?activateVehicleSpecial:activateSpecial)(s,[s,...s.squad][index],{hit:hitEnemy,shot:shoot,effect:burst});pendingSpecials=[];
+ for(const index of pendingSpecials){
+  const a=[s,...s.squad][index];
+  if(dojo){if(ninja(a))disappear(s,a);else startMelee(a,'kick');}
+  else if(!vanished(a))(s.mounted?activateVehicleSpecial:activateSpecial)(s,a,{hit:hitEnemy,shot:shoot,effect:burst});
+ }
+ pendingSpecials=[];
  const movement=s.mounted?(driveConvoy(s,keys,dt,{boost:pendingRoll}),{jumped:false,rolled:false}):movePlayer(s,keys,dt,{jump:pendingJump||keys.has(' '),roll:pendingRoll});
  pendingJump=false;pendingRoll=false;
  const revived=updateRevival(s,keys,dt,{mouseFire});if(revived){refreshSquadUI();radio(hero(s.hero).name.toUpperCase()+': '+hero(revived.hero).name+' is back in the fight!');tone(660,.25,'triangle',.06);}
- const meleeKind=pendingMelee||(keys.has('v')?'kick':keys.has('f')?'punch':null);if(meleeKind&&!s.specialTime&&!s.reviving&&!s.mounted&&startMelee(s,meleeKind)){pendingMelee=null;meleeBuffer=0;}else{meleeBuffer=Math.max(0,meleeBuffer-dt);if(meleeBuffer<=0)pendingMelee=null;}stepMelee(s,dt);for(const mate of s.squad)stepMelee(mate,dt);
+ const meleeKind=pendingMelee||(dojo&&(keys.has('k')||pendingGrenade)?'kick':dojo&&(keys.has('j')||mouseFire)?'punch':null)||(keys.has('v')?'kick':keys.has('f')?'punch':null);if(meleeKind&&!s.specialTime&&!s.reviving&&!s.mounted&&startMelee(s,meleeKind)){pendingMelee=null;meleeBuffer=0;}else{meleeBuffer=Math.max(0,meleeBuffer-dt);if(meleeBuffer<=0)pendingMelee=null;}stepMelee(s,dt);for(const mate of s.squad)stepMelee(mate,dt);
  if(movement.jumped){s.squad.forEach((mate,i)=>mate.jumpDelay=.12+i*.12);tone(230,.09,'triangle',.025);}
  if(movement.rolled){s.squad.forEach((mate,i)=>mate.rollDelay=.08+i*.1);tone(100,.2,'triangle',.04);}
  const encounterEvent=updateEncounters(s,dt,W);if(encounterEvent==='ambush')radio('AMBUSH! · COBRA APPROACHING FROM BOTH SIDES');if(encounterEvent==='clear')radio('AREA CLEAR · GO RIGHT →');if(encounterEvent==='boss')radio('AMBUSH CLEARED · DEFEAT THE COMMANDERS');
  const facingTargets=s.enemies.filter(e=>e.hp>0&&!e.reserve);if(s.stage===3)facingTargets.push({x:RATTLER_WORLD_X,y:650,ground:650,hp:s.encounter.rattler.hp});
  if(s.focus&&!focusCandidates(s).includes(s.focus))s.focus=null;
  if(s.focus)facingTargets.splice(0,facingTargets.length,s.focus);
- faceEnemy(s,facingTargets);if(!s.mounted)moveSquad(s,dt);for(const mate of s.squad)if(isAlive(mate))faceEnemy(mate,facingTargets);
- if((keys.has('j')||mouseFire)&&s.fire<=0&&(!s.specialTime||s.mounted)&&!s.reviving&&!isRolling(s)&&!s.melee){
+ faceEnemy(s,facingTargets);if(!s.mounted)moveSquad(s,dt,dojo?s.enemies[0]:null);for(const mate of s.squad)if(isAlive(mate))faceEnemy(mate,facingTargets);
+ if(!dojo&&!vanished(s)&&(keys.has('j')||mouseFire)&&s.fire<=0&&(!s.specialTime||s.mounted)&&!s.reviving&&!isRolling(s)&&!s.melee){
   if(s.mounted){const v=VEHICLES[s.loadouts[s.hero].vehicleType];s.shots.push(vehicleShot(s,s));registerShot(s,'minigun');gameAudio.weapon(v.name==='MOBAT'?'launcher':'minigun');s.fire=v.interval;s.shotsFired++;}else{const shot=spendRound(s.loadouts[s.hero]);if(shot){fireOperative(s,shot);s.fire=shot.interval*(s.duck?1.2:1);s.shotsFired++;}else{s.fire=.3;radio('OUT OF AMMO · Collect Cobra drops, use specials or switch operative.');}}
  }
- if((pendingGrenade||(keys.has('k')&&!lastGrenade))&&!isRolling(s)){if(s.mounted){if(s.convoy.missileCooldown<=0){s.shots.push(vehicleShot(s,s,true));s.convoy.missileCooldown=1.2;registerShot(s,'launcher');gameAudio.weapon('launcher');}}else grenade();}
+ if(!dojo&&!vanished(s)&&(pendingGrenade||(keys.has('k')&&!lastGrenade))&&!isRolling(s)){if(s.mounted){if(s.convoy.missileCooldown<=0){s.shots.push(vehicleShot(s,s,true));s.convoy.missileCooldown=1.2;registerShot(s,'launcher');gameAudio.weapon('launcher');}}else grenade();}
  pendingGrenade=false;lastGrenade=keys.has('k');
  const alive=s.enemies.filter(e=>e.hp>0&&!e.reserve);
  if(s.squadFire<=0){
   for(const [i,mate] of s.squad.entries()){
-   if(!isAlive(mate)||mate.hidden||(mate.specialTime&&!mate.mounted)||isRolling(mate)||mate.melee)continue;
+   if(vanished(mate)||!isAlive(mate)||mate.hidden||(mate.specialTime&&!mate.mounted)||isRolling(mate)||mate.melee)continue;
    const target=s.focus||alive.filter(e=>Math.abs(e.ground-mate.ground)<42&&Math.abs(e.x-mate.x)<1100).sort((a,b)=>Math.abs(a.x-mate.x)-Math.abs(b.x-mate.x))[0];
-   if(target){if(!mate.mounted&&Math.abs(target.x-mate.x)<140&&Math.abs(target.y-mate.y)<100){startMelee(mate,(mate.meleeCounts?.punch||0)>(mate.meleeCounts?.kick||0)?'kick':'punch');continue;}const dir=target.x<mate.x?-1:1;mate.dir=dir;if(mate.mounted){s.shots.push({...vehicleShot(s,mate),damage:VEHICLES[s.loadouts[mate.hero].vehicleType].damage*.75});registerShot(mate,'minigun');continue;}const shot=spendRound(s.loadouts[mate.hero]);if(shot){fireOperative(mate,{...shot,damage:shot.damage*.6});}}
+   if(target&&!vanished(target)){if(!mate.mounted&&Math.abs(target.x-mate.x)<140&&Math.abs(target.y-mate.y)<100){startMelee(mate,(mate.meleeCounts?.punch||0)>(mate.meleeCounts?.kick||0)?'kick':'punch');continue;}if(dojo)continue;const dir=target.x<mate.x?-1:1;mate.dir=dir;if(mate.mounted){s.shots.push({...vehicleShot(s,mate),damage:VEHICLES[s.loadouts[mate.hero].vehicleType].damage*.75});registerShot(mate,'minigun');continue;}const shot=spendRound(s.loadouts[mate.hero]);if(shot){fireOperative(mate,{...shot,damage:shot.damage*.6});}}
   }
   s.squadFire=.43;
  }
  for(const enemy of alive){
-  const target=nearestTarget(enemy,livingCrew(s));if(!target)continue;
+  if(vanished(enemy))continue;const target=nearestTarget(enemy,livingCrew(s));if(!target)continue;
   if(!enemy.entering&&Math.abs(enemy.x-target.x)>1500)continue;
   enemy.stun=Math.max(0,(enemy.stun||0)-dt);enemy.cloak=Math.max(0,(enemy.cloak||0)-dt);
   const enemyScreen=projectPoint(enemy.x,enemy.y,enemy.ground,s.camera),onScreen=enemyScreen.x> -100&&enemyScreen.x<W+100;
-  if(onScreen)updateBossSpecial(enemy,{...s,x:target.x,y:target.y,ground:target.ground},dt,{shot:(x,y,dir,hostile,damage,lane)=>{trackTarget(enemy,target);const b=shoot(x,y,enemy.dir,hostile,damage,enemy.ground);if(lane!==enemy.ground)aimProjectile(b,{x:target.x,y:target.y+lane-target.ground,ground:lane},90);return b;},warn:radio,venom:duration=>target.poison=duration,hurt:(amount)=>hurtOperative(target,amount,enemy.dir)});
+  if(onScreen&&!dojo)updateBossSpecial(enemy,{...s,x:target.x,y:target.y,ground:target.ground},dt,{shot:(x,y,dir,hostile,damage,lane)=>{trackTarget(enemy,target);const b=shoot(x,y,enemy.dir,hostile,damage,enemy.ground);if(lane!==enemy.ground)aimProjectile(b,{x:target.x,y:target.y+lane-target.ground,ground:lane},90);return b;},warn:radio,venom:duration=>target.poison=duration,hurt:(amount)=>hurtOperative(target,amount,enemy.dir)});
   updateEnemyMotion(enemy,target,dt,s.worldWidth);trackTarget(enemy,target);if(enemy.transport)syncTransport(enemy);enemyMelee(enemy,target);stepMelee(enemy,dt,true);if(mode==='dying')return;
   if(enemy.stun>0)continue;
   enemy.fire-=dt*(s.recon>0?.35:1);
-  if(onScreen&&!enemy.melee&&![21,22].includes(enemy.sprite)&&!enemy.entering&&!enemy.flipTime&&s.cloak<=0&&enemy.fire<=0&&Math.abs(enemy.x-target.x)<1000&&Math.abs(enemy.ground-target.ground)<150){
+  if(!dojo&&onScreen&&!enemy.melee&&![21,22].includes(enemy.sprite)&&!enemy.entering&&!enemy.flipTime&&s.cloak<=0&&enemy.fire<=0&&Math.abs(enemy.x-target.x)<1000&&Math.abs(enemy.ground-target.ground)<150){
    const dir=target.x<enemy.x?-1:1;enemy.dir=dir;registerShot(enemy,enemy.vehicle?'minigun':'rifle');enemy.vehicleMuzzle=VEHICLES[enemy.vehicleType]?.muzzle;const muzzle=gunMuzzle(enemy,enemy.vehicle?'minigun':'rifle',enemy.glider?55:enemy.vehicle?(VEHICLES[enemy.vehicleType]?.height??125):muzzleHeight(enemy));const shot=shoot(muzzle.x,muzzle.y,dir,true,enemy.vehicle?10:enemy.boss?9:enemy.damage||6,enemy.ground);aimProjectile(shot,target,muzzleHeight(target));
    if(enemy.rocketVehicle){const round=s.shots.at(-1);round.x=enemy.x-dir*6;round.y=enemy.y-185;round.rocket=true;round.damage=18;round.vx=dir*580;aimProjectile(round,target,95);gameAudio.weapon('launcher');}enemy.fire=enemy.vehicle?1.35:enemy.boss?(enemy.sprite===3?.65:.48):(enemy.fireInterval||1.5)+Math.random()*.5;
   }
@@ -312,7 +325,7 @@ function update(dt){
   }
  }
  s.bombs=s.bombs.filter(b=>b.life>0);
- if(capture(s,dt)){tone(740,.14,'triangle',.05);radio('INTEL '+s.op.count+'/3   + AMMO   ·   SPECIALS RECHARGING');}
+ if(capture(s,dt)){tone(740,.14,'triangle',.05);radio(dojo?'DOJO SEAL '+s.op.count+'/3':'INTEL '+s.op.count+'/3   + AMMO   ·   SPECIALS RECHARGING');}
  updateFieldItems(dt);
  advanceParticles(dt);
  const camera=s.encounters?.lock?s.encounters.lock.left:Math.max(0,Math.min(s.worldWidth-W,s.x-680));s.camera+=(camera-s.camera)*Math.min(1,dt*5);
@@ -332,10 +345,11 @@ function update(dt){
 }
 function actor(i,x,y,height=160,dir=1,bob=0,flash=false,motion=null){const pose=sampleActor(i,motion||{});drawCharacter(ctx,images['a'+i],i,x,y+(motion?0:bob),height,dir,motion?{...motion,pose,clock:time*2}:{pose,clock:time*2},flash);}
 function drawGroundActor(member,c){const s=state;
- const e=member.entity,point=projectPoint(e.x,e.y,e.ground,c),x=point.x;if(e.hidden)return;const cull=e.vehicleType==='asp'?650:320;if(x<-cull||x>W+cull)return;
+ const e=member.entity,point=projectPoint(e.x,e.y,e.ground,c),x=point.x;if(e.hidden||vanished(e))return;const cull=e.vehicleType==='asp'?650:320;if(x<-cull||x>W+cull)return;
  const scale=depthScale(e.ground),height=characterHeight(e);
  if(e.death?.wreck){const w=e.death.wreck,p=projectPoint(w.x,w.ground,w.ground,c);ctx.save();ctx.globalAlpha=e.death.opacity;ctx.filter='brightness(.4)';drawLandVehicle(ctx,p.x,p.y,{type:w.type,scale:p.scale,time,crewHero:false});ctx.restore();}
  ctx.save();if(e.death&&e.vehicle)ctx.globalAlpha=e.death.opacity;if(e.cloak>0)ctx.globalAlpha=.22;if(!member.enemy&&s.cloak>0)ctx.globalAlpha=.45;
+ if(s.stage===DOJO){drawFighter(ctx,e,member.sprite,x,point.y,height,member.dir);ctx.restore();return;}
  if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,flash:e.hitTime>.16,label:hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.glider)drawGlider(ctx,e,c,time);else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType==='asp')drawTowRig(ctx,x,point.y,{scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0,active:!e.death});else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.death?false:e.operator||null,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:290*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
  if(e.mounted&&e.specialTime>0&&!e.death)drawVehicleSpecial(ctx,e,x,point.y,scale);
  if(e.rush||e.tentacleTime>0)drawOrganicAttack(ctx,e,c);
@@ -347,7 +361,7 @@ function drawGroundActor(member,c){const s=state;
   if(e.boss||e.vehicle||e.elite||e.glider){ctx.font='700 13px "Barlow Condensed"';ctx.textAlign='center';ctx.fillStyle='#efebd9';ctx.fillText(e.name,x,point.y-height-22);}
  }
 }
-function draw(){beginActors(time);ctx.clearRect(0,0,W,H);ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const interior=state?.stage===2;const jungle=state?.stage===3;const air=jungle&&['launching','flight','victory','defeat'].includes(state.encounter.phase);const bg=images[state?MISSIONS[state.stage].bg:'bg'];if(bg.complete&&bg.naturalWidth){const camera=air?0:state?.camera||0;drawWorldBackground(ctx,bg,camera,{flight:air,title:mode==='intro',organic:state&&MISSIONS[state.stage].bg==='cobrala'});}else{ctx.fillStyle='#182218';ctx.fillRect(0,0,W,H);}
+function draw(){beginActors(time);ctx.clearRect(0,0,W,H);ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const interior=state?.stage===2;const jungle=state?.stage===3;const air=jungle&&['launching','flight','victory','defeat'].includes(state.encounter.phase);const bg=images[state?MISSIONS[state.stage].bg:'bg'];if(bg.complete&&bg.naturalWidth){const camera=air?0:state?.camera||0;if(state?.stage===DOJO)ctx.drawImage(bg,0,0,W,H);else drawWorldBackground(ctx,bg,camera,{flight:air,title:mode==='intro',organic:state&&MISSIONS[state.stage].bg==='cobrala'});}else{ctx.fillStyle='#182218';ctx.fillRect(0,0,W,H);}
 if(mode==='cutscene'&&scene){drawStoryPanel(ctx,scene.lines[scene.index],time);}
 else if(mode==='intro'){cover(ctx,selection.map(id=>images['a'+hero(id).sprite]),time);}
 else if(air){drawAirBattle(ctx,state.encounter,time,livingCrew(state).map(e=>e.hero));if(state.death)drawGroundActor({sprite:hero(state.hero).sprite,entity:state,dir:state.dir},0);}
@@ -364,6 +378,7 @@ if(s.stage===3){
 }
 const layers=cast.map(member=>({lane:member.entity.ground,order:2,draw:()=>drawGroundActor(member,c)}));
 
+for(const cloud of s.smokeClouds)layers.push({lane:cloud.ground,order:5,draw:()=>drawSmoke(ctx,cloud,c)});
 for(const p of s.op.points)layers.push({lane:p.ground,order:1,draw:()=>fieldMarker(ctx,s,p,time)});
 for(const enemy of s.enemies)if(enemy.chariot&&enemy.hp>0)layers.push({lane:enemy.ground,order:0,draw:()=>drawHoverGroundWash(ctx,enemy,c,time)});
 for(const mate of s.squad)if(mate.rescue&&!isAlive(mate))layers.push({lane:mate.rescue.ground,order:4,draw:()=>drawRescueBeacon(ctx,mate.rescue,hero(mate.hero).name,c,time)});
@@ -422,11 +437,11 @@ function openCampaign(){
 function closeCampaign(){$('campaign-modal').classList.add('hidden');if(campaignMode==='playing'&&mode==='paused')pause();}
 $('campaign-close').onclick=closeCampaign;
 for(const button of document.querySelectorAll('[data-mission]'))button.onclick=()=>chooseSquad(Number(button.dataset.mission));
-window.addEventListener('keydown',e=>{if(mode==='cutscene'){if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)nextStory();}if(e.key==='Escape')endStory();return;}if(!$('squad-modal').classList.contains('hidden')||!$('music-modal').classList.contains('hidden')){if(e.key==='Escape')closeOverlay();return;}if(e.key!=='Escape'&&(!$('modal').classList.contains('hidden')||!$('campaign-modal').classList.contains('hidden')))return;if(e.target instanceof HTMLInputElement&&e.key!=='Escape')return;if([' ','ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(e.key))e.preventDefault();if(e.repeat&&['p','Escape','k','Shift','l','L','e','E','m','M'].includes(e.key))return;if(mode==='playing'&&!e.repeat){if(['1','2','3'].includes(e.key))pendingSwitch=Number(e.key)-1;const si=['q','r','t'].indexOf(e.key.toLowerCase());if(si>=0)pendingSpecials.push(si);if(e.key.toLowerCase()==='b'&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}if(e.key.toLowerCase()==='f'){pendingMelee='punch';meleeBuffer=.55;}if(e.key.toLowerCase()==='v'){pendingMelee='kick';meleeBuffer=.55;}if(e.key===' ')pendingJump=true;if(e.key.toLowerCase()==='k')pendingGrenade=true;if(e.key==='Shift'||e.key.toLowerCase()==='l')pendingRoll=true;if(e.key.toLowerCase()==='e')pendingBoard=true;}if(e.key==='Escape'&&!$('campaign-modal').classList.contains('hidden')){closeCampaign();return;}if(e.key==='Escape'&&!$('modal').classList.contains('hidden')){closeHelp();return;}if(!e.repeat&&e.key.toLowerCase()==='z')focusFire();
+window.addEventListener('keydown',e=>{if(mode==='cutscene'){if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)nextStory();}if(e.key==='Escape')endStory();return;}if(!$('squad-modal').classList.contains('hidden')||!$('music-modal').classList.contains('hidden')){if(e.key==='Escape')closeOverlay();return;}if(e.key!=='Escape'&&(!$('modal').classList.contains('hidden')||!$('campaign-modal').classList.contains('hidden')))return;if(e.target instanceof HTMLInputElement&&e.key!=='Escape')return;if([' ','ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(e.key))e.preventDefault();if(e.repeat&&['p','Escape','k','Shift','l','L','e','E','m','M'].includes(e.key))return;if(mode==='playing'&&!e.repeat){if(['1','2','3'].includes(e.key))pendingSwitch=Number(e.key)-1;const si=['q','r','t'].indexOf(e.key.toLowerCase());if(si>=0)pendingSpecials.push(si);if(e.key.toLowerCase()==='n')disappear(state,state);if(e.key.toLowerCase()==='b'&&state.stage!==DOJO&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}if(e.key.toLowerCase()==='f'){pendingMelee='punch';meleeBuffer=.55;}if(e.key.toLowerCase()==='v'){pendingMelee='kick';meleeBuffer=.55;}if(e.key===' ')pendingJump=true;if(e.key.toLowerCase()==='k')pendingGrenade=true;if(e.key==='Shift'||e.key.toLowerCase()==='l')pendingRoll=true;if(e.key.toLowerCase()==='e')pendingBoard=true;}if(e.key==='Escape'&&!$('campaign-modal').classList.contains('hidden')){closeCampaign();return;}if(e.key==='Escape'&&!$('modal').classList.contains('hidden')){closeHelp();return;}if(!e.repeat&&e.key.toLowerCase()==='z')focusFire();
  if(e.key==='p'||e.key==='Escape')pause();if(e.key==='Enter'&&['intro','won','lost'].includes(mode)){if(mode==='intro')chooseSquad(1);else retryMission();}if(e.key.toLowerCase()==='m'){gameAudio.setEnabled(!gameAudio.enabled);refreshSound();}keys.add(e.key.length===1?e.key.toLowerCase():e.key);});window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>{keys.clear();mouseFire=false;pendingJump=false;pendingRoll=false;pendingGrenade=false;pendingBoard=false;if(mode==='playing')pause();});canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&mode==='playing'){mouseFire=true;canvas.setPointerCapture(e.pointerId);}});canvas.addEventListener('pointerup',()=>mouseFire=false);window.addEventListener('pointerup',()=>mouseFire=false);
 for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(btn.dataset.key);if(btn.dataset.key==='f'){pendingMelee='punch';meleeBuffer=.55;}if(btn.dataset.key==='v'){pendingMelee='kick';meleeBuffer=.55;}if(btn.dataset.key===' ')pendingJump=true;if(btn.dataset.key==='k')pendingGrenade=true;if(btn.dataset.key==='Shift')pendingRoll=true;if(btn.dataset.key==='e')pendingBoard=true;btn.setPointerCapture(e.pointerId);});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keys.delete(btn.dataset.key));}
 // Exposes read-only combat diagnostics for repeatable functional checks.
-window.gameSnapshot=()=>({mode,operation:state?.op?{count:state.op.count,level:state.op.level,chain:state.op.chain,focus:state.focus?.name||null}:null,death:state?.death?{...state.death}:null,melee:state?{active:state.melee?{...state.melee}:null,counts:{...state.meleeCounts}}:null,encounters:encounterSnapshot(state?.encounters),story:scene?{stage:scene.stage,index:scene.index,total:scene.lines.length,line:scene.lines[scene.index]}:null,voices:voices.snapshot(),convoy:state?.convoy?{...state.convoy,members:[state,...state.squad].map(a=>({hero:a.hero,mounted:!!a.mounted,wheelTravel:a.wheelTravel||0,type:state.loadouts[a.hero].vehicleType,hp:state.loadouts[a.hero].vehicleHP}))}:null,selectedSquad:[...selection],...(state?{hero:state.hero,weapon:{...state.loadouts[state.hero],ammo:{...state.loadouts[state.hero].ammo}},pickups:state.pickups,drops:state.drops.map(d=>({...d,screen:projectPoint(d.x,d.ground,d.ground,state.camera)})),charges:state.charges.length,targets:state.enemies.filter(e=>e.hp>0&&!e.reserve).map(e=>({x:e.x,ground:e.ground,hp:e.hp,boss:!!e.boss,name:e.name||null,sprite:e.sprite,glider:!!e.glider,bodyguard:!!e.bodyguard,leader:e.leader||null,altitude:e.altitude||0,elite:!!e.elite,uniform:e.uniform||null,operator:e.operator||null,transport:e.transport?{...e.transport}:null,wheelTravel:e.wheelTravel||0,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},entering:!!e.entering,side:e.attackSide,renderHeight:characterHeight(e),facing:e.dir||1,firing:(e.muzzleTime||0)>0,aim:e.aim?{...e.aim}:null,aimAngle:aimPose(e).angle,flight:e.flight?{...e.flight}:null,melee:e.melee?{...e.melee}:null,meleeCounts:{...e.meleeCounts},hitTime:e.hitTime||0,hitDirection:e.hitDirection||0,screen:projectPoint(e.x,e.y,e.ground,state.camera)})),bosses:state.enemies.filter(e=>e.boss).map(e=>({sprite:e.sprite,name:e.name,hp:e.hp,power:e.power,move:e.moveName||'AIM',x:e.x,y:e.y,ground:e.ground,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},specialUses:e.specialUses||0,warning:!!e.warning})),specials:Object.fromEntries(Object.entries(state.loadouts).map(([id,l])=>[id,{cooldown:l.specialCooldown,uses:l.specialUses}])),medical:{revives:state.revives||0,packs:state.healthPacks||0,reviving:state.reviving||null},crew: [state,...state.squad].map(a=>({hero:a.hero,hp:a.hp??HERO_HP,dead:!isAlive(a),rescue:a.rescue?{...a.rescue}:null,hidden:!!a.hidden,death:a.death?{...a.death}:null})),health:state.hp,x:state.x,y:state.y,ground:state.ground,duck:!!state.duck,rolling:isRolling(state),rollTime:state.rollTime,rollCooldown:state.rollCooldown,invulnerable:!!state.invulnerable,hitHeight:hitHeight(state),stage:state.stage,vehicles:state.enemies.filter(e=>e.vehicle&&e.hp>0).length,facing:state.dir,kills:state.kills,grenades:state.grenades,enemies:state.enemies.filter(e=>e.hp>0).length,score:state.score,shots:state.shots.length,projectiles:state.shots.slice(0,30).map(b=>({x:b.x,y:b.y,lane:b.lane,vlane:b.vlane||0,enemy:!!b.enemy,screen:projectPoint(b.x,b.y,b.lane,state.camera)})),impacts:state.comicImpacts.map(i=>({word:i.word,ground:i.ground,screen:projectPoint(i.x,i.y,i.ground,state.camera)})),combatFeedback:{hits:state.hitCount,comics:state.comicImpacts.length,rockets:state.shots.filter(b=>b.rocket).length,muzzleTime:state.muzzleTime||0,muzzleWeapon:state.firingWeapon||null,hitTime:state.hitTime||0},aim:state.aim?{...state.aim,angle:aimPose(state).angle}:null,perspective:{scale:depthScale(state.ground),height:characterHeight(state),screen:projectPoint(state.x,state.y,state.ground,state.camera)},animation:{moveDir:state.moveDir||state.dir,stride:state.stride||0,run:state.run||0,air:state.air||0,landing:state.landing||0},squad:state.squad.map(m=>({hero:m.hero,x:m.x,y:m.y,ground:m.ground,facing:m.dir,hidden:!!m.hidden,duck:!!m.duck,rolling:isRolling(m),run:m.run||0,air:m.air||0,stride:m.stride||0}))}:{}),siege:state?.encounter?{phase:state.encounter.phase,boardable:canBoard(state.encounter,state),crewAboard:state.encounter.crewAboard,rattler:{...state.encounter.rattler,screen:projectPoint(state.encounter.rattler.x,state.encounter.rattler.y,state.encounter.rattler.lane??650)},craft:{...state.encounter.craft,screen:projectPoint(state.encounter.craft.x,state.encounter.craft.y,state.encounter.craft.lane??650)},projectiles:state.encounter.projectiles.length,projectileSamples:state.encounter.projectiles.slice(0,12).map(p=>({lane:p.lane,team:p.team,screen:projectPoint(p.x,p.y,p.lane??650)})),enemyMissiles:state.encounter.projectiles.filter(p=>p.team==='enemy'&&p.kind==='missile').length}:null,music:gameAudio.snapshot(),characterRenderer:{...characterStatus(),...runAtlasStatus(),actionsReady:actionAtlasStatus().ready,actionSamples:actionAtlasStatus().samples,melee:meleeArtStatus()},assetError:assetError?String(assetError.message||assetError):null,assetsReady:deploymentReady()});
+window.gameSnapshot=()=>({mode,operation:state?.op?{count:state.op.count,level:state.op.level,chain:state.op.chain,focus:state.focus?.name||null}:null,death:state?.death?{...state.death}:null,melee:state?{active:state.melee?{...state.melee}:null,counts:{...state.meleeCounts}}:null,encounters:encounterSnapshot(state?.encounters),story:scene?{stage:scene.stage,index:scene.index,total:scene.lines.length,line:scene.lines[scene.index]}:null,voices:voices.snapshot(),convoy:state?.convoy?{...state.convoy,members:[state,...state.squad].map(a=>({hero:a.hero,mounted:!!a.mounted,wheelTravel:a.wheelTravel||0,type:state.loadouts[a.hero].vehicleType,hp:state.loadouts[a.hero].vehicleHP}))}:null,selectedSquad:[...selection],...(state?{hero:state.hero,weapon:{...state.loadouts[state.hero],ammo:{...state.loadouts[state.hero].ammo}},pickups:state.pickups,drops:state.drops.map(d=>({...d,screen:projectPoint(d.x,d.ground,d.ground,state.camera)})),charges:state.charges.length,targets:state.enemies.filter(e=>e.hp>0&&!e.reserve).map(e=>({x:e.x,ground:e.ground,hp:e.hp,boss:!!e.boss,name:e.name||null,sprite:e.sprite,glider:!!e.glider,bodyguard:!!e.bodyguard,leader:e.leader||null,altitude:e.altitude||0,elite:!!e.elite,uniform:e.uniform||null,operator:e.operator||null,transport:e.transport?{...e.transport}:null,wheelTravel:e.wheelTravel||0,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},entering:!!e.entering,side:e.attackSide,renderHeight:characterHeight(e),facing:e.dir||1,firing:(e.muzzleTime||0)>0,aim:e.aim?{...e.aim}:null,aimAngle:aimPose(e).angle,flight:e.flight?{...e.flight}:null,melee:e.melee?{...e.melee}:null,meleeCounts:{...e.meleeCounts},hitTime:e.hitTime||0,hitDirection:e.hitDirection||0,screen:projectPoint(e.x,e.y,e.ground,state.camera)})),bosses:state.enemies.filter(e=>e.boss).map(e=>({sprite:e.sprite,name:e.name,hp:e.hp,power:e.power,smoke:e.smokeTime||0,smokeUses:e.smokeUses||0,move:e.moveName||'AIM',x:e.x,y:e.y,ground:e.ground,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},specialUses:e.specialUses||0,warning:!!e.warning})),specials:Object.fromEntries(Object.entries(state.loadouts).map(([id,l])=>[id,{cooldown:l.specialCooldown,uses:l.specialUses}])),medical:{revives:state.revives||0,packs:state.healthPacks||0,reviving:state.reviving||null},crew: [state,...state.squad].map(a=>({hero:a.hero,smoke:a.smokeTime||0,smokeUses:a.smokeUses||0,hp:a.hp??HERO_HP,dead:!isAlive(a),rescue:a.rescue?{...a.rescue}:null,hidden:!!a.hidden,death:a.death?{...a.death}:null})),health:state.hp,x:state.x,y:state.y,ground:state.ground,duck:!!state.duck,rolling:isRolling(state),rollTime:state.rollTime,rollCooldown:state.rollCooldown,invulnerable:!!state.invulnerable,hitHeight:hitHeight(state),stage:state.stage,vehicles:state.enemies.filter(e=>e.vehicle&&e.hp>0).length,facing:state.dir,kills:state.kills,grenades:state.grenades,enemies:state.enemies.filter(e=>e.hp>0).length,score:state.score,shots:state.shots.length,projectiles:state.shots.slice(0,30).map(b=>({x:b.x,y:b.y,lane:b.lane,vlane:b.vlane||0,enemy:!!b.enemy,screen:projectPoint(b.x,b.y,b.lane,state.camera)})),impacts:state.comicImpacts.map(i=>({word:i.word,ground:i.ground,screen:projectPoint(i.x,i.y,i.ground,state.camera)})),combatFeedback:{hits:state.hitCount,comics:state.comicImpacts.length,rockets:state.shots.filter(b=>b.rocket).length,muzzleTime:state.muzzleTime||0,muzzleWeapon:state.firingWeapon||null,hitTime:state.hitTime||0},aim:state.aim?{...state.aim,angle:aimPose(state).angle}:null,perspective:{scale:depthScale(state.ground),height:characterHeight(state),screen:projectPoint(state.x,state.y,state.ground,state.camera)},animation:{moveDir:state.moveDir||state.dir,stride:state.stride||0,run:state.run||0,air:state.air||0,landing:state.landing||0},squad:state.squad.map(m=>({hero:m.hero,x:m.x,y:m.y,ground:m.ground,facing:m.dir,hidden:!!m.hidden,duck:!!m.duck,rolling:isRolling(m),run:m.run||0,air:m.air||0,stride:m.stride||0}))}:{}),siege:state?.encounter?{phase:state.encounter.phase,boardable:canBoard(state.encounter,state),crewAboard:state.encounter.crewAboard,rattler:{...state.encounter.rattler,screen:projectPoint(state.encounter.rattler.x,state.encounter.rattler.y,state.encounter.rattler.lane??650)},craft:{...state.encounter.craft,screen:projectPoint(state.encounter.craft.x,state.encounter.craft.y,state.encounter.craft.lane??650)},projectiles:state.encounter.projectiles.length,projectileSamples:state.encounter.projectiles.slice(0,12).map(p=>({lane:p.lane,team:p.team,screen:projectPoint(p.x,p.y,p.lane??650)})),enemyMissiles:state.encounter.projectiles.filter(p=>p.team==='enemy'&&p.kind==='missile').length}:null,music:gameAudio.snapshot(),characterRenderer:{...characterStatus(),...runAtlasStatus(),actionsReady:actionAtlasStatus().ready,actionSamples:actionAtlasStatus().samples,melee:meleeArtStatus()},assetError:assetError?String(assetError.message||assetError):null,assetsReady:deploymentReady()});
 
 // Squad selection, per-operative abilities and battlefield salvage.
 function currentCrew(){return state?[state,...state.squad].map(e=>e.hero):selection;}
@@ -442,7 +457,20 @@ function updateSpecialUI(air){
  if(!state)return;const ids=currentCrew();for(const [i,b]of [...document.querySelectorAll('[data-special]')].entries()){
  const a=[state,...state.squad][i],h=hero(ids[i]),l=state.loadouts[h.id],cooldown=l.specialCooldown;const slot=b.closest('.special-slot');slot.classList.toggle('fallen',!isAlive(a));slot.querySelector('.operative-health').textContent=isAlive(a)?Math.ceil(a.hp??HERO_HP)+' HP':'DOWN';slot.querySelector('[data-lead]').disabled=!isAlive(a);const text=`${['Q','R','T'][i]} · ${h.special.toUpperCase()}`;b.firstChild.textContent=text;if(state.mounted)b.firstChild.textContent=`${['Q','R','T'][i]} · ${VEHICLE_SPECIALS[h.id]}`;b.querySelector('small').textContent=air?'ON FOOT ONLY':cooldown>0?`${cooldown.toFixed(1)}s`:'READY';b.disabled=mode!=='playing'||air||cooldown>0||!isAlive(a);
  }
- $('cycle-weapon').disabled=!!air||!!state.mounted;
+ const dojo=state.stage===DOJO;
+ if(dojo)for(const [i,b] of [...document.querySelectorAll('[data-special]')].entries()){
+  const a=[state,...state.squad][i],smoke=ninja(a),cd=smoke?a.smokeCooldown:a.meleeCooldown;
+  b.disabled=mode!=="playing"||!isAlive(a)||cd>0;
+  b.firstChild.textContent=['Q','R','T'][i]+(smoke?' · SMOKE':' · KICK');
+  b.querySelector('small').textContent=cd>0?cd.toFixed(1)+'s':'READY';
+ }
+ const button=$('smoke-action');
+ button.classList.toggle('hidden',!ninja(state)||!!air||!!state.mounted);
+ button.disabled=state.smokeCooldown>0;
+ button.textContent='N · SMOKE'+(button.disabled?' '+state.smokeCooldown.toFixed(1)+'s':'');
+ $('cycle-weapon').classList.toggle('hidden',dojo);
+ $('pickup-status').classList.toggle('hidden',dojo);
+ $('cycle-weapon').disabled=dojo||!!air||!!state.mounted;
 }
 function switchLeader(index){if(!state||index===0||index>2||state.encounter&&state.encounter.phase!=='foot')return;if(!exchangeLeader(state,index))return;setTouchMode(false);refreshSquadUI();radio(hero(state.hero).name.toUpperCase()+': Taking point.');updateHud();}
 function openOverlay(id){
@@ -463,7 +491,8 @@ function renderRoster(){
 }
 $('squad-open').onclick=()=>chooseSquad();$('squad-close').onclick=()=>closeOverlay();
 $('squad-deploy').onclick=()=>{if(assetError){window.location.reload();return;}if(!validSquad(draft)||!deploymentReady()){updateDeployStatus();return;}selection=[...draft];try{localStorage.setItem('joe-squad',JSON.stringify(selection));}catch{}overlayResume=false;start(queuedStage);};
-$('cycle-weapon').onclick=()=>{if(state&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}};
+$('smoke-action').onclick=()=>{if(mode==='playing')disappear(state,state);};
+$('cycle-weapon').onclick=()=>{if(state&&state.stage!==DOJO&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}};
 $('mission-list').innerHTML=CAMPAIGN_ORDER.map(stage=>{const m=MISSIONS[stage];return `<button data-mission="${stage}"><b>${m.number}</b><span>${m.name}<small>${m.objective}</small></span><i>❯</i></button>`;}).join('');
 for(const b of document.querySelectorAll('[data-mission]'))b.onclick=()=>chooseSquad(Number(b.dataset.mission));
 

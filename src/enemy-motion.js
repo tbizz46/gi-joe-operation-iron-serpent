@@ -9,7 +9,7 @@ export const ENEMY_MOTION={
  25:{speed:180,jump:680,interval:3.6,range:420},
  26:{speed:145,jump:570,interval:4.7,range:330},
  27:{speed:155,jump:590,interval:4.5,range:290},
- 3:{speed:180,jump:640,interval:3.3,range:310},
+ 3:{speed:244,jump:640,interval:2.9,range:75},
  4:{speed:105,jump:520,interval:4.8,range:450},
  5:{speed:115,jump:530,interval:5.1,range:230},
  15:{speed:110,jump:530,interval:4.9,range:470},

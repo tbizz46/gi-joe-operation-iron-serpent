@@ -11,6 +11,11 @@ export const meleeArtReady=Promise.all([load('hero-kick.png'),load('melee21.png'
  ready=true;});
 export const meleeArtStatus=()=>({ready,samples:Object.fromEntries(Object.entries(samples).map(([i,s])=>[i,{...s}]))});
 function anchor(im){return im.width*.27;}
+export function drawGuard(c,index,h,phase,run){
+ const im=punches[index][0],s=h/im.height;
+ const bob=run*Math.abs(Math.sin(phase))*h*.048;
+ c.drawImage(im,-im.headCenter*s,-h-bob,im.width*s,h);
+}
 export function drawMelee(c,original,index,x,y,height,dir,motion){
  const a=motion.melee;if(!a||!ready)return false;const progress=Math.min(.999,a.time/a.duration),kick=a.kind==='kick';samples[index]={kind:a.kind,progress,calls:(samples[index]?.calls||0)+1};
  c.save();c.translate(x,y);c.scale(dir,1);c.translate(Math.sin(progress*Math.PI)*height*.07,0);

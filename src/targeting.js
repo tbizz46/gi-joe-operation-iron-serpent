@@ -2,7 +2,7 @@
 // retreat or strafe while keeping their rifle pointed toward the enemy.
 export function nearestTarget(entity,enemies){
  let target=null,best=Infinity;
- for(const enemy of enemies){if(enemy.hp<=0||enemy.hidden||enemy.reserve||enemy.death)continue;const score=Math.hypot(enemy.x-entity.x,((enemy.ground??enemy.y)-(entity.ground??entity.y))*1.6);if(score<best){best=score;target=enemy;}}
+ for(const enemy of enemies){if(enemy.smokeTime>0||enemy.hp<=0||enemy.hidden||enemy.reserve||enemy.death)continue;const score=Math.hypot(enemy.x-entity.x,((enemy.ground??enemy.y)-(entity.ground??entity.y))*1.6);if(score<best){best=score;target=enemy;}}
  return target;
 }
 export function faceEnemy(entity,enemies){

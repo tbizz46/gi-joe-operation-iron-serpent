@@ -33,6 +33,12 @@ export function fieldMarker(c,s,p,t){
   const a=projectPoint(p.x,p.ground,p.ground,s.camera);
   if(a.x< -65||a.x>1505)return;
   c.save();c.translate(a.x,a.y);c.scale(a.scale,a.scale);
+  if(s.stage===11){
+    c.translate(0,-21+Math.sin(t*3)*3);c.rotate(Math.PI/4);
+    c.fillStyle="#8c201c";c.strokeStyle="#ffdf90";c.lineWidth=3;
+    c.fillRect(-14,-14,28,28);c.strokeRect(-14,-14,28,28);
+    c.fillStyle="#ffc963";c.fillRect(-6,-6,12,12);c.restore();return;
+  }
   c.strokeStyle='#74eaff';c.lineWidth=2;c.fillStyle='#153e5d8c';
   c.beginPath();c.ellipse(0,0,68,23,0,0,Math.PI*2);c.fill();c.stroke();
   c.fillStyle='#102231';c.fillRect(-21,-32,42,29);c.strokeRect(-21,-32,42,29);
@@ -52,7 +58,7 @@ export function radar(c,s){
     c.fillStyle=color;c.fillRect(x-size/2,y-size/2,size,size);
   };
   c.strokeStyle='#ffffff55';c.strokeRect(6+s.camera/s.worldWidth*(w-12),1,1440/s.worldWidth*(w-12),29);
-  for(const e of s.enemies)if(!e.reserve&&e.hp>0)dot(e,e.boss?'#ffcf6d':'#ff664f',e.boss?8:5);
+  for(const e of s.enemies)if(!e.smokeTime&&!e.reserve&&e.hp>0)dot(e,e.boss?'#ffcf6d':'#ff664f',e.boss?8:5);
   for(const p of s.op.points)if(p.progress<1)dot(p,'#65eaff',7);
   for(const a of s.squad)if(a.hp>0)dot(a,'#97c8a0',5);
   dot(s,'white',8);c.restore();

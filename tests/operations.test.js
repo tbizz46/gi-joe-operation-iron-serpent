@@ -9,7 +9,7 @@ function session(stage,level='veteran'){
  beginOperation(s,level);
  return s;
 }
-test('all ten chapters have reachable optional targets and award their bonuses once',()=>{
+test('all eleven chapters have reachable optional targets and award their bonuses once',()=>{
  for(const id of CAMPAIGN_ORDER){
   const s=session(id);
   for(const p of s.op.points){
@@ -20,7 +20,7 @@ test('all ten chapters have reachable optional targets and award their bonuses o
    if(s.op.kind==='hold'){assert(!capture(s,.5));s.x+=100;capture(s,1);s.x=p.x;assert(!capture(s,.8));}
    assert(capture(s,1));assert(!capture(s,2));
   }
-  assert.equal(s.score,2250);assert.equal(s.loadouts.c.ammo.rifle,100);
+  assert.equal(s.score,2250);assert.equal(s.loadouts.c.ammo.rifle,id===11?10:100);
   const r={medals:{}};assert.equal(recordClear(s,r,MISSIONS[id].next),3);
   const retry=session(id);retry.squad[0].hp=0;
   assert.equal(recordClear(retry,r,MISSIONS[id].next),1);assert.equal(r.medals[id].stars,3);

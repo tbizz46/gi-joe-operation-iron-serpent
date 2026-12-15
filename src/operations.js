@@ -5,6 +5,7 @@ export const levels = {
   elite: {incoming:1.08, health:1.18, points:1.5}
 };
 export const assignments = {
+  11:['Claim dojo seals','collect'],
   1:['Recover patrol orders','collect'], 4:['Tap swamp transmitters','hold'],
   2:['Disable security relays','hold'], 10:['Seize vault keys','collect'],
   5:['Sabotage supply caches','hold'], 6:['Recover cipher fragments','collect'],
@@ -50,7 +51,7 @@ export function capture(s,dt){
       for(const a of [s,...s.squad]){
         if(a.hp<=0||a.death)continue;
         const l=s.loadouts[a.hero];
-        l.ammo.rifle=Math.min(600,l.ammo.rifle+30);
+        if(s.stage!==11)l.ammo.rifle=Math.min(600,l.ammo.rifle+30);
         l.specialCooldown=Math.max(0,l.specialCooldown-5);
       }
       return true;
@@ -67,7 +68,7 @@ export function recordClear(s,record,next){
 }
 
 export function focusCandidates(s){
-  return s.enemies.filter(e=>e.hp>0&&!e.reserve&&!e.hidden&&!e.death&&
+  return s.enemies.filter(e=>e.hp>0&&!e.smokeTime&&!e.reserve&&!e.hidden&&!e.death&&
     e.x>=s.camera&&e.x<=s.camera+1440&&Math.abs(e.x-s.x)<1150);
 }
 export function cycleFocus(s){
