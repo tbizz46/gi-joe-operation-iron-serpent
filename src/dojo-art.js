@@ -27,10 +27,11 @@ export function drawFighter(c,a,sprite,x,y,h,dir){
  if(a.death){c.globalAlpha=a.death.opacity;c.rotate(a.death.angle);}
  else if(flip){c.translate(0,-h*.34);c.rotate(6.283*(1-(a.flipTime>0?a.flipTime/a.flipDuration:a.rollTime/.55)));c.translate(0,h*.34);}
  if(a.hitTime>.14)c.filter='brightness(2)';
- if(sprite===3||sprite===34){
+ if(a.dojoGuard&&!(a.hitTime>.14))c.filter='brightness(.65) sepia(1) hue-rotate(160deg) saturate(2)';
+ if(sprite===3||sprite===34||a.dojoGuard){
   const n=m?Math.floor(p*4):0;
   const i=m?(m.kind==='kick'?4:0)+n:flip?14:a.duck?12:a.air>10?13:a.run>.1?8+Math.floor(a.stride||0)%4:0;
-  const im=sprite===3?poses[i]:instructor.fight[m?.kind==='kick'?[0,3,3,0][n]:[0,1,2,1][n]];
+  const im=sprite!==34?poses[i]:instructor.fight[m?.kind==='kick'?[0,3,3,0][n]:[0,1,2,1][n]];
   const height=h*(flip||a.duck?.66:i===13?.75:1),w=height*im.width/im.height;
   c.drawImage(im,-w*([2,5,6,13].includes(i)?.33:.45),-height,w,height);
  }else{

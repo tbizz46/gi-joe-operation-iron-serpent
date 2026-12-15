@@ -3,7 +3,7 @@ import {equipVehicle} from './vehicle-rigs.js';
 export const MISSIONS={
  1:{number:'01',name:'PERIMETER',location:'JUNGLE APPROACH',objective:'BREACH THE COMMAND CENTER',music:'perimeter',bg:'bg',width:3360,next:4},
  4:{number:'02',name:'SWAMP INFILTRATION',location:'CYPRESS BLACKWATER',objective:'DEFEAT ZARTAN & FIREFLY',music:'jungle',bg:'swamp',width:4000,next:11},
- 11:{number:'02B',name:'MOONLIT DOJO',location:'MOUNTAIN TEMPLE',objective:'DEFEAT STORM SHADOW · HAND-TO-HAND',music:'dojo',bg:'dojo',width:1440,next:2},
+ 11:{number:'02B',name:'MOONLIT DOJO',location:'MOUNTAIN TEMPLE',objective:'DEFEAT STORM SHADOW AND HIS NINJAS',music:'dojo',bg:'dojo',width:1440,next:2},
  2:{number:'03',name:'COMMAND CENTER',location:'COMMAND CENTER',objective:'DEFEAT MAJOR BLUDD',music:'command',bg:'inside',width:1840,next:10},
  10:{number:'04',name:'CRIMSON TOWER',location:'EXTENSIVE ENTERPRISES · CRIMSON TOWER',objective:'DEFEAT TOMAX & XAMOT',music:'command',bg:'crimson',width:4400,next:5},
  5:{number:'05',name:'DESERT ARSENAL',location:'CRIMSON WEAPONS DEPOT',objective:'DEFEAT DESTRO & THE BARONESS',music:'command',bg:'desert',width:4300,next:6},
@@ -45,5 +45,14 @@ function authoredEnemies(stage){
 }
 
 export function createEnemies(stage){
- if(stage===11)return [{...boss('STORM SHADOW',3,1060,650,'shadow',1250),smokeCooldown:3.2,acrobatics:1,jumpTimer:1.35}];
+ if(stage===11){
+  const shadow={...boss('STORM SHADOW',3,1060,650,'shadow',1250),smokeCooldown:3.2,acrobatics:1,jumpTimer:1.35};
+  const guards=[-1,1,-1,1].map((side,i)=>{
+   const ground=side<0?580:720;
+   return {name:'DOJO NINJA',dojoGuard:true,sprite:31,bodyguard:true,leader:'shadow',
+    x:side<0?145:860,ground,y:ground,hp:220,max:220,attackSide:side,
+    reserve:i>=2,jumpTimer:1.8+i*.35,acrobatics:i%2};
+  });
+  return [shadow,...guards];
+ }
  return addGliderSquad(reinforceCommanders(authoredEnemies(stage)),stage).map(equipVehicle);}

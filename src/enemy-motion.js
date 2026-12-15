@@ -26,7 +26,7 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  if(enemy.scriptedMotion){enemy.run=enemy.rush?1:.2;enemy.air=Math.max(0,enemy.ground-enemy.y);return {running:!!enemy.rush,jumping:enemy.air>1,flipping:false};}
  const oldX=enemy.x,oldGround=enemy.ground??enemy.y;
  enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
- const p=ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0||!!enemy.melee;
+ const p=enemy.dojoGuard?{speed:210,jump:580,interval:3.8,range:78}:ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0||!!enemy.melee;
  const facing=player.x<enemy.x?-1:1;enemy.dir=facing;
  const view=enemy.arenaLeft==null?{left:120,right:worldWidth-120}:viewBounds(enemy.ground,enemy.arenaLeft-90,1440,90);
  const arenaLeft=Math.max(120,enemy.arenaLeft??120,view.left),arenaRight=Math.min(worldWidth-120,enemy.arenaRight??worldWidth-120,view.right);

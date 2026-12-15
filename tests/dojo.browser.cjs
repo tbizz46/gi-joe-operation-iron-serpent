@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await p.click('#campaign');await p.click('[data-mission="11"]');
  for(const id of ['duke','scarlett','snake','snake','jinx','sarge'])await p.click('[data-hero="'+id+'"]');
  await p.click('#squad-deploy');await p.click('#story-skip');
- let s=await snap();assert.equal(s.enemies,1);assert.equal(s.bosses[0].power,'shadow');
+ let s=await snap();assert.equal(s.enemies,5);assert.equal(s.targets.filter(e=>e.name==='DOJO NINJA').length,2);assert.equal(s.bosses[0].power,'shadow');
  await p.screenshot({path:'/workspace/dojo-start.jpg'});
  await p.keyboard.press('n');await p.keyboard.press('r');
  await p.waitForFunction(()=>gameSnapshot().crew.filter(a=>a.smoke>0).length===2);

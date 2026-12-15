@@ -37,7 +37,7 @@ export function movePlayer(s,keys,dt,{jump=false,roll=false}={}){
  advanceMotion(s,Math.hypot(s.x-oldX,s.ground-oldGround),dt,s.ground);
  return {jumped,rolled};
 }
-export function moveSquad(s,dt,rival=null){
+export function moveSquad(s,dt,rivals=null){
  for(const [i,mate] of s.squad.entries()){
   if(mate.hp===0||mate.death||mate.dead)continue;
   const oldX=mate.x,oldGround=mate.ground;
@@ -45,12 +45,13 @@ export function moveSquad(s,dt,rival=null){
   if(mate.rollDelay>=0){mate.rollDelay=Math.max(0,mate.rollDelay-dt);if(mate.rollDelay===0&&mate.y>=mate.ground-.5){startRoll(mate,s.rollDX,s.rollDY);mate.rollDelay=-1;}}
   const rolling=isRolling(mate);
   if(rolling){mate.x+=mate.rollDX*620*dt;mate.ground+=mate.rollDY*620*.75*dt;}
+  const rival=Array.isArray(rivals)?rivals[i]:rivals;
   const engage=rival&&rival.hp>0&&!rival.smokeTime&&!mate.smokeTime&&Math.abs(s.x-rival.x)<370&&!rolling;
   if(engage){
    const flank=rival.x+(i===0?-105:105);
    mate.x+=clamp(flank-mate.x,-265*dt,265*dt);
   }else mate.x+=(s.x-(i+1)*100-mate.x)*Math.min(1,dt*(rolling?4:9));
-  mate.ground=clamp(mate.ground+((engage?rival.ground+(i===0?-34:34):s.ground+(i===0?14:-14))-mate.ground)*Math.min(1,dt*8),FLOOR_MIN,FLOOR_MAX);
+  mate.ground=clamp(mate.ground+((engage?rival.ground+(i===0?-16:16):s.ground+(i===0?14:-14))-mate.ground)*Math.min(1,dt*8),FLOOR_MIN,FLOOR_MAX);
   mate.y+=mate.ground-oldGround;
   if(Math.abs(mate.x-oldX)>dt*12){mate.dir=s.dir;mate.moveDir=Math.sign(mate.x-oldX);}
   mate.duck=s.duck&&!rolling&&mate.y>=mate.ground-.5;
