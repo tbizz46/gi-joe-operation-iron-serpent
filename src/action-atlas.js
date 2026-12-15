@@ -1,3 +1,4 @@
+import {inkFrame} from './ink.js';
 import {drawRunPose} from './run-atlas.js';
 import {assetURL} from './asset-url.js';
 import {flipProgress} from './enemy-motion.js';
@@ -15,7 +16,7 @@ export const actionAtlasReady=Promise.all(Array.from({length:23},(_,i)=>i).map(i
     const p=(y*canvas.width+x)*4;pixels.data[p+3]=pixels.data[p+3]>=220?255:0;
     if(pixels.data[p+3]){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
    }
-   ctx.putImageData(pixels,0,0);frames.push({canvas,minX,maxX,minY,maxY});
+   ctx.putImageData(pixels,0,0);inkFrame(canvas);frames.push({canvas,minX,maxX,minY,maxY});
   }
   atlases[index]={frames,referenceHeight:Math.max(...frames.map(f=>f.maxY-f.minY))};resolve();
  };image.src=(index===2||index===5||index>=6)?assetURL(`run${index}.png`):assetURL(`action${index}.png`);

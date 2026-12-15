@@ -1,3 +1,4 @@
+import {loadCastArt} from './cast-art.js';
 import {focusCandidates,cycleFocus,beginOperation,levels,capture,readRecord,recordClear,award,assignments} from './operations.js';
 import {cover,fieldMarker,radar} from './field-art.js';
 import {drawLauncher,launcherSprite} from './launcher-art.js';
@@ -501,7 +502,8 @@ function updateDeployStatus(){
  const ready=deploymentReady();button.disabled=!validSquad(draft)||!ready;button.textContent=ready?'DEPLOY SELECTED SQUAD ❯❯':'LOADING GAME ARTWORK…';button.setAttribute('aria-busy',String(!ready));
  if(!ready)$('squad-message').textContent='Loading character animations and game artwork. Deployment will unlock automatically.';
 }
-Promise.all([characterArtworkReady,expandedArtworkReady]).then(()=>{
+Promise.all([characterArtworkReady,expandedArtworkReady,loadCastArt()]).then(([, , cast])=>{
+ Object.assign(images,cast);
  refreshSquadUI();if(!$('squad-modal').classList.contains('hidden'))renderRoster();
 }).catch(()=>{});
 Promise.all([airRaidArtReady,characterArtworkReady,expandedArtworkReady,runAtlasReady,actionAtlasReady,siegeArtReady,combatFXReady,itemArtworkReady,expansionArtReady,meleeArtReady,biologicalArtReady,medicalArtReady,...backgroundLoads]).then(()=>{
