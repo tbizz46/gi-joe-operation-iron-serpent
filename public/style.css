@@ -89,3 +89,64 @@ header nav{gap:18px}header nav button{font-size:19px}.field-kit{border:1px solid
 .operative-health{display:block;color:#d2e4b9;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:1px;margin-top:3px}.special-slot.fallen{opacity:.42;border-color:#bd6255}.special-slot.fallen .operative-health{color:#ff9585}.switch-hero:disabled{cursor:default}
 .revive-actions{display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap}.revive-actions button{background:#173529;color:#aaffda;border:1px solid #72d9b4;padding:10px 16px;touch-action:none;user-select:none;font:800 17px 'Barlow Condensed',sans-serif}.revive-actions button:disabled{opacity:.5}.revive-actions span{font:700 14px 'Barlow Condensed',sans-serif;color:#a4e9ca;letter-spacing:.6px}.revive-actions:has(button.hidden):has(span:empty){display:none}@media(max-width:760px){.revive-actions{gap:8px}.revive-actions button{width:100%;min-height:46px;font-size:17px}.revive-actions span{font-size:12px}}
 @media(max-width:760px){.health>div:first-child{align-items:center;gap:4px}.health #pilot-name{font-size:14px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.health #hp{font-size:14px;white-space:nowrap;flex-shrink:0}}
+
+/* Operation Iron Serpent — campaign edition */
+:root{--lime:#ffbc48;--bg:#070f18;--text:#f6f2e6;--muted:#a8bbc7}
+body{background:radial-gradient(ellipse at 50% 20%,#172b38,#070e17 72%);min-height:100vh}
+header{background:#08121cf5;border-color:#283b48;height:78px;padding:0 4vw}
+.brand .slashes{color:#ed533b;font-size:48px}.brand strong{font-size:33px}.brand small{color:#a3b6c3;font-size:12px;letter-spacing:3px}
+nav{gap:clamp(12px,2vw,38px)}nav button{color:#d8e3ea}nav .active{background:none;color:var(--lime);transform:none}
+main{max-width:1640px;padding:1.4vw 3vw 0}
+.game{border:1px solid #405263;box-shadow:0 18px 80px #0006;aspect-ratio:1.8}
+.game:not(.playing) :is(.hud,.vignette),.game:not(.playing)~:is(.field-kit,footer,.subfooter){display:none}
+.game:not(.playing) #intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:6%;container-type:inline-size;pointer-events:none}
+#intro .mast,#intro .byline{display:flex;align-items:center;font:700 1.24cqw 'Barlow Condensed',sans-serif;letter-spacing:.21em;color:#ced8da;gap:1cqw}
+#intro .mast span{font-size:1.7cqw;color:var(--lime)}.mast i{width:8cqw;height:1px;background:#d7e0e577}
+#intro h1{display:flex;align-items:flex-start;flex-direction:column;font:italic 900 10.9cqw/.92 'Barlow Condensed',Impact,sans-serif;letter-spacing:-.035em;margin:1cqw 0 3.4cqw;color:#fff9e9;transform:none;text-shadow:0 4px 10px #0005}
+#intro h1 strong{font:inherit;position:relative;white-space:nowrap}
+.tricolor{position:absolute;left:104%;width:10cqw;bottom:8%;height:37%;background:linear-gradient(#f54a37 30%,transparent 30% 36%,#fff 36% 65%,transparent 65% 71%,#549cda 71%);transform:skew(-12deg)}
+#intro h1 small{font:italic 800 2.5cqw/1 'Barlow Condensed',sans-serif;color:#d8e1e6;letter-spacing:.4em;margin:2cqw 0 .25cqw}
+#intro h1 em{font:italic 900 7.4cqw/.94 'Barlow Condensed',Impact,sans-serif;letter-spacing:-.025em;color:#ffbd4e;white-space:nowrap}
+.actions{display:flex;gap:1cqw;pointer-events:auto;align-items:stretch}
+.actions button,#break-panel button,#break-panel a{background:#0c2030e0;color:#fff;border:1px solid #819097;padding:1.15cqw 1.7cqw;font:800 1.55cqw 'Barlow Condensed',sans-serif;letter-spacing:.045em;transform:none;text-decoration:none}
+.actions #deploy,#break-panel .primary,.modal .primary,.result .primary{background:#ffbe4f;color:#101820;border-color:#ffbe4f}
+.actions #deploy span{padding-left:2cqw}.actions button:hover,#break-panel button:hover{background:#fff!important;color:#101820!important}
+#intro .byline{margin-top:2.4cqw;font-size:1cqw;letter-spacing:.17em;color:#a7bcc9}
+#ops-strip{display:none}.playing:not(.story-active) #ops-strip{position:absolute;left:0;right:0;top:0;background:#06121df0;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;color:#e6edf2;font:700 clamp(11px,1vw,17px) 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:4px 2%;z-index:2}
+#ops-goal{color:#7eeaff}#ops-score{color:var(--lime)}
+.playing .hud{top:21px;background:linear-gradient(#07111bf2,transparent);padding-top:13px}
+.playing .combat-ui #pause{top:17%}
+.game .bar{background:#162c38}.game #health{background:linear-gradient(90deg,#3ccea6,#aff8b1)}
+.field-kit,footer,.modal>div,.special-slot,.chosen-slot,.roster-card,.dialogue,.result>div{background:#0c1925;border-color:#344957}
+.field-kit{box-shadow:inset 3px 0 #ffbc48;margin-top:12px}
+.special-slot.active,.roster-card[aria-pressed=true]{background:#233143;border-color:#ffbc48}
+.modal{position:fixed;inset:0;z-index:50;background:#020810db}
+.modal>div{border-top:3px solid var(--lime);max-height:92dvh;overflow:auto}
+.modal#campaign-modal>div{width:min(1000px,94vw);max-width:none}
+#mission-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#mission-list button{background:linear-gradient(90deg,#061521fa,#102131c9 58%,#0b17237d),var(--scene) center/cover;min-height:88px;border-color:#425667}
+#mission-list button:hover{border-color:#ffbc48;filter:brightness(1.2)}
+#mission-list button i{font-size:15px;white-space:nowrap}#mission-list small{color:#e1ebef;display:block}
+.dispatch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:#89eaff;font:700 18px 'Barlow Condensed',sans-serif}
+.dispatch label{color:#c7d5de;font-size:14px;letter-spacing:.08em}.dispatch select{padding:7px 12px;color:#ffcb71;background:#132535;border:1px solid #577386;font:inherit}
+#break-panel:not([hidden]){display:grid;place-items:center;position:absolute;inset:0;z-index:12;background:#030b15cc;text-align:center}
+#break-panel h2{font:italic 900 clamp(32px,5vw,85px) 'Barlow Condensed',sans-serif;margin:0}
+#break-panel small{color:#ffbc48;letter-spacing:.2em}#break-panel :is(button,a){display:inline-block;font-size:clamp(13px,1.2vw,20px);padding:12px;margin:3px}
+@media(max-width:950px){header{height:auto;min-height:64px;padding:10px 2%;flex-wrap:wrap;gap:10px}nav{gap:10px}.brand small{display:none}nav button{font-size:14px}.brand strong{font-size:25px}.brand .slashes{font-size:32px}}
+@media(max-width:760px){
+ main{padding:10px}.game:not(.playing){aspect-ratio:4/4.7}
+ .game:not(.playing) canvas{position:absolute;inset:0;width:100%;height:65%;object-fit:cover;object-position:right top}
+ .game:not(.playing) #intro{justify-content:flex-end;padding:0 5% 6%;background:linear-gradient(transparent 25%,#061320ed 60%,#061320)}
+ #intro h1{font-size:14cqw;margin:1cqw 0 5cqw}#intro h1 small{font-size:4cqw}#intro h1 em{font-size:11cqw}
+ #intro .mast,#intro .byline{font-size:2.7cqw}#intro .mast span{font-size:4cqw}
+ .actions{gap:2cqw;flex-wrap:wrap}.actions button{font-size:4cqw;padding:3cqw}.actions:has(#resume-run:not([hidden])) #jungle-start{display:none}
+ .playing:not(.story-active) #ops-strip{font-size:10px;letter-spacing:0;padding:2px 5px}
+ .playing .hud{top:14px;padding-top:5px}#mission-list{grid-template-columns:1fr}#mission-list button{min-height:72px}
+ .modal>div{max-height:92dvh}.dispatch{font-size:15px}.brand .slashes{margin-right:20px}
+}
+
+#focus-fire{background:#1f3646;border:1px solid #537991;color:#8fe3fa;padding:6px 15px;letter-spacing:.06em}
+#focus-fire:disabled{opacity:.45}
+#focus-fire:hover:enabled{background:#31546a}
+#break-panel[hidden],.actions button[hidden]{display:none!important}
+@media(max-width:760px){#focus-fire{float:right}.game:not(.playing){height:auto;min-height:0}}

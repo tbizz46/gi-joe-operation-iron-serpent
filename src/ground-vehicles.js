@@ -20,7 +20,7 @@ export function driveConvoy(s,keys,dt,{boost=false}={}){
 }
 export function vehicleShot(s,a,missile=false){
  const v=VEHICLES[s.loadouts[a.hero].vehicleType];const bullet={x:a.x+a.dir*v.muzzle,y:a.y-v.height,lane:a.ground,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};
- const target=s.enemies.filter(e=>e.hp>0&&!e.reserve&&(e.x-a.x)*a.dir>0&&Math.abs(e.x-a.x)<1200&&Math.abs(e.ground-a.ground)<100).sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)aimProjectile(bullet,target,target.glider?55:target.chariot?(target.hover||75)+50:100);return bullet;
+ const target=s.focus||s.enemies.filter(e=>e.hp>0&&!e.reserve&&(e.x-a.x)*a.dir>0&&Math.abs(e.x-a.x)<1200&&Math.abs(e.ground-a.ground)<100).sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)aimProjectile(bullet,target,target.glider?55:target.chariot?(target.hover||75)+50:100);return bullet;
 }
 export function activateVehicleSpecial(s,a,hooks){
  const def=hero(a.hero),l=s.loadouts[a.hero];if(a.hp===0||a.death||!a.mounted||l.specialCooldown>0)return false;l.specialCooldown=def.cooldown;l.specialUses++;a.specialTime=1.2;a.specialName=VEHICLE_SPECIALS[a.hero];hooks.effect(a.x,a.y-70,def.color,30);

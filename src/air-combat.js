@@ -46,7 +46,7 @@ function moveProjectiles(enc,dt,ground=false){
    if(p.kind==='missile')blast(enc,p.x,p.y,65,'orange',enc.rattler.lane);else enc.effects.push({x:p.x,y:p.y,ground:enc.rattler.lane,size:9,color:'lime',life:.12,max:.12});
   }
   if(!ground&&p.team==='enemy'&&Math.abs(p.lane-(enc.craft.lane??650))<55&&enc.rattler.hp>0&&enc.craft.protection<=0&&enc.craft.damage<=0&&Math.abs(p.x-enc.craft.x)<130&&Math.abs(p.y-enc.craft.y)<46){
-   enc.craft.hp=Math.max(0,enc.craft.hp-p.damage);enc.craft.damage=.16;event(enc,'craft-hit',p.x,p.y,enc.craft.lane);p.life=0;blast(enc,p.x,p.y,p.kind==='missile'?45:14,'red',enc.craft.lane);
+   enc.craft.hp=Math.max(0,enc.craft.hp-Math.max(1,Math.round(p.damage*(enc.incoming??1))));enc.craft.damage=.16;event(enc,'craft-hit',p.x,p.y,enc.craft.lane);p.life=0;blast(enc,p.x,p.y,p.kind==='missile'?45:14,'red',enc.craft.lane);
   }
  }
  enc.projectiles=enc.projectiles.filter(p=>p.life>0&&p.y>-180&&p.y<1050&&p.x> -300&&(ground||p.x<1650));
