@@ -1,4 +1,5 @@
-import {instructorTint} from './instructor.js';
+import {drawSpecialPose} from './special-art.js';
+import {drawInstructorAction} from './instructor.js';
 import {drawNemesisFlight} from './biological-art.js';
 import {drawAimedSprite} from './target-pose.js';
 import {drawMelee} from './melee-art.js';
@@ -12,11 +13,9 @@ export function drawCharacter(ctx,image,index,x,y,height,dir,motion={},flash=fal
  const recoil=motion.recoilTime||0,pose=hitPose(motion,motion.depthScale||1);x+=pose.x-dir*recoil*25*(motion.depthScale||1);y+=pose.y;
  ctx.save();ctx.fillStyle=`rgba(0,0,0,${.3*Math.max(.35,1-air/240)})`;ctx.beginPath();ctx.ellipse(x,(motion.ground??650)+2,height*(.22-air/1800),height*.035,0,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.save();if(pose.flash)ctx.filter='brightness(2.5) saturate(.25)';
+ if(motion.specialTime>0&&drawSpecialPose(ctx,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawNemesisFlight(ctx,x,y,height,dir,motion)){ctx.restore();return;}
- if(index===34){
-  index=9;
-  if(!pose.flash&&(motion.melee||motion.duck||motion.rollTime||motion.flipTime||air>1||run>.03))ctx.filter=instructorTint;
- }
+ if(index===34&&drawInstructorAction(ctx,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawMelee(ctx,image,index,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawActionPose(ctx,index,x,y,height,dir,motion,flash)){ctx.restore();return;}
  const active=air>1||run>.03;

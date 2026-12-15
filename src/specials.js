@@ -1,13 +1,30 @@
 import {updateCobraLaBoss} from './cobra-la-combat.js';
 import {HERO_HP} from './squad-life.js';
 import {hero} from './roster.js';
+export const SPECIAL_DURATION=1.2;
+// Seconds from the first pose to the contact or release frame.
+export const contact = {
+ duke:.38, scarlett:.43, snake:.26, roadblock:.28, flint:.48, ladyjaye:.48,
+ gungho:.5, beachhead:.38, shipwreck:.48, stalker:.3, doc:.55, jinx:.30, sarge:.47
+};
 export function activateSpecial(state,actor,hooks){
  const def=hero(actor.hero),loadout=state.loadouts[def.id];if(!loadout||actor.hp===0||actor.death||loadout.specialCooldown>0||actor.hidden)return false;
- loadout.specialCooldown=def.cooldown;loadout.specialUses++;actor.specialTime=1.2;actor.specialName=def.special.toUpperCase();
+ loadout.specialCooldown=def.cooldown;loadout.specialUses++;actor.specialTime=SPECIAL_DURATION;
+ actor.specialPending=true;
+ return true;
+}
+export function advanceSpecial(state,actor,dt,hooks){
+ if(!(actor.specialTime>0))return;
+ if(actor.death||actor.hp===0||actor.hidden){actor.specialTime=0;actor.specialPending=false;return;}
+ actor.specialTime=Math.max(0,actor.specialTime-dt);
+ if(actor.mounted){actor.specialPending=false;return;}
+ if(!actor.specialPending||SPECIAL_DURATION-actor.specialTime+1e-6<contact[actor.hero])return;
+ actor.specialPending=false;
+ const def=hero(actor.hero),loadout=state.loadouts[def.id];
  const living=state.enemies.filter(e=>e.hp>0&&!e.reserve),near=living.filter(e=>Math.abs(e.x-actor.x)<520&&Math.abs(e.ground-actor.ground)<130);
  const damage=(targets,amount)=>targets.forEach(e=>hooks.hit(e,amount,e.x,e.y-60));
  const blast=(x,lane,amount,radius=210,delay=.05)=>state.charges.push({x,ground:lane,y:lane,life:delay,max:delay,damage:amount,radius,enemy:false});
- hooks.effect(actor.x,actor.y-70,def.color,30);
+ hooks.effect(actor.x,actor.y-70,def.color,10);
  if(def.id==='sarge'){state.shield=Math.max(state.shield||0,3);near.forEach(e=>e.stun=Math.max(e.stun||0,1.5));}
  if(def.id==='duke')state.rally=6;
  if(def.id==='scarlett'){const target=living.slice().sort((a,b)=>Math.abs(a.x-actor.x)-Math.abs(b.x-actor.x))[0];if(target)blast(target.x,target.ground,210,170,.45);}

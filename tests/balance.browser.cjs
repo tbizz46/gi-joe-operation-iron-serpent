@@ -24,6 +24,6 @@ const assert=require('node:assert/strict');
   await p.waitForFunction(()=>gameSnapshot().specials.sarge.uses===1);
   await p.waitForTimeout(800);
   assert.deepEqual(errors,[]);
-  console.log('Sarge deployed with Doc and Gung-Ho, HP and Major Bludd verified, Hold the Line activated.');
+  console.log('Sergeant Slaughter deployed with Doc and Gung-Ho, HP and Major Bludd verified, Hold the Line activated.');
  }finally{await browser.close()}
 })();

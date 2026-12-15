@@ -23,7 +23,7 @@ export function vehicleShot(s,a,missile=false){
  const target=s.focus||s.enemies.filter(e=>e.hp>0&&!e.reserve&&(e.x-a.x)*a.dir>0&&Math.abs(e.x-a.x)<1200&&Math.abs(e.ground-a.ground)<100).sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)aimProjectile(bullet,target,target.glider?55:target.chariot?(target.hover||75)+50:100);return bullet;
 }
 export function activateVehicleSpecial(s,a,hooks){
- const def=hero(a.hero),l=s.loadouts[a.hero];if(a.hp===0||a.death||!a.mounted||l.specialCooldown>0)return false;l.specialCooldown=def.cooldown;l.specialUses++;a.specialTime=1.2;a.specialName=VEHICLE_SPECIALS[a.hero];hooks.effect(a.x,a.y-70,def.color,30);
+ const def=hero(a.hero),l=s.loadouts[a.hero];if(a.hp===0||a.death||!a.mounted||l.specialCooldown>0)return false;l.specialCooldown=def.cooldown;l.specialUses++;a.specialTime=1.2;a.specialPending=false;hooks.effect(a.x,a.y-70,def.color,30);
  const living=s.enemies.filter(e=>e.hp>0&&!e.reserve),near=living.filter(e=>Math.abs(e.x-a.x)<1000);const hit=(targets,amount)=>targets.forEach(e=>hooks.hit(e,amount,e.x,e.y-85));
  if(a.hero==='sarge'){s.shield=Math.max(s.shield||0,4);s.convoy.boostCooldown=0;}
  if(a.hero==='duke')s.rally=6;

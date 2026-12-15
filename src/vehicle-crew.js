@@ -1,5 +1,5 @@
 import {assetURL} from './asset-url.js';
-import {instructorArt} from './instructor.js';
+import {instructorReady} from './instructor.js';
 import {ROSTER} from './roster.js';
 const art={drivers:{},riders:{},operators:{},ready:false};
 const load=file=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Could not load '+file));i.src=assetURL(file);});
@@ -10,7 +10,7 @@ function extract(im,n,columns=4,rows=3){
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){const k=(y*c.width+x)*4;p.data[k+3]=p.data[k+3]>=220?255:0;if(p.data[k+3]){x0=Math.min(x,x0);y0=Math.min(y,y0);x1=Math.max(x,x1);y1=Math.max(y,y1);}}
  ctx.putImageData(p,0,0);const out=document.createElement('canvas');out.width=x1-x0+3;out.height=y1-y0+3;out.getContext('2d').drawImage(c,1-x0,1-y0);return out;
 }
-export const vehicleCrewReady=Promise.all([load('crew-drivers.png'),load('crew-riders.png'),load('vehicle-operators.png')]).then(([d,r,operators])=>{ROSTER.filter(h=>h.id!=='sarge').forEach((h,i)=>{art.drivers[h.id]=extract(d,i);art.riders[h.id]=extract(r,i);});art.drivers.sarge=instructorArt(art.drivers.gungho);art.riders.sarge=instructorArt(art.riders.gungho);['cobra-driver','cobra-rider','crimson-driver','cobra-commander','joe-driver','cobra-gunner'].forEach((id,i)=>art.operators[id]=extract(operators,i,2,3));art.ready=true;});
+export const vehicleCrewReady=Promise.all([load('crew-drivers.png'),load('crew-riders.png'),load('vehicle-operators.png'),instructorReady]).then(([d,r,operators,instructor])=>{ROSTER.filter(h=>h.id!=='sarge').forEach((h,i)=>{art.drivers[h.id]=extract(d,i);art.riders[h.id]=extract(r,i);});art.drivers.sarge=instructor.driver;art.riders.sarge=instructor.rider;['cobra-driver','cobra-rider','crimson-driver','cobra-commander','joe-driver','cobra-gunner'].forEach((id,i)=>art.operators[id]=extract(operators,i,2,3));art.ready=true;});
 export const vehicleCrewStatus=()=>({ready:art.ready,drivers:Object.keys(art.drivers).length,riders:Object.keys(art.riders).length,operators:Object.keys(art.operators).length});
 // Seat profiles are in unscaled vehicle coordinates; crew and vehicle share
 // the same facing, suspension transform and depth projection.
