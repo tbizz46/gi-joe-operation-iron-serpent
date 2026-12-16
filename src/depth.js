@@ -1,12 +1,13 @@
 // One projection for the entire ground battlefield. Physics stays in world
 // coordinates; lanes change vertical position and draw order, never sprite size.
-export const FLOOR_HORIZON=430;
+export const FLOOR_HORIZON=440;
 const lane=g=>Math.max(500,Math.min(745,g??650));
 export function depthScale(){return 1;}
-export function projectGround(ground=650){const g=lane(ground);return g<=650?FLOOR_HORIZON+(g-500)*(650-FLOOR_HORIZON)/150:650+(g-650)*125/95;}
-export function groundAtScreen(y){return y<=650?500+(y-FLOOR_HORIZON)*150/(650-FLOOR_HORIZON):650+(y-650)*95/125;}
+// A single slope prevents a straight flight path bending at the middle lane.
+export function projectGround(ground=650){return 650+(lane(ground)-650)*1.4;}
+export function groundAtScreen(y){return 650+(y-650)/1.4;}
 export function projectPoint(x,y,ground=650,camera=0){return {x:x-camera,y:projectGround(ground)-(ground-y),scale:1};}
 export function unprojectX(screenX,ground=650,camera=0){return camera+screenX;}
 export function viewBounds(ground,camera,width=1440,margin=100){return {left:unprojectX(margin,ground,camera),right:unprojectX(width-margin,ground,camera)};}
 export function depthOrder(items){return items.sort((a,b)=>a.lane-b.lane||(a.order??0)-(b.order??0));}
-export function characterHeight(entity){return (entity.sprite===22?205:entity.boss?172:entity.vehicle?165:entity.hero?155:146)*depthScale(entity.ground);}
+export function characterHeight(entity){return (entity.sprite===22?205:entity.boss?181:entity.vehicle?165:entity.hero?169:156)*depthScale(entity.ground);}

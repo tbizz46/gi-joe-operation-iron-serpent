@@ -46,7 +46,7 @@ function shield(c,t){
  }
  c.restore();
 }
-function crosses(c,p){
+export function crosses(c,p){
  c.fillStyle='#83ffb5';
  for(let i=0;i<3;i++){
   const y=-90*((p+i/3)%1),x=i*40-40;

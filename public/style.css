@@ -150,3 +150,7 @@ main{max-width:1640px;padding:1.4vw 3vw 0}
 #focus-fire:hover:enabled{background:#31546a}
 #break-panel[hidden],.actions button[hidden]{display:none!important}
 @media(max-width:760px){#focus-fire{float:right}.game:not(.playing){height:auto;min-height:0}}
+
+#selected-slots .chosen-slot:only-child{grid-column:1/-1;justify-content:center}
+.solo-move span{font:600 15px 'Barlow Condensed',sans-serif;color:#b7c9d7}
+#play-mode{border-color:#ffbc48}

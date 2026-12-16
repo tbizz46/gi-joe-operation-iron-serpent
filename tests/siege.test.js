@@ -22,13 +22,13 @@ test('flight controls are bounded in both axes and use gradual acceleration',()=
  for(let i=0;i<400;i++)updateAirBattle(enc,new Set(['d','s']),1/120);
  assert.equal(enc.craft.x,FLIGHT_BOUNDS.right);assert.equal(enc.craft.lane,745);assert.equal(enc.craft.y,545);
 });
-test('heavy cannons track the Rattler and cause actual damage',()=>{
- const enc=createEncounter({airborne:true});noEnemyFire(enc);enc.craft.y=250;
- updateAirBattle(enc,new Set(),1/120,{fire:true});const shot=enc.projectiles.find(p=>p.team==='friendly');assert(shot.vx>0);assert.equal(Math.sign(shot.vy),Math.sign(enc.rattler.y-shot.y));
+test('level cannons damage the Rattler when lined up',()=>{
+ const enc=createEncounter({airborne:true});noEnemyFire(enc);enc.craft.lane=575;enc.craft.altitude=310;
+ updateAirBattle(enc,new Set(),1/120,{fire:true});const shot=enc.projectiles.find(p=>p.team==='friendly');assert(shot.vx>0);assert.equal(shot.vy,0);assert.equal(shot.vlane,0);
  advance(enc,1.2);assert(enc.rattler.hp<RATTLER_MAX_HP);assert.equal(enc.craft.shotsFired,2);
 });
-test('guided missiles have a real reload interval and damage the Rattler',()=>{
- const enc=createEncounter({airborne:true});noEnemyFire(enc);enc.craft.y=590;
+test('straight missiles have a real reload interval and damage the Rattler',()=>{
+ const enc=createEncounter({airborne:true});noEnemyFire(enc);enc.craft.lane=640;enc.craft.altitude=310;
  updateAirBattle(enc,new Set(),1/120,{missile:true});assert.equal(enc.craft.missilesFired,1);advance(enc,.5,{missile:true});assert.equal(enc.craft.missilesFired,1);
  advance(enc,2);assert(enc.rattler.hp<RATTLER_MAX_HP);updateAirBattle(enc,new Set(),1/120,{missile:true});assert.equal(enc.craft.missilesFired,2);
 });
@@ -49,7 +49,9 @@ test('expired projectiles cannot inflict aircraft damage',()=>{
 });
 test('a moving pilot can defeat the final Rattler using guns, missiles and flares',()=>{
  const enc=createEncounter({airborne:true});
- for(let i=0;i<60*45&&enc.phase==='flight';i++){const t=i/60;updateAirBattle(enc,new Set([Math.sin(t*1.2)>0?'s':'w']),1/60,{fire:true,missile:true,flares:i%180===0});}
+ for(let i=0;i<60*45&&enc.phase==='flight';i++){const {craft:c,rattler:r}=enc;
+  const gap=r.y+.4*(r.lane-650)-c.y-.4*(c.lane-650)-80;
+  updateAirBattle(enc,new Set([gap>0?'s':'w']),1/60,{fire:true,missile:true,flares:i%180===0});}
  assert.equal(enc.phase,'victory');assert.equal(enc.rattler.hp,0);assert(enc.craft.hp>0);advance(enc,2.2);assert(enc.destroyTime>2);
 });
 test('the jungle approach is longer than the old interior and has a new wave',()=>{

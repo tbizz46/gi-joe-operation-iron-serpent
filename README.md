@@ -61,7 +61,7 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 | Space | Jump / climb in flight |
 | C (hold) | Duck / dive in flight |
 | Shift / L | Roll / vehicle boost / aircraft flares |
-| K | Grenade / vehicle rockets / aircraft guided missile |
+| K | Grenade / vehicle rockets / aircraft missile |
 | E | Board Tomahawk or the three land vehicles when nearby |
 | 1 / 2 / 3 | Switch operative on foot or when driving |
 | Q / R / T | Lead / support 1 / support 2 special |
@@ -122,7 +122,7 @@ Theme files selected in Soundtrack stay in the individual browser's IndexedDB. N
 
 The main title and browser title read “Terence Boyce’s G.I. Joe: Operation Iron Serpent.” The title screen and footer identify it as a fan-made game and say “Codex assisted.” Each chapter opens with an illustrated cutscene: a fictional president issues mission orders, Cobra Commander and Serpentor plan their conquest, and Golobulus introduces Cobra-La. Next/Back and Enter/Space advance dialogue; Skip or Escape starts combat. The epilogue follows Serpentor’s defeat. Combat freezes during cutscenes.
 
-At the parked convoy press E: the leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. The final sky-gate assault replaces the RAM with an A.W.E. Striker. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Guided Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields H.I.S.S. tanks, Stinger rocket jeeps, Ferret ATVs and A.S.P. cannon pods.
+At the parked convoy press E: the leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. The final sky-gate assault replaces the RAM with an A.W.E. Striker. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Burst Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields H.I.S.S. tanks, Stinger rocket jeeps, Ferret ATVs and A.S.P. cannon pods.
 
 Local synthesized voice clips call “YO JOE!”, “COOBRAAAA!” and “COOOBRAAA-LALALALALA!” at mission starts and enemy encounters. These clips are generated with eSpeak NG and chorus processing, and play even when the browser has no speech voices installed. Narration uses browser speech synthesis where available; readable dialogue always remains. Soundtrack has a voice toggle and a battle-cry test. Master mute stops voices as well as music/effects. No official actor recordings are bundled.
 
@@ -180,7 +180,7 @@ Every third defeated enemy, and every defeated boss, leaves a painted **health p
 
 ## Dodgeable Rattler fire
 
-Rattler bullets and missiles keep their launch velocity in horizontal position, altitude and depth. They cannot steer toward the helicopter after firing. A missile-volley warning marks a fixed position and stays there; moving away during the warning or after launch dodges the volley. Ground strafing missiles follow the same rule. Player guided missiles and flare cooldowns remain available. Regression tests check fixed enemy velocities through helicopter movement, frozen warning markers, real stationary-target damage and successful dodging.
+Rattler bullets and missiles keep their launch velocity in horizontal position, altitude and depth. They cannot steer toward the helicopter after firing. A missile-volley warning marks a fixed position and stays there; moving away during the warning or after launch dodges the volley. Ground strafing missiles follow the same rule. Tomahawk cannons and missiles travel horizontally at launch height. Move vertically to line up the shot. Regression tests check fixed enemy velocities through helicopter movement, frozen warning markers, real stationary-target damage and successful dodging.
 
 `npm run test:rattler` checks the actual flight controls against a frozen warning marker and verifies that live enemy bullet/missile velocities cannot change when the helicopter moves.
 
@@ -225,3 +225,13 @@ All twelve Joes use four painted full-body punch poses: guard, wind-up, extensio
 A separate six-shot-style **grenade launcher** can drop from infantry alongside existing weapons. Pick it up, use **J** to launch arcing explosive rounds, and **B** to cycle available weapons. It has its own ammunition, resupplied by ammo packs. **K** still throws a hand grenade. The grenade launcher and rocket launcher have separate shaded stocks/tubes, grips, sights and open muzzles; grenade launchers have a revolving drum. Grenade rounds have gravity and detonate on direct hits, landing or fuse expiry.
 
 `npm run test:air-raid` checks all twelve punch poses, level shots in both directions, real glider fire and damage, Dreadnok deployment, launched-grenade ammo and damage, and mobile punch input. Unit tests cover finite escort activation, themed forces, boss endurance, altitude collisions and grenade trajectories. Delayed-art deployment checks include `cobra-gliders.png`, `cobra-details.png`, and all three `punch-*.png` sheets.
+
+## Solo mode
+
+Choose **Solo · 1 Joe** in the roster’s Mode menu. Pick any Joe and deploy. The browser remembers this choice separately from the three-person squad. Solo missions use smaller waves, fewer escorts, reduced enemy health and reduced incoming damage. A fallen solo hero must retry the mission.
+
+- **Q** uses the hero’s signature ability. The dojo keeps its melee and smoke rules.
+- **R** performs a damaging roll on foot or a ram when driving. It recharges in 6 seconds.
+- **T** restores up to 45 HP or 85 armor and grants two seconds of protection. It recharges in 16 seconds.
+
+The Tomahawk uses the regular flight controls in both modes.

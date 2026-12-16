@@ -1,4 +1,4 @@
-import {depthScale,viewBounds} from './depth.js';
+import {depthScale,viewBounds,projectPoint} from './depth.js';
 import {aimProjectile} from './projectiles.js';
 export const AIRFIELD_X=3000,RATTLER_WORLD_X=3520,CRAFT_MAX_HP=220,RATTLER_MAX_HP=6800;
 export const FLIGHT_BOUNDS={left:233,right:790,top:210,bottom:625};
@@ -25,22 +25,14 @@ export function updateBoarding(enc,player,squad,dt){
  }
 }
 function projectile(enc,{x,y,vx,vy,team,kind='bullet',damage=5,life=4,homing=0,lane=650,vlane=0}){const p={id:++enc.serial,x,y,vx,vy,team,kind,damage,life,homing,lane,vlane,age:0};enc.projectiles.push(p);return p;}
-function aimed(enc,x,y,target,speed,team,kind,damage,spread=0,lane=650){const angle=Math.atan2(target.y-y,target.x-x)+spread,p=projectile(enc,{x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,team,kind,damage,lane,life:kind==='missile'?7:3.5,homing:kind==='missile'&&team==='friendly'?6:0});if(target.lane!=null)aimProjectile(p,{x:target.x,y:target.y,ground:target.lane},0);return p;}
+function aimed(enc,x,y,target,speed,team,kind,damage,spread=0,lane=650){const angle=Math.atan2(target.y-y,target.x-x)+spread,p=projectile(enc,{x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,team,kind,damage,lane,life:kind==='missile'?7:3.5,homing:0});if(target.lane!=null)aimProjectile(p,{x:target.x,y:target.y,ground:target.lane},0);return p;}
 function event(enc,type,x,y,ground=null){enc.events.push({type,x,y,ground});}
 function blast(enc,x,y,size=50,color='orange',ground=null){enc.effects.push({x,y,size,color,ground,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y,ground);}
-function steer(p,target,dt,turn){
- const angle=Math.atan2(p.vy,p.vx),desired=Math.atan2(target.y-p.y,target.x-p.x);
- let delta=(desired-angle+Math.PI*3)%(Math.PI*2)-Math.PI;delta=clamp(delta,-turn*dt,turn*dt);
- const speed=Math.hypot(p.vx,p.vy),next=angle+delta;p.vx=Math.cos(next)*speed;p.vy=Math.sin(next)*speed;
-}
 function moveProjectiles(enc,dt,ground=false){
  for(const p of enc.projectiles){
   p.life-=dt;p.age+=dt;if(p.life<=0)continue;
-  // Only the player's guided missiles steer. Every Rattler round keeps
-  // the velocity and depth trajectory assigned when it was fired.
-  if(p.team==='friendly'&&p.kind==='missile'&&p.homing>0){steer(p,{x:enc.rattler.x-35,y:enc.rattler.y},dt,3.8);if(!ground)p.vlane=clamp(((enc.rattler.lane??650)-p.lane)*4,-220,220);p.homing-=dt;}
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.lane+=(p.vlane||0)*dt;if(p.lane<495||p.lane>750){p.life=0;continue;}
-  if(!ground&&p.team==='friendly'&&Math.abs(p.lane-(enc.rattler.lane??650))<55&&enc.rattler.hp>0&&Math.abs(p.x-enc.rattler.x)<190&&Math.abs(p.y-enc.rattler.y)<62){
+  if(!ground&&p.team==='friendly'&&enc.rattler.hp>0&&Math.abs(p.x-enc.rattler.x)<190&&Math.abs(projectPoint(p.x,p.y,p.lane).y-projectPoint(enc.rattler.x,enc.rattler.y,enc.rattler.lane).y)<72){
    const critical=Math.hypot(p.x-(enc.rattler.x+(enc.rattler.dir||-1)*120),p.y-(enc.rattler.y+10))<42;
    enc.rattler.hp=Math.max(0,enc.rattler.hp-p.damage*(critical?1.5:1));enc.rattler.hitTime=.1;event(enc,'rattler-hit',p.x,p.y,enc.rattler.lane);p.life=0;
    if(p.kind==='missile')blast(enc,p.x,p.y,65,'orange',enc.rattler.lane);else enc.effects.push({x:p.x,y:p.y,ground:enc.rattler.lane,size:9,color:'lime',life:.12,max:.12});
@@ -80,20 +72,20 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
  const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
  c.vx+=(dx*370-c.vx)*Math.min(1,dt*7);c.vy+=(dy*285-c.vy)*Math.min(1,dt*7);
  c.x=clamp(c.x+c.vx*dt,FLIGHT_BOUNDS.left,FLIGHT_BOUNDS.right);c.lane=clamp((c.lane??650)+c.vy*dt,500,745);const climb=Number(keys.has(' '))-Number(keys.has('c'));c.altitude=clamp((c.altitude??200)+climb*150*dt,120,310);c.y=clamp(c.lane-c.altitude,FLIGHT_BOUNDS.top,FLIGHT_BOUNDS.bottom);const visible=viewBounds(c.lane,0,1440,215*depthScale(c.lane)+18);c.x=clamp(c.x,Math.max(FLIGHT_BOUNDS.left,visible.left),Math.min(FLIGHT_BOUNDS.right,visible.right));
- if(fire&&c.gunCooldown<=0){for(const offset of[-7,7])aimed(enc,c.x+c.dir*205,c.y+90+offset,{x:r.x,y:r.y,lane:r.lane},1100,'friendly','bullet',11,0,c.lane);c.shotsFired+=2;c.gunCooldown=.1;event(enc,'gun',c.x+c.dir*205,c.y+90,c.lane);}
- if(missile&&c.missileCooldown<=0){aimed(enc,c.x-c.dir*110,c.y+30,{x:r.x,y:r.y,lane:r.lane},520,'friendly','missile',260,0,c.lane);c.missilesFired++;c.missileCooldown=1.1;event(enc,'missile',c.x-c.dir*110,c.y+30,c.lane);}
+ if(fire&&c.gunCooldown<=0){for(const offset of[-7,7])projectile(enc,{x:c.x+c.dir*205,y:c.y+90+offset,vx:c.dir*1100,vy:0,team:'friendly',damage:22,lane:c.lane});c.shotsFired+=2;c.gunCooldown=.1;event(enc,'gun',c.x+c.dir*205,c.y+90,c.lane);}
+ if(missile&&c.missileCooldown<=0){projectile(enc,{x:c.x-c.dir*110,y:c.y+30,vx:c.dir*720,vy:0,team:'friendly',kind:'missile',damage:430,lane:c.lane});c.missilesFired++;c.missileCooldown=1.1;event(enc,'missile',c.x-c.dir*110,c.y+30,c.lane);}
  if(flares&&c.flareCooldown<=0){
   c.flareCooldown=3;c.protection=Math.max(c.protection,.45);c.flaresUsed++;
-  for(const p of enc.projectiles)if(p.team==='enemy'&&p.kind==='missile'){p.homing=0;if(distance(p,c)<520){p.life=0;blast(enc,p.x,p.y,20,'orange',p.lane);}}
+  for(const p of enc.projectiles)if(p.team==='enemy'&&p.kind==='missile'){if(distance(p,c)<520){p.life=0;blast(enc,p.x,p.y,20,'orange',p.lane);}}
   for(let i=0;i<8;i++)enc.effects.push({x:c.x-110-i*15,y:c.y+Math.sin(i*2)*45,ground:c.lane,size:18,color:'lime',life:.8,max:.8});r.lockTime=0;event(enc,'flare',c.x,c.y);
  }
  r.phase=r.hp/r.max>.65?'STRAFING':r.hp/r.max>.3?'MISSILE SWARM':'AFTERBURNER';
  r.gunTimer-=dt;r.missileTimer-=dt;
  if(r.gunTimer<=0){
   for(const spread of[-.025,.025])aimed(enc,r.x+r.dir*218,r.y+53,{x:c.x,y:c.y,lane:c.lane},r.phase==='AFTERBURNER'?490:420,'enemy','bullet',5,spread,r.lane);
-  r.shotsFired+=2;event(enc,'enemy-gun',r.x+r.dir*218,r.y+53,r.lane);r.gunTimer=r.phase==='AFTERBURNER'?.23:.34;
+  r.shotsFired+=2;event(enc,'enemy-gun',r.x+r.dir*218,r.y+53,r.lane);r.gunTimer=r.phase==='AFTERBURNER'?.36:.52;
  }
- if(r.missileTimer<=0&&r.lockTime<=0){r.lockTime=.9;r.lockTarget={x:c.x,y:c.y,lane:c.lane};r.missileTimer=r.phase==='STRAFING'?4:2.9;event(enc,'warning',c.x,c.y);}
+ if(r.missileTimer<=0&&r.lockTime<=0){r.lockTime=.9;r.lockTarget={x:c.x,y:c.y,lane:c.lane};r.missileTimer=r.phase==='STRAFING'?5:3.6;event(enc,'warning',c.x,c.y);}
  if(r.lockTime>0){r.lockTime-=dt;if(r.lockTime<=0){for(const [offset,launchY]of[[-25,r.y+65],[75,r.y+73]])aimed(enc,r.x+offset,launchY,r.lockTarget,245,'enemy','missile',24,0,r.lane);r.missilesFired+=2;event(enc,'enemy-missile',r.x+20,r.y+70);}}
  moveProjectiles(enc,dt);
  if(r.hp<=0){enc.phase='victory';enc.projectiles=[];enc.destroyTime=0;blast(enc,r.x,r.y,180,'orange',r.lane);}

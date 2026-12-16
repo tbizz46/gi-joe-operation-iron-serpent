@@ -1,9 +1,9 @@
 import {advanceRunningGear} from './vehicle-wheels.js';
-import {aimProjectile} from './projectiles.js';
+
 import {advanceMotion} from './motion-state.js';
 import {hero} from './roster.js';
 export const VEHICLES={awe:{name:'A.W.E. STRIKER',art:6,max:240,speed:425,interval:.095,damage:27,muzzle:130,height:184,width:280},ferret:{name:'COBRA FERRET',art:4,max:190,speed:410,interval:.15,damage:18,muzzle:110,height:112,width:225},asp:{name:'COBRA A.S.P.',art:5,max:350,speed:120,interval:.5,damage:55,muzzle:120,height:210,width:245},vamp:{name:'VAMP',art:0,max:260,speed:375,interval:.11,damage:29,muzzle:9,height:190,width:290},mobat:{name:'MOBAT',art:1,max:380,speed:270,interval:.55,damage:120,muzzle:174,height:109,width:340},ram:{name:'RAM',art:2,max:200,speed:450,interval:.065,damage:21,muzzle:28,height:65,width:205}};
-export const VEHICLE_SPECIALS={sarge:'ARMOR LOCK',duke:'RALLY OVERDRIVE',scarlett:'GUIDED SALVO',snake:'EMP DASH',roadblock:'CANNON STORM',flint:'BREACHING SALVO',ladyjaye:'ARMOR PIERCER',gungho:'CONCUSSION BURST',beachhead:'STEALTH DRIVE',shipwreck:'DEPTH MINES',stalker:'TARGET SCAN',doc:'FIELD REPAIR',jinx:'MISSILE DEFLECT'};
+export const VEHICLE_SPECIALS={sarge:'ARMOR LOCK',duke:'RALLY OVERDRIVE',scarlett:'BURST SALVO',snake:'EMP DASH',roadblock:'CANNON STORM',flint:'BREACHING SALVO',ladyjaye:'ARMOR PIERCER',gungho:'CONCUSSION BURST',beachhead:'STEALTH DRIVE',shipwreck:'DEPTH MINES',stalker:'TARGET SCAN',doc:'FIELD REPAIR',jinx:'MISSILE DEFLECT'};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function assignVehicles(state){[state,...state.squad].forEach((a,i)=>{const l=state.loadouts[a.hero];l.vehicleType=(state.stage===9?['vamp','mobat','awe']:['vamp','mobat','ram'])[i];l.vehicleHP=VEHICLES[l.vehicleType].max;});state.convoy={phase:'parked',timer:0,crewAboard:0,missileCooldown:0,boostCooldown:0};}
 export function canBoardConvoy(s){return s.convoy?.phase==='parked'&&Math.abs(s.x-450)<220&&Math.abs(s.ground-650)<110&&s.air<5;}
@@ -14,13 +14,14 @@ export function driveConvoy(s,keys,dt,{boost=false}={}){
  if(boost&&c.boostCooldown<=0){c.boostTime=.7;c.boostCooldown=3;}
  c.boostTime=Math.max(0,(c.boostTime||0)-dt);s.invulnerable=c.boostTime>.35;s.duck=false;s.rollTime=0;s.air=0;
  let dx=Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dy=Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp'));const n=Math.hypot(dx,dy)||1;
+ if(s.rushTime>0){dx=s.ramDir;dy=0;}
  const speed=VEHICLES[s.loadouts[s.hero].vehicleType].speed*(c.boostTime>0?1.6:1),ox=s.x,og=s.ground;
  s.x=clamp(s.x+dx/n*speed*dt,160,s.worldWidth-170);s.ground=clamp(s.ground+dy/n*speed*.65*dt,520,735);s.y=s.ground;s.vy=0;advanceMotion(s,Math.hypot(s.x-ox,s.ground-og),dt,s.ground);advanceRunningGear(s,ox,og);
  s.squad.forEach((a,i)=>{if(a.hp===0||a.death||a.dead)return;const ax=a.x,ag=a.ground;a.x+=(s.x-(i+1)*205-a.x)*Math.min(1,dt*5);a.ground=clamp(a.ground+(s.ground+(i===0?-65:35)-a.ground)*Math.min(1,dt*5),520,735);a.y=a.ground;a.vy=0;a.air=0;advanceMotion(a,Math.hypot(a.x-ax,a.ground-ag),dt,a.ground);advanceRunningGear(a,ax,ag);});
 }
 export function vehicleShot(s,a,missile=false){
- const v=VEHICLES[s.loadouts[a.hero].vehicleType];const bullet={x:a.x+a.dir*v.muzzle,y:a.y-v.height,lane:a.ground,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};
- const target=s.focus||s.enemies.filter(e=>e.hp>0&&!e.reserve&&(e.x-a.x)*a.dir>0&&Math.abs(e.x-a.x)<1200&&Math.abs(e.ground-a.ground)<100).sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)aimProjectile(bullet,target,target.glider?55:target.chariot?(target.hover||75)+50:100);return bullet;
+ const v=VEHICLES[s.loadouts[a.hero].vehicleType];const bullet={x:a.x+a.dir*v.muzzle,y:a.y-v.height,lane:a.ground,vy:0,vlane:0,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};
+ return bullet;
 }
 export function activateVehicleSpecial(s,a,hooks){
  const def=hero(a.hero),l=s.loadouts[a.hero];if(a.hp===0||a.death||!a.mounted||l.specialCooldown>0)return false;l.specialCooldown=def.cooldown;l.specialUses++;a.specialTime=1.2;a.specialPending=false;hooks.effect(a.x,a.y-70,def.color,30);

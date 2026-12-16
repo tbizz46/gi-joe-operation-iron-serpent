@@ -24,4 +24,12 @@ test('soldiers face gliders without lifting their shots in either direction',()=
 });
 test('grenade launcher pickup consumes its own ammo, has a visible muzzle and gravity bends its rounds',()=>{const l=newLoadout();collectDrop(l,{kind:'grenade'});assert.equal(l.weapon,'grenade');const b=createGunshot({x:500,y:650,ground:650,dir:1},spendRound(l));assert(b.grenade&&!b.rocket);assert.equal(l.ammo.grenade,11);b.gravity=320;b.vy=-100;const y=b.y;advanceProjectile(b,.1);assert(b.y<y&&b.vy>-100);advanceProjectile(b,1);assert(b.vy>0);assert.equal(createDrop({x:600,ground:650},6).kind,'grenade');collectDrop(l,{kind:'ammo'});assert.equal(l.ammo.grenade,15);});
 
-test('mounted Joe cannons can also intercept hang gliders at the visible pilot altitude',()=>{for(const type of ['vamp','mobat','ram','awe']){const s={hero:'duke',x:600,y:650,ground:650,dir:1,loadouts:{duke:{vehicleType:type}},enemies:[{x:1050,y:390,ground:650,glider:true,hp:240}]},b=vehicleShot(s,s),t=(1050-b.x)/b.vx;advanceProjectile(b,t);assert(Math.abs(b.y-335)<1e-6);assert(bulletHits(s.enemies[0],b));}});
+test('mounted shots stay at launch height even with a focused airborne target',()=>{
+ for(const type of ['vamp','mobat','ram','awe'])for(const missile of [false,true]){
+  const focus={x:1050,y:390,ground:570,glider:true,hp:240};
+  const s={hero:'duke',x:600,y:650,ground:650,dir:1,loadouts:{duke:{vehicleType:type}},enemies:[focus],focus};
+  const b=vehicleShot(s,s,missile),height=b.y;
+  advanceProjectile(b,(1050-b.x)/b.vx);
+  assert.equal(b.y,height);assert.equal(b.lane,650);assert(!bulletHits(focus,b));
+ }
+});

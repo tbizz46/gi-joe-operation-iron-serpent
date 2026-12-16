@@ -3,11 +3,11 @@ import {unprojectX,viewBounds} from './depth.js';
 // Stage-authored enemies enter in finite, alternating left/right waves.
 // Keeping reserves in the enemy list also keeps campaign clear checks honest.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export function prepareEncounters(enemies,stage,width){
+export function prepareEncounters(enemies,stage,width,waveSize=4){
  const troops=enemies.filter(e=>!e.boss&&!e.bodyguard);
  for(const e of enemies.filter(e=>!e.boss&&!e.dojoGuard))e.reserve=true;
  for(const e of enemies.filter(e=>e.boss))if(e.power==='pythona')e.attackSide=-1;else if(e.power==='nemesis')e.attackSide=1;
- return {wave:0,total:Math.ceil(troops.length/4),queue:troops,active:[],lock:null,timer:0,cue:0,spawned:{left:0,right:0},nextX:0,stage,width};
+ return {wave:0,waveSize,total:Math.ceil(troops.length/waveSize),queue:troops,active:[],lock:null,timer:0,cue:0,spawned:{left:0,right:0},nextX:0,stage,width};
 }
 export function updateEncounters(state,dt,screenWidth=1440){
  const d=state.encounters;if(!d)return null;
@@ -29,7 +29,7 @@ export function updateEncounters(state,dt,screenWidth=1440){
  if(d.lock){const bounds=viewBounds(state.ground,d.lock.left,screenWidth,110);state.x=clamp(state.x,Math.max(100,bounds.left),Math.min(state.worldWidth-100,bounds.right));return null;}
  if(!d.queue.length||state.x<d.nextX||state.convoy&&!state.mounted)return null;
  const left=clamp(state.camera,0,Math.max(0,state.worldWidth-screenWidth));
- d.lock={left,right:left+screenWidth};d.wave++;d.active=d.queue.splice(0,4);d.cue=2.8;
+ d.lock={left,right:left+screenWidth};d.wave++;d.active=d.queue.splice(0,d.waveSize);d.cue=2.8;
  d.active.forEach((e,i)=>{const side=i%2===0?-1:1;e.reserve=false;e.entering=true;e.attackSide=side;e.arenaLeft=left+90;e.arenaRight=left+screenWidth-90;e.entryLeft=left+75;e.entryRight=left+screenWidth-75;e.ground=clamp(state.ground+(i%3-1)*55,525,725);e.x=unprojectX(side<0?-115-Math.floor(i/2)*85:screenWidth+115+Math.floor(i/2)*85,e.ground,left);e.y=e.ground-(e.glider?230:0);e.vy=0;e.fire=2.4+i*.3;e.jumpTimer=2+i*.3;d.spawned[side<0?'left':'right']++;});
  return 'ambush';
 }

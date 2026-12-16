@@ -22,11 +22,11 @@ export function readRecord(storage){
 }
 export function beginOperation(s,level){
   const rules=levels[level], [title,kind]=assignments[s.stage];
-  for(const e of s.enemies)e.hp=e.max=Math.round(e.max*rules.health);
+  for(const e of s.enemies)e.hp=e.max=Math.round(e.max*rules.health*(s.solo?(e.boss?.68:.8):1));
   if(s.encounter){
-    s.encounter.incoming=rules.incoming;
+    s.encounter.incoming=rules.incoming*(s.solo?.72:1);
     const r=s.encounter.rattler;
-    r.hp=r.max=Math.round(r.max*rules.health);
+    r.hp=r.max=Math.round(r.max*rules.health*(s.solo?.7:1));
   }
   const end=Math.min(s.worldWidth-400, s.stage===3?2850:s.worldWidth*.67);
   s.op={level,title,kind,start:s.elapsed,base:s.score,chain:0,until:0,peak:0,count:0,
