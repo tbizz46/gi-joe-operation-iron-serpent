@@ -10,7 +10,34 @@ export const meleeArtReady=Promise.all([load('hero-kick.png'),load('melee21.png'
  for (const frame of [...Object.values(kicks), ...Object.values(bosses).flat(), ...Object.values(punches).flat()]) inkFrame(frame);
  ready=true;});
 export const meleeArtStatus=()=>({ready,samples:Object.fromEntries(Object.entries(samples).map(([i,s])=>[i,{...s}]))});
-function anchor(im){return im.width*.27;}
+// The kick sheet has one fully extended pose per operative. Hinge the
+// lower leg at the knee pad, keeping the boot and shin rigid together.
+function drawKick(c,index,h,p,finishing){
+ if(p<.12||p>.89){drawGuard(c,index,h,0,0);return;}
+ const im=kicks[index],w=im.width*h/im.height;
+ const kneeX=w*.605,kneeY=h*.457,r=h*.056;
+ const t=Math.min(1,(p-.12)/.39,(.89-p)/.34);
+ const extension=t*t*(3-2*t),angle=(1-extension)*1.67;
+ const anchor=w*.27;
+ c.save();c.translate(-anchor,-h);
+ // The rounded overlap conceals the joint as the shin unfolds.
+ c.save();c.beginPath();c.rect(0,0,kneeX+1,h);
+ c.moveTo(kneeX+r,kneeY);c.arc(kneeX,kneeY,r,0,Math.PI*2);
+ c.clip();c.drawImage(im,0,0,w,h);c.restore();
+ c.save();c.translate(kneeX,kneeY);c.rotate(angle);c.translate(-kneeX,-kneeY);
+ c.beginPath();c.rect(kneeX-1,0,w-kneeX+1,h);
+ c.moveTo(kneeX+r,kneeY);c.arc(kneeX,kneeY,r,0,Math.PI*2);
+ c.clip();c.drawImage(im,0,0,w,h);c.restore();
+ if(finishing&&p>.26&&p<.59){
+  c.lineCap='round';c.lineWidth=2;
+  for(let i=0;i<3;i++){
+   c.beginPath();c.strokeStyle='rgba(255,223,143,'+(.72-i*.18)+')';
+   c.arc(kneeX,kneeY,(w-kneeX)*(1.02-i*.09),angle-.09,angle+.32+i*.16);
+   c.stroke();
+  }
+ }
+ c.restore();
+}
 export function drawGuard(c,index,h,phase,run){
  const im=punches[index][0],s=h/im.height;
  const bob=run*Math.abs(Math.sin(phase))*h*.048;
@@ -20,7 +47,7 @@ export function drawMelee(c,original,index,x,y,height,dir,motion){
  const a=motion.melee;if(!a||!ready)return false;const progress=Math.min(.999,a.time/a.duration),kick=a.kind==='kick';samples[index]={kind:a.kind,progress,calls:(samples[index]?.calls||0)+1};
  c.save();c.translate(x,y);c.scale(dir,1);c.translate(Math.sin(progress*Math.PI)*height*.07,0);
  if(bosses[index]){const frame=(kick?4:0)+Math.min(3,Math.floor(progress*4)),im=bosses[index][frame],reference=Math.max(...bosses[index].map(p=>p.height)),scale=height/reference;c.drawImage(im,-im.width*.38*scale,-im.height*scale,im.width*scale,im.height*scale);}
- else if(kick&&kicks[index]){const im=kicks[index],scale=height/im.height;c.rotate(-Math.sin(progress*Math.PI)*.04);c.drawImage(im,-anchor(im)*scale,-height,im.width*scale,height);}
+ else if(kick&&kicks[index])drawKick(c,index,height,progress,motion.combo&&motion.combo.step===motion.combo.pattern.length-1);
  else if(punches[index]){
   const frames=punches[index],frame=Math.min(3,Math.floor(progress*4)),im=frames[frame],scale=height/Math.max(...frames.map(f=>f.height));
   // Register by head centre so the fist can extend without shifting the body.

@@ -5,7 +5,7 @@ function puff(s,a){
  s.smokeClouds.push({x:a.x,ground:a.ground,age:0});
 }
 export function disappear(s,a){
- if(!(ninja(a)||a.power==='shadow')||a.smokeCooldown>0||a.hp<=0||a.hidden||a.mounted||a.death||a.specialTime>0||(a.boss&&a.melee)||a.flipTime>0)return false;
+ if(!(ninja(a)||a.power==='shadow')||a.smokeCooldown>0||a.hp<=0||a.hidden||a.mounted||a.death||a.combo||a.specialTime>0||(a.boss&&a.melee)||a.flipTime>0)return false;
  puff(s,a);
  a.smokeTime=a.boss?1.05:2;
  a.smokeCooldown=a.boss?6:8;

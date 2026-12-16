@@ -1,0 +1,87 @@
+import {triangle} from './target-pose.js';
+import {HERO_HEIGHT} from './depth.js';
+
+// Offsets are relative to the height of the painted figure, facing right.
+// Foot position is independent of breathing, recoil and direction of travel.
+const quick=new Set(['jinx','snake','scarlett','ladyjaye']);
+const heavy=new Set(['roadblock','sarge','gungho']);
+const profiles=new Map();
+export function stancePoint(hero,x,y,brace=0){
+ const bend=quick.has(hero)?.086:heavy.has(hero)?.064:.073;
+ const spread=heavy.has(hero)?.068:.052;
+ const side=Math.max(-1,Math.min(1,(x+.045)*11));
+ // The two legs bend around separate knees. The jacket overlaps the hips,
+ // and the arms and rifle translate as a single rigid part of the torso.
+ const joints=[
+  [0,.132+.022*brace,0],
+  [.17,.1+.022*brace,0],
+  [.23,.079+.019*brace,0],
+  [.42,.079+.019*brace,0],
+  [.51,.004,bend*.08],
+  [.56,-.016,bend*.14],
+  [.69,.062+side*.024,bend*.44],
+  [.76,.047+side*.033,bend*.6],
+  [.91,side*spread,bend],
+  [1,side*spread,bend]
+ ];
+ for(let i=1;i<joints.length;i++){
+  const [top,dx,dy]=joints[i-1],[end,ex,ey]=joints[i];
+  if(y<=end){
+   const f=(y-top)/(end-top);
+   return {x:x+dx+(ex-dx)*f,y:(y-dy-(ey-dy)*f)/(1-bend)};
+  }
+ }
+ return {x,y};
+}
+
+function bake(im,id,brace){
+ const anchor=(im.stanceAnchor??.5)*im.width,h=im.height;
+ const pad=Math.ceil(.19*h),canvas=document.createElement('canvas');
+ canvas.width=im.width+2*pad;canvas.height=h;
+ const c=canvas.getContext('2d');
+ const ys=[0,.17,.23,.42,.51,.56,.69,.76,.91,1];
+ const xs=[0,anchor-h*.14,anchor+h*.05,im.width];
+ const rows=ys.map(y=>xs.map(x=>{
+  const v=stancePoint(id,(x-anchor)/h,y,brace);
+  return {uv:{x,y:y*h},p:{x:anchor+pad+v.x*h,y:v.y*h}};
+ }));
+ const face=(a,b,d)=>triangle(c,im,a.uv,b.uv,d.uv,a.p,b.p,d.p);
+ for(let j=1;j<rows.length;j++)for(let i=1;i<xs.length;i++){
+  const a=rows[j-1][i-1],b=rows[j-1][i],d=rows[j][i-1],e=rows[j][i];
+  face(a,b,d);face(b,e,d);
+ }
+ return {canvas,anchor:anchor+pad};
+}
+
+// Find the end of each painted rifle once. The characters carry them at
+// slightly different heights. The flash and projectile use the same socket.
+export function registerFighter(im,id){
+ if(!im?.getContext)return;
+ const w=im.width,h=im.height,top=Math.floor(.23*h),bottom=Math.floor(.415*h);
+ const {data}=im.getContext('2d').getImageData(0,top,w,bottom-top);
+ let tip=0,sum=0,n=0;
+ for(let i=3;i<data.length;i+=4){
+  if(data[i]<200)continue;
+  const x=(i>>2)%w;
+  if(x>tip){tip=x;sum=0;n=0;}
+  if(x===tip){sum+=top+Math.floor((i>>2)/w);n++;}
+ }
+ if(!n)return;
+ const x=(tip-w*(im.stanceAnchor??.5))/h,y=sum/n/h;
+ const socket=stancePoint(id,x,y,1);
+ profiles.set(id,{im,frames:[],reach:socket.x*HERO_HEIGHT,rise:(1-socket.y)*HERO_HEIGHT});
+}
+export function weaponSocket(a){
+ if(!a.hero||a.duck||a.air>1||a.rollTime||a.mounted)return null;
+ if(a.run>.03)return {reach:64,rise:122};
+ return profiles.get(a.hero);
+}
+export function drawReadyPose(c,im,height,motion){
+ const profile=profiles.get(motion.hero);
+ if(!profile||profile.im!==im||motion.aim&&!motion.aim.level)return false;
+ const step=Math.min(2,Math.ceil((motion.braceTime||0)*5));
+ const {canvas,anchor}=profile.frames[step]??=bake(im,motion.hero,step/2);
+ const rise=step?0:Math.sin((motion.clock||0)*1.45)*1.5;
+ c.drawImage(canvas,-anchor*height/im.height,-height-rise,canvas.width*height/im.height,height+rise);
+ return true;
+}

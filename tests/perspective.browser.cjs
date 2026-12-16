@@ -17,7 +17,8 @@ const base=process.env.GAME_URL||'http://127.0.0.1:3000';
  for(const b of s.projectiles){
   assert.equal(b.vlane,0);
   assert.equal(b.lane,b.enemy?620:745);
-  assert.equal(b.y,b.lane-104);
+  if(b.enemy)assert.equal(b.y,b.lane-104);
+  else assert(Math.abs(b.lane-b.y-120)<12);
  }
  await p.keyboard.down('w');
  await p.waitForFunction(()=>gameSnapshot().ground<=626);

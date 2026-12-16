@@ -10,4 +10,5 @@ export function projectPoint(x,y,ground=650,camera=0){return {x:x-camera,y:proje
 export function unprojectX(screenX,ground=650,camera=0){return camera+screenX;}
 export function viewBounds(ground,camera,width=1440,margin=100){return {left:unprojectX(margin,ground,camera),right:unprojectX(width-margin,ground,camera)};}
 export function depthOrder(items){return items.sort((a,b)=>a.lane-b.lane||(a.order??0)-(b.order??0));}
-export function characterHeight(entity){return (entity.sprite===22?205:entity.boss?181:entity.vehicle?165:entity.hero?169:156)*depthScale(entity.ground);}
+export const HERO_HEIGHT=180;
+export function characterHeight(entity){return (entity.sprite===22?205:entity.boss?187:entity.vehicle?165:entity.hero?HERO_HEIGHT:164)*depthScale(entity.ground);}

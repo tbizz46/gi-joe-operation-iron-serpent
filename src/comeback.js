@@ -12,8 +12,9 @@ export function comebackReady(s){
 }
 
 // Apply on activation so an incoming hit can't interrupt the rescue.
-export function tryComeback(s){
- if(!comebackReady(s))return false;
+export function tryComeback(s,ready=comebackReady(s)){
+ // Second Wind may have restored HP between input and resolution.
+ if(!ready||s.comebackCooldown>0)return false;
  s.comebackCooldown=15;
  s.shield=Math.max(s.shield||0,3);
  s.rally=Math.max(s.rally||0,5);

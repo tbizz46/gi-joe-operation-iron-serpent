@@ -4,6 +4,12 @@ import {projectPoint} from './depth.js';
 import {drawRocket} from './combat-fx.js';
 import {WEAPONS} from './arsenal.js';
 export function drawWorldBullet(c,b,camera){
+ if(b.weapon==='bolt'||b.weapon==='javelin'){
+  const p=projectPoint(b.x,b.y,b.lane,camera),spear=b.weapon==='javelin';
+  c.save();c.translate(p.x,p.y);c.scale(Math.sign(b.vx),1);
+  c.fillStyle=spear?'#dbe6ef':'#ffa525';c.fillRect(spear?-105:-46,-2,spear?105:46,4);
+  c.beginPath();c.moveTo(15,0);c.lineTo(0,-7);c.lineTo(0,7);c.fill();c.restore();return;
+ }
  if(b.bio){drawOrganicProjectile(c,b,camera);return;}
  if(b.grenade){const p=projectPoint(b.x,b.y,b.lane,camera);c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(b.vy||0,b.vx));c.scale(p.scale,p.scale);c.fillStyle='#737e42';c.strokeStyle='#17271a';c.lineWidth=2;c.beginPath();c.roundRect(-7,-4,14,8,3);c.fill();c.stroke();c.fillStyle='#e6ba5c';c.fillRect(3,-4,4,8);c.restore();return;}
  if(b.rocket){drawRocket(c,b,camera);return;}

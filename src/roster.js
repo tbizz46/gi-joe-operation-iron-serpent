@@ -1,6 +1,6 @@
 export const ROSTER=[
  {id:'duke',name:'Duke',sprite:0,role:'Squad leader',special:'Rally',detail:'Double squad damage for 8 seconds.',cooldown:14,color:'#b4fa36'},
- {id:'scarlett',name:'Scarlett',sprite:1,role:'Intelligence',special:'Explosive bolt',detail:'Launch an explosive crossbow bolt at the nearest enemy.',cooldown:10,color:'#ffbd56'},
+ {id:'scarlett',name:'Scarlett',sprite:1,role:'Intelligence',special:'Explosive bolt',detail:'Fire an explosive bolt straight along your lane.',cooldown:10,color:'#ffbd56'},
  {id:'snake',name:'Snake Eyes',sprite:2,role:'Commando',special:'Blade dash',detail:'Dash through enemies with a protected sword strike.',cooldown:11,color:'#dbe8ff'},
  {id:'roadblock',name:'Roadblock',sprite:6,role:'Heavy gunner',special:'Suppression',detail:'Unleash a wide burst and stun nearby enemies.',cooldown:13,color:'#ffd96c'},
  {id:'flint',name:'Flint',sprite:7,role:'Warrant officer',special:'Breach',detail:'Detonate three charges under nearby enemies.',cooldown:12,color:'#ff975c'},

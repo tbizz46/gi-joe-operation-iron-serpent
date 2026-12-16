@@ -36,14 +36,21 @@ export function advanceSpecial(state,actor,dt,hooks){
   case 'duke':
    state.rally=8;break;
   case 'scarlett':
-   if(target)blast(target.x,target.ground,360,270,.25);
+  case 'ladyjaye': {
+   // Detach the projectile from the performer at the release frame.
+   const spear=def.id==='ladyjaye',dir=actor.dir||1;
+   state.shots.push({x:actor.x+dir*80,y:actor.y-112,lane:actor.ground,
+    vx:dir*(spear?1450:1230),vy:0,vlane:0,life:1.25,enemy:false,
+    weapon:spear?'javelin':'bolt',damage:spear?280:360,
+    struck:spear?new Set():null,blastRadius:spear?0:270});
    break;
+  }
   case 'snake':
    damage(near,270);
    actor.x=Math.min(state.worldWidth-130,Math.max(100,actor.x+actor.dir*300));
    guard(2);break;
   case 'roadblock':
-   for(let i=-2;i<=2;i++)hooks.shot(actor.x+actor.dir*50,actor.y-100,actor.dir,false,60,actor.ground+i*20);
+   for(let i=-2;i<=2;i++)hooks.shot(actor.x+actor.dir*50,actor.y-100+i*20,actor.dir,false,60,actor.ground+i*20);
    stun(3);damage(near,120);break;
   case 'flint':
   case 'shipwreck': {
@@ -55,15 +62,14 @@ export function advanceSpecial(state,actor,dt,hooks){
    }
    break;
   }
-  case 'ladyjaye':
-   if(target)damage(enemies.filter(e=>Math.abs(e.ground-target.ground)<100&&(e.x-actor.x)*(target.x-actor.x)>=0),280);
-   break;
   case 'gungho':
    stun(3.5);damage(near,240);break;
   case 'beachhead':
    state.cloak=5;if(target)damage([target],420);break;
   case 'stalker':
    state.recon=9;
+   // The solo scout needs an opening against melee opponents too.
+   if(state.solo)stun(1.5);
    for(const {ammo} of Object.values(state.loadouts))ammo.rifle=Math.min(600,ammo.rifle+120);
    break;
   case 'doc':
@@ -85,20 +91,28 @@ export function updateBossSpecial(enemy,state,dt,hooks){
  if(enemy.warning){enemy.warning.life-=dt;if(enemy.warning.life>0)return;
   const warning=enemy.warning;enemy.warning=null;enemy.specialTimer=enemy.power==='baroness'?5:enemy.power==='bludd'?8:6.5;enemy.specialUses=(enemy.specialUses||0)+1;
   const dir=state.x<enemy.x?-1:1;
+  // Parallel volleys originate on the attacker's lanes. The warning only
+  // stores a target position for ground effects and movement abilities.
+  function volley(offset,height,damage){
+   const lane=enemy.ground+offset;
+   if(lane<500||lane>745)return null;
+   hooks.shot(enemy.x,enemy.y-height+offset,dir,true,damage,lane);
+   return state.shots.at(-1);
+  }
   if(enemy.power==='tomax'||enemy.power==='xamot'){
    if(enemy.power==='xamot'){
     enemy.x=Math.max(180,Math.min(state.worldWidth-180,warning.x+dir*340));enemy.ground=Math.max(525,Math.min(725,warning.lane+65));enemy.y=enemy.ground;enemy.vy=-540;enemy.flipTime=0;
    }
    const twin=state.enemies.find(e=>e.hp>0&&e!==enemy&&['tomax','xamot'].includes(e.power));
    enemy.enraged=!twin;enemy.specialTimer=twin?5.4:3.8;
-   for(let i=-1;i<=1;i++)hooks.shot(enemy.x,enemy.y-100,state.x<enemy.x?-1:1,true,twin?10:13,warning.lane+i*30);
+   for(let i=-1;i<=1;i++)volley(i*30,100,twin?10:13);
   }
   if(enemy.power==='shadow'){enemy.x=Math.max(160,Math.min(state.worldWidth-150,warning.x));enemy.ground=warning.lane;enemy.y=enemy.ground;enemy.vy=0;enemy.flipTime=0;if(Math.abs(state.x-enemy.x)<150&&Math.abs(state.ground-warning.lane)<45)hooks.hurt(17);}
   if(enemy.power==='bludd'||enemy.power==='destro')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*140,ground:warning.lane,y:warning.lane,life:.65+Math.abs(i)*.2,max:.85,damage:enemy.power==='bludd'?13:16,radius:95,enemy:true});
-  if(enemy.power==='zartan'){enemy.cloak=2.7;for(let i=-1;i<=1;i++)hooks.shot(enemy.x,enemy.y-90,dir,true,8,warning.lane+i*34);}
+  if(enemy.power==='zartan'){enemy.cloak=2.7;for(let i=-1;i<=1;i++)volley(i*34,90,8);}
   if(enemy.power==='firefly')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*135,ground:warning.lane+i*35,y:warning.lane+i*35,life:1.35,max:1.35,damage:20,radius:100,enemy:true});
-  if(enemy.power==='baroness'){hooks.shot(enemy.x,enemy.y-104,dir,true,24,warning.lane);const b=state.shots.at(-1);b.vx=dir*1600;}
-  if(enemy.power==='serpentor')for(let i=-2;i<=2;i++){hooks.shot(enemy.x,enemy.y-90,dir,true,9,warning.lane+i*30);state.shots.at(-1).poison=true;}
-  if(enemy.power==='chariot'){const enraged=enemy.hp<enemy.max*.4;enemy.moveName=enraged?'EMPEROR’S FURY':'CANNON LOCK';for(let i=-2;i<=2;i++)state.charges.push({x:warning.x+i*150,ground:warning.lane+i*15,life:.7+Math.abs(i)*.15,max:1,damage:enraged?34:25,radius:105,enemy:true});for(let i=-2;i<=2;i++){hooks.shot(enemy.x,warning.lane-95,dir,true,enraged?15:11,warning.lane+i*34);state.shots.at(-1).poison=true;}enemy.specialTimer=enraged?3.8:5.5;}
+  if(enemy.power==='baroness'){const b=volley(0,104,24);if(b)b.vx=dir*1600;}
+  if(enemy.power==='serpentor')for(let i=-2;i<=2;i++){const b=volley(i*30,90,9);if(b)b.poison=true;}
+  if(enemy.power==='chariot'){const enraged=enemy.hp<enemy.max*.4;enemy.moveName=enraged?'EMPEROR’S FURY':'CANNON LOCK';for(let i=-2;i<=2;i++)state.charges.push({x:warning.x+i*150,ground:warning.lane+i*15,life:.7+Math.abs(i)*.15,max:1,damage:enraged?34:25,radius:105,enemy:true});for(let i=-2;i<=2;i++){const b=volley(i*34,95,enraged?15:11);if(b)b.poison=true;}enemy.specialTimer=enraged?3.8:5.5;}
  }else if(enemy.specialTimer<=0){enemy.warning={life:enemy.power==='bludd'?1.35:.95,x:state.x,lane:state.ground,name:BOSS_MOVES[enemy.power]};hooks.warn(enemy.name+': '+BOSS_MOVES[enemy.power]);}
 }

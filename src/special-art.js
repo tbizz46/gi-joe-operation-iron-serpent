@@ -87,12 +87,6 @@ export function drawSpecialPose(c,x,y,height,dir,a){
   case 'doc':c.translate(0,-70);crosses(c,q);break;
   case 'snake':case 'beachhead':if(q<.45)arc(c,60,-90,110,65,-.9+q*4,'#f5fbffcc');break;
   case 'roadblock':if(n===2)arc(c,85,-169,37,14,-.58,'#ffdc62');break;
-  case 'ladyjaye':case 'scarlett':{
-   const spear=id==='ladyjaye';
-   c.translate(74+q*(spear?1300:980),-102-42*Math.sin(q*Math.PI));
-   c.fillStyle=spear?'#dbe6ef':'#ffa525';c.fillRect(spear?-105:-46,-2,spear?105:46,4);
-   c.beginPath();c.moveTo(22,0);c.lineTo(0,-7);c.lineTo(0,7);c.fill();break;
-  }
   case 'shipwreck':c.fillStyle='#374454';c.strokeStyle='#ffd05f';c.lineWidth=3;
    c.beginPath();c.arc(46+190*q,-76*(1-q)-100*Math.sin(q*Math.PI),10,0,Math.PI*2);c.fill();c.stroke();break;
  }

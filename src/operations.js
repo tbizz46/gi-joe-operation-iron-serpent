@@ -47,6 +47,7 @@ export function capture(s,dt){
     if(Math.abs(p.x-s.x)>68||Math.abs(p.ground-s.ground)>34){p.progress=0;continue;}
     p.progress=o.kind==='collect'?1:Math.min(1,p.progress+dt/1.2);
     if(p.progress===1){
+      if(s.solo)s.soloCooldowns=s.soloCooldowns.map(cd=>Math.max(0,cd-5));
       o.count++;s.score+=Math.round(750*levels[o.level].points);
       for(const a of [s,...s.squad]){
         if(a.hp<=0||a.death)continue;

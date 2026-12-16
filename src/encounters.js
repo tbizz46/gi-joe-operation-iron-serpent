@@ -24,8 +24,13 @@ export function updateEncounters(state,dt,screenWidth=1440){
   }
   return joined?'reinforce':null;
  }
+ // A lone operative clears the patrols before the commander joins in.
+ if(state.solo&&d.total){
+  const fighting=d.queue.length>0||d.active.some(e=>e.hp>0);
+  for(const boss of state.enemies)if(boss.boss)boss.reserve=fighting;
+ }
  deployCommanderGuards(state);d.timer+=dt;d.cue=Math.max(0,d.cue-dt);if(!d.total)return null;
- if(d.lock&&d.active.every(e=>e.hp<=0)){const bossNearby=state.enemies.some(e=>e.boss&&e.hp>0&&e.x>d.lock.left-80&&e.x<d.lock.right+80);d.lock=null;d.cue=bossNearby?0:3;d.nextX=Math.min(state.worldWidth-600,Math.max(state.x+650,(d.queue[0]?.x??state.x+1220)-400));return bossNearby?'boss':'clear';}
+ if(d.lock&&d.active.every(e=>e.hp<=0)){const bossNearby=state.enemies.some(e=>e.boss&&!e.reserve&&e.hp>0&&e.x>d.lock.left-80&&e.x<d.lock.right+80);d.lock=null;d.cue=bossNearby?0:3;d.nextX=Math.min(state.worldWidth-600,Math.max(state.x+650,(d.queue[0]?.x??state.x+1220)-400));return bossNearby?'boss':'clear';}
  if(d.lock){const bounds=viewBounds(state.ground,d.lock.left,screenWidth,110);state.x=clamp(state.x,Math.max(100,bounds.left),Math.min(state.worldWidth-100,bounds.right));return null;}
  if(!d.queue.length||state.x<d.nextX||state.convoy&&!state.mounted)return null;
  const left=clamp(state.camera,0,Math.max(0,state.worldWidth-screenWidth));

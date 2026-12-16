@@ -1,4 +1,5 @@
-import {soloEnemies,soloMoves,soloReady,useSoloMove,tickSolo} from './solo.js';
+import {registerFighter,weaponSocket} from './fighting-stance.js';
+import {soloEnemies,soloMoves,soloName,combos,soloReady,useSoloMove,tickSolo} from './solo.js';
 import {crosses} from './special-art.js';
 import {DOJO,ninja,vanished,disappear,tickSmoke} from './ninja.js';
 import {dojoReady,drawFighter,drawSmoke} from './dojo-art.js';
@@ -40,7 +41,7 @@ import {storedTheme,saveTheme} from './theme-storage.js';
 import { GameAudio } from './music.js';
 import { MISSIONS, CAMPAIGN_ORDER, createEnemies } from './campaign.js';
 import { faceEnemy,trackTarget } from './targeting.js';
-import { createEncounter, canBoard, beginBoarding, updateBoarding, updateGroundSiege, updateAirBattle, AIRFIELD_X, RATTLER_WORLD_X } from './air-combat.js';
+import { flightMoves, useFlightMove, createEncounter, canBoard, beginBoarding, updateBoarding, updateGroundSiege, updateAirBattle, AIRFIELD_X, RATTLER_WORLD_X, approachPose } from './air-combat.js';
 import { siegeArtStatus, siegeArtReady, drawCraft, drawHiss, drawRattler, drawSiegeProjectiles, drawAirBattle } from './siege-art.js';
 import { bulletHits } from './combat-math.js';
 import { actionAtlasStatus, actionAtlasReady } from './action-atlas.js';
@@ -63,6 +64,7 @@ const expandedArtworkReady=Promise.all([loadExpandedArtwork(),instructorReady,do
 const gameAudio=new GameAudio(),voices=new BattleVoices();
 let scene=null;
 let mode='intro',previous=0,time=0,state=null,sound=gameAudio.enabled,lastGrenade=false,mouseFire=false,shake=0,pendingJump=false,pendingGrenade=false,pendingRoll=false,pendingBoard=false;
+const specialKeys=['Q','R','T','X'];
 let savedSolo;
 try{savedSolo=localStorage.getItem('joe-solo');}catch{}
 let selection=ROSTER.some(h=>h.id===savedSolo)?[savedSolo]:readSquad(),draft=[...selection],queuedStage=1,overlayResume=false,pendingSpecials=[],pendingSwitch=-1;
@@ -89,7 +91,7 @@ function setStage(stage,{airborne=false}={}){
  record.next=stage;record.level=$('level').value;saveProgress();
  for(const member of [s,...s.squad]){member.smokeTime=0;member.smokeCooldown=0;member.specialTime=0;member.specialPending=false;}
  pendingMelee=null;meleeBuffer=0;s.melee=null;s.meleeCooldown=0;s.death=null;s.convoy=null;s.mounted=false;s.vehicle=false;s.smokeClouds=[];s.stage=stage;s.worldWidth=mission.width;s.dir=1;s.x=560;s.y=G;s.ground=G;s.vy=0;s.rollTime=0;s.rollCooldown=0;s.duck=false;s.air=0;s.invulnerable=false;s.hidden=false;s.transition=0;s.battleCall=false;s.camera=0;s.shots=[];s.bombs=[];
- s.soloCooldowns=[0,0];s.rushTime=0;s.recoveryTime=0;
+ s.combo=null;s.soloCooldowns=soloMoves.map(()=>0);pendingSpecials=[];s.rushTime=0;s.recoveryTime=0;
  s.enemies=createEnemies(stage);
  if(s.solo)s.enemies=soloEnemies(s.enemies);
  s.encounters=prepareEncounters(s.enemies,stage,s.worldWidth,s.solo?2:4);s.comicImpacts=[];s.impactSerial=0;s.hitCount=0;s.drops=[];s.charges=[];s.comebackCooldown=0;s.rally=0;s.cloak=0;s.recon=0;s.shield=0;s.poison=0;
@@ -131,7 +133,7 @@ function setTouchMode(air){
  const fire=document.querySelector('[data-key="j"]');
  fire.textContent=dojo?'PUNCH':'FIRE';fire.setAttribute('aria-label',dojo?'Punch':'Fire');
  if(dojo){missile.textContent='KICK';missile.setAttribute('aria-label','Kick');}
- $('controls-copy').innerHTML=dojo?'<kbd>J / F</kbd> PUNCH · <kbd>K / V</kbd> KICK · <kbd>N</kbd> NINJA SMOKE · <kbd>SHIFT</kbd> ROLL':air?'<kbd>WASD</kbd> FLY IN DEPTH <i>/</i> <kbd>SPACE / C</kbd> CLIMB / DIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> MISSILES <i>/</i> <kbd>SHIFT</kbd> FLARES':drive?'<kbd>WASD</kbd> DRIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> ROCKETS <i>/</i> <kbd>SHIFT</kbd> BOOST':'<kbd>H</kbd> HOLD TO REVIVE <i>/</i> <kbd>WASD</kbd> MOVE <i>/</i> <kbd>SPACE</kbd> JUMP <i>/</i> <kbd>C</kbd> DUCK <i>/</i> <kbd>SHIFT</kbd> ROLL <i>/</i> <kbd>J</kbd> FIRE <i>/</i> <kbd>K</kbd> GRENADE';
+ $('controls-copy').innerHTML=dojo?'<kbd>J / F</kbd> PUNCH · <kbd>K / V</kbd> KICK · <kbd>N</kbd> NINJA SMOKE · <kbd>SHIFT</kbd> ROLL':air?'<kbd>WASD</kbd> FLY IN DEPTH <i>/</i> <kbd>SPACE / C</kbd> CLIMB / DIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> MISSILES <i>/</i> <kbd>SHIFT</kbd> FLARES':drive?'<kbd>WASD</kbd> DRIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> ROCKETS <i>/</i> <kbd>SHIFT</kbd> BOOST':(state?.solo?'':'<kbd>H</kbd> HOLD TO REVIVE <i>/</i> ')+'<kbd>WASD</kbd> MOVE <i>/</i> <kbd>SPACE</kbd> JUMP <i>/</i> <kbd>C</kbd> DUCK <i>/</i> <kbd>SHIFT</kbd> ROLL <i>/</i> <kbd>J</kbd> FIRE <i>/</i> <kbd>K</kbd> GRENADE';
 }
 function updateHud(){
  if(!state)return;const s=state,enc=s.encounter,air=enc&&['launching','flight','victory','defeat'].includes(enc.phase);
@@ -143,7 +145,7 @@ function updateHud(){
   const d=s.encounters;
   const write=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v;};
   write('ops-wave',air?'AIR DUEL':d.lock?'WAVE '+d.wave+' / '+d.total:'HOSTILES  '+s.enemies.filter(e=>e.hp>0).length);
-  const bonus=s.comebackCooldown>12?'COMEBACK · SHIELD + 2× DMG':s.shield>0?'SHIELD '+Math.ceil(s.shield)+'s':s.rally>0?'2× DAMAGE '+Math.ceil(s.rally)+'s':s.cloak>0?'CLOAK '+Math.ceil(s.cloak)+'s':s.recon>0?'RECON '+Math.ceil(s.recon)+'s':'';
+  const bonus=s.comebackCooldown>12?'COMEBACK · SHIELD + 2× DMG':s.shield>0?'SHIELD '+Math.ceil(s.shield)+'s':s.rally>0?'2× DAMAGE '+Math.ceil(s.rally)+'s':s.cloak>0?'CLOAK '+Math.ceil(s.cloak)+'s':s.recon>0?(s.solo?'RECON · 1.5× DMG ':'RECON ')+Math.ceil(s.recon)+'s':'';
   write('ops-goal',air?'Evade the Rattler':bonus||(o.kind==='hold'?'Hold ◆  ':'◆  ')+o.title+'  '+o.count+'/3');
   write('ops-score',(s.elapsed<o.until&&o.chain>1?o.chain+' CHAIN   ':'')+s.score.toLocaleString()+' PTS');
  }
@@ -171,8 +173,11 @@ function consumeSiegeEvents(){
 }
 function advanceParticles(dt){for(const entity of [state,...state.squad,...state.enemies])tickCombatPose(entity,dt);for(const e of [...state.enemies,...state.squad])if(e.death&&!e.hidden)tickDeath(e,dt);state.comicImpacts=state.comicImpacts.filter(e=>(e.life-=dt)>0);if(state.encounter?.comics)state.encounter.comics=state.encounter.comics.filter(e=>(e.life-=dt)>0);for(const p of state.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=450*dt;p.life-=dt;}state.particles=state.particles.filter(p=>p.life>0);}
 function updateSiegeSequence(dt){
- pendingSpecials=[];pendingSwitch=-1;pendingMelee=null;
  const s=state,enc=s.encounter;
+ if(s.solo)for(const i of pendingSpecials){
+  if(useFlightMove(enc,i))radio('TOMAHAWK · '+flightMoves[i].name.toUpperCase());
+ }
+ pendingSpecials=[];pendingSwitch=-1;pendingMelee=null;
  if(enc.phase==='boarding'||enc.phase==='launching'){
   const previousPhase=enc.phase;updateBoarding(enc,s,s.squad,dt);s.invulnerable=true;
   if(enc.phase==='launching'&&previousPhase==='boarding')setTouchMode(true);
@@ -210,9 +215,9 @@ function grenade(){if(state.stage===DOJO||state.grenades<=0)return;state.grenade
 function bossStage(){state.hp=Math.min(HERO_HP,state.hp+30);setStage(2);tone(180,.5,'sawtooth',.08);}
 function finish(win){
  if(mode!=='playing')return;const airLoss=!win&&state.stage===3&&state.encounter?.phase==='defeat';mode=win?'won':'lost';keys.clear();mouseFire=false;
- $('result').classList.remove('hidden');$('result-kicker').textContent=win?'CAMPAIGN COMPLETE':airLoss?'TOMAHAWK DOWN':'SQUAD DOWN';$('result-title').textContent=win?'SERPENTOR DEFEATED.':airLoss?'REGROUP. REARM.':'REGROUP. REDEPLOY.';
+ $('result').classList.remove('hidden');$('result-kicker').textContent=win?'CAMPAIGN COMPLETE':airLoss?'TOMAHAWK DOWN':state.solo?'OPERATIVE DOWN':'SQUAD DOWN';$('result-title').textContent=win?'SERPENTOR DEFEATED.':airLoss?'REGROUP. REARM.':'REGROUP. REDEPLOY.';
  if(win){state.score+=2500;recordClear(state,record,null);saveProgress();best=Math.max(best,state.score);try{localStorage.setItem('strike-best',best);}catch{}gameAudio.setTrack('victory');}
- $('result-copy').textContent=win?`Command center destroyed. Cobra Commander’s Rattler and Serpentor’s Air Chariot destroyed. Cobra-La stopped. ${[squadName(state),...state.squad.map(m=>hero(m.hero).name)].join(', ')} ${state.solo?'is':'are'} clear. Score ${state.score.toLocaleString()} · ${Math.floor(state.elapsed)}s · Best ${best.toLocaleString()}`:airLoss?'The crew can retry the aerial battle immediately. Keep moving, fire J and K, and use Shift flares to break missile locks.':`Move between firing lanes, duck, and roll to evade fire. ${state.kills} hostiles neutralized · Score ${state.score.toLocaleString()}`;
+ $('result-copy').textContent=win?`Command center destroyed. Cobra Commander’s Rattler and Serpentor’s Air Chariot destroyed. Cobra-La stopped. ${[squadName(state),...state.squad.map(m=>hero(m.hero).name)].join(', ')} ${state.solo?'is':'are'} clear. Score ${state.score.toLocaleString()} · ${Math.floor(state.elapsed)}s · Best ${best.toLocaleString()}`:airLoss?'Retry the aerial battle immediately. Keep moving, fire J and K, and use Shift flares to clear nearby missiles.':`Move between firing lanes, duck, and roll to evade fire. ${state.kills} hostiles neutralized · Score ${state.score.toLocaleString()}`;
  $('restart').textContent=airLoss?'RETRY AIR BATTLE ❯❯':win?'REPLAY MISSION ❯❯':'REDEPLOY ❯❯';
  if(win)tone(180,.8,'triangle',.08);
 }
@@ -230,7 +235,7 @@ function hurtOperative(a,amount,dir=-a.dir){
 function hitEnemy(enemy,damage,x,y,dir=Math.sign(enemy.x-state.x)||state.dir){
  if(enemy.hp<=0||enemy.reserve)return;
  if((enemy.hitTime||0)<.16){comicImpact(x,y,enemy.vehicle?'metal':'hit',enemy.ground);gameAudio.event('impact');}registerHit(enemy,dir);if(!enemy.boss)enemy.stun=Math.max(enemy.stun||0,.12);
- gameAudio.reaction(enemy.sprite===21?'pythona':enemy.sprite===22?'nemesis':enemy.sprite===16?'scarlett':'cobra',enemy);enemy.hp-=damage*(state.rally>0?2:1);burst(x,y,'#ffd58a',9,enemy.ground);
+ gameAudio.reaction(enemy.sprite===21?'pythona':enemy.sprite===22?'nemesis':enemy.sprite===16?'scarlett':'cobra',enemy);enemy.hp-=damage*(state.rally>0?2:state.solo&&state.recon>0?1.5:1);burst(x,y,'#ffd58a',9,enemy.ground);
  if(enemy.hp<=0){
   if(enemy.transport)enemy.transport.active=false;
   beginDeath(enemy,{duration:1.35});state.kills++;if(enemy.boss&&gameAudio.enabled)voices.cry('joe',state.elapsed);if(state.stage!==DOJO)state.drops.push(createDrop(enemy,++state.dropSerial,{camera:state.camera,worldWidth:state.worldWidth}));if(state.stage!==DOJO&&shouldDropHealth(enemy,state.dropSerial))state.drops.push(createHealthDrop(enemy,state.dropSerial,{camera:state.camera,worldWidth:state.worldWidth}));award(state,enemy.boss?1500:150);burst(enemy.x,enemy.y-50,'#ffaa44',22,enemy.ground);tone(60,.2,'sawtooth',.05);
@@ -263,8 +268,8 @@ function update(dt){
  const dojo=s.stage===DOJO;
  tickSmoke(s,dt);
  s.elapsed+=dt;
- if(s.convoy?.phase==='boarding'){updateConvoyBoarding(s,dt);if(s.mounted&&s.convoy.phase==='driving'){setTouchMode(false);radio('ALL CREW MOUNTED · WASD drive · J cannons · K rockets · Shift boost · Q/R/T vehicle specials');voices.cry('joe',s.elapsed);}pendingJump=false;pendingRoll=false;pendingGrenade=false;pendingBoard=false;updateHud();return;}
- if(s.convoy?.phase==='parked'&&pendingBoard){boardConvoy(s);pendingBoard=false;return;}
+ if(s.convoy?.phase==='boarding'){pendingSpecials=[];updateConvoyBoarding(s,dt);if(s.mounted&&s.convoy.phase==='driving'){setTouchMode(false);radio(s.solo?'VAMP · J high cannon · K low rocket · X triple salvo':'ALL CREW MOUNTED · WASD drive · J cannons · K rockets · Shift boost · Q/R/T vehicle specials');voices.cry('joe',s.elapsed);}pendingJump=false;pendingRoll=false;pendingGrenade=false;pendingBoard=false;updateHud();return;}
+ if(s.convoy?.phase==='parked'&&pendingBoard&&!s.combo&&!s.rushTime){boardConvoy(s);pendingBoard=false;return;}
  if(!s.battleCall&&s.enemies.some(e=>e.hp>0&&Math.abs(e.x-s.x)<850)){s.battleCall=true;const side=s.stage===8?'cobrala':'cobra';radio(BATTLE_CRIES[side]);voices.cry(side,s.elapsed);}
  for(const loadout of Object.values(s.loadouts))loadout.specialCooldown=Math.max(0,loadout.specialCooldown-dt);
  for(const key of ['comebackCooldown','rally','cloak','recon','shield','poison'])s[key]=Math.max(0,(s[key]||0)-dt);
@@ -276,36 +281,38 @@ function update(dt){
   const extra=s.solo&&index>0;
   const a=extra?s:[s,...s.squad][index];
   if(!isAlive(a))continue;
-  const used=extra?useSoloMove(s,index-1):s.rushTime?false:dojo?(ninja(a)?disappear(s,a):startMelee(a,'kick')):
+  const canRally=comebackReady(s);
+  const used=extra?useSoloMove(s,index-1,{launch:()=>{registerShot(s,'launcher');gameAudio.weapon('launcher');}}):s.rushTime||s.combo?false:dojo?(ninja(a)?disappear(s,a):startMelee(a,'kick')):
    !vanished(a)&&(s.mounted?activateVehicleSpecial:activateSpecial)(s,a,{hit:hitEnemy,shot:shoot,effect:burst});
   if(used&&extra){
-   radio(index===1?(s.mounted?'RAM':'RUSH ROLL'):(s.mounted?'ARMOR REPAIRED':'SECOND WIND'));
+   if(s.combo){pendingMelee=null;meleeBuffer=0;}
+   radio(soloName(s.hero,index-1,s.mounted).toUpperCase());
    tone(index===1?160:700,.18,'triangle',.04);
   }
-  if(used&&tryComeback(s)){
+  if(used&&tryComeback(s,canRally)){
    radio('COMEBACK · +40 HP · 3s SHIELD · 5s DOUBLE DAMAGE');
    tone(880,.25,'triangle',.05);
   }
  }
  pendingSpecials=[];
- const movement=s.mounted?(driveConvoy(s,keys,dt,{boost:pendingRoll}),{jumped:false,rolled:false}):movePlayer(s,keys,dt,{jump:pendingJump||keys.has(' '),roll:pendingRoll});
+ const movement=s.combo?{}:s.mounted?(driveConvoy(s,keys,dt,{boost:pendingRoll}),{jumped:false,rolled:false}):movePlayer(s,keys,dt,{jump:pendingJump||keys.has(' '),roll:pendingRoll});
  pendingJump=false;pendingRoll=false;
- tickSolo(s,dt,hitEnemy);
+ tickSolo(s,dt,hitEnemy,kind=>gameAudio.event(kind));
  const revived=updateRevival(s,keys,dt,{mouseFire});if(revived){refreshSquadUI();radio(hero(s.hero).name.toUpperCase()+': '+hero(revived.hero).name+' is back in the fight!');tone(660,.25,'triangle',.06);}
- const meleeKind=pendingMelee||(dojo&&(keys.has('k')||pendingGrenade)?'kick':dojo&&(keys.has('j')||mouseFire)?'punch':null)||(keys.has('v')?'kick':keys.has('f')?'punch':null);if(meleeKind&&!s.specialTime&&!s.reviving&&!s.mounted&&startMelee(s,meleeKind)){pendingMelee=null;meleeBuffer=0;}else{meleeBuffer=Math.max(0,meleeBuffer-dt);if(meleeBuffer<=0)pendingMelee=null;}stepMelee(s,dt);for(const mate of s.squad)stepMelee(mate,dt);
+ const meleeKind=pendingMelee||(dojo&&(keys.has('k')||pendingGrenade)?'kick':dojo&&(keys.has('j')||mouseFire)?'punch':null)||(keys.has('v')?'kick':keys.has('f')?'punch':null);if(meleeKind&&!s.specialTime&&!s.reviving&&!s.mounted&&startMelee(s,meleeKind)){pendingMelee=null;meleeBuffer=0;}else{meleeBuffer=Math.max(0,meleeBuffer-dt);if(meleeBuffer<=0)pendingMelee=null;}if(!s.combo)stepMelee(s,dt);for(const mate of s.squad)stepMelee(mate,dt);
  if(movement.jumped){s.squad.forEach((mate,i)=>mate.jumpDelay=.12+i*.12);tone(230,.09,'triangle',.025);}
  if(movement.rolled){s.squad.forEach((mate,i)=>mate.rollDelay=.08+i*.1);tone(100,.2,'triangle',.04);}
  const encounterEvent=updateEncounters(s,dt,W);if(encounterEvent==='reinforce')radio('DOJO · NINJA REINFORCEMENTS!');if(encounterEvent==='ambush')radio('AMBUSH! · COBRA APPROACHING FROM BOTH SIDES');if(encounterEvent==='clear')radio('AREA CLEAR · GO RIGHT →');if(encounterEvent==='boss')radio('AMBUSH CLEARED · DEFEAT THE COMMANDERS');
  const facingTargets=s.enemies.filter(e=>e.hp>0&&!e.reserve);if(s.stage===3)facingTargets.push({x:RATTLER_WORLD_X,y:650,ground:650,hp:s.encounter.rattler.hp});
  if(s.focus&&!focusCandidates(s).includes(s.focus))s.focus=null;
  if(s.focus)facingTargets.splice(0,facingTargets.length,s.focus);
- faceEnemy(s,facingTargets);
+ if(!s.combo)faceEnemy(s,facingTargets);
  const rivals=dojo?s.squad.map(mate=>nearestTarget(mate,facingTargets)):null;
  if(!s.mounted)moveSquad(s,dt,rivals);for(const mate of s.squad)if(isAlive(mate))faceEnemy(mate,facingTargets);
  if(!dojo&&!vanished(s)&&(keys.has('j')||mouseFire)&&s.fire<=0&&(!s.specialTime||s.mounted)&&!s.reviving&&!isRolling(s)&&!s.melee){
-  if(s.mounted){const v=VEHICLES[s.loadouts[s.hero].vehicleType];s.shots.push(vehicleShot(s,s));registerShot(s,'minigun');gameAudio.weapon(v.name==='MOBAT'?'launcher':'minigun');s.fire=v.interval;s.shotsFired++;}else{const shot=spendRound(s.loadouts[s.hero]);if(shot){fireOperative(s,shot);s.fire=shot.interval*(s.duck?1.2:1);s.shotsFired++;}else{s.fire=.3;radio('OUT OF AMMO · Collect Cobra drops, use specials or switch operative.');}}
+  if(s.mounted){const v=VEHICLES[s.loadouts[s.hero].vehicleType];s.shots.push(vehicleShot(s,s));registerShot(s,'minigun');gameAudio.weapon(v.name==='MOBAT'?'launcher':'minigun');s.fire=v.interval;s.shotsFired++;}else{const shot=spendRound(s.loadouts[s.hero]);if(shot){fireOperative(s,shot);s.fire=shot.interval*(s.duck?1.2:1);s.shotsFired++;}else{s.fire=.3;radio(s.solo?'OUT OF AMMO · Collect supplies or use your specials.':'OUT OF AMMO · Collect Cobra drops, use specials or switch operative.');}}
  }
- if(!dojo&&!vanished(s)&&(pendingGrenade||(keys.has('k')&&!lastGrenade))&&!isRolling(s)){if(s.mounted){if(s.convoy.missileCooldown<=0){s.shots.push(vehicleShot(s,s,true));s.convoy.missileCooldown=1.2;registerShot(s,'launcher');gameAudio.weapon('launcher');}}else grenade();}
+ if(!dojo&&!s.combo&&!vanished(s)&&(pendingGrenade||(keys.has('k')&&!lastGrenade))&&!isRolling(s)){if(s.mounted){if(s.convoy.missileCooldown<=0){s.shots.push(vehicleShot(s,s,true));s.convoy.missileCooldown=1.2;registerShot(s,'launcher');gameAudio.weapon('launcher');}}else grenade();}
  pendingGrenade=false;lastGrenade=keys.has('k');
  const alive=s.enemies.filter(e=>e.hp>0&&!e.reserve);
  if(s.squadFire<=0){
@@ -321,7 +328,7 @@ function update(dt){
   if(!enemy.entering&&Math.abs(enemy.x-target.x)>1500)continue;
   enemy.stun=Math.max(0,(enemy.stun||0)-dt);enemy.cloak=Math.max(0,(enemy.cloak||0)-dt);
   const enemyScreen=projectPoint(enemy.x,enemy.y,enemy.ground,s.camera),onScreen=enemyScreen.x> -100&&enemyScreen.x<W+100;
-  if(onScreen&&!dojo&&!enemy.stun)updateBossSpecial(enemy,{...s,x:target.x,y:target.y,ground:target.ground},dt,{shot:(x,y,dir,hostile,damage,lane)=>{trackTarget(enemy,target);const b=shoot(x,y,enemy.dir,hostile,damage,enemy.ground);return b;},warn:radio,venom:duration=>target.poison=duration,hurt:(amount)=>hurtOperative(target,amount,enemy.dir)});
+  if(onScreen&&!dojo&&!enemy.stun)updateBossSpecial(enemy,{...s,x:target.x,y:target.y,ground:target.ground},dt,{shot:shoot,warn:radio,venom:duration=>target.poison=duration,hurt:(amount)=>hurtOperative(target,amount,enemy.dir)});
   updateEnemyMotion(enemy,target,dt,s.worldWidth);trackTarget(enemy,target);if(enemy.transport)syncTransport(enemy);if(!enemy.stun){enemyMelee(enemy,target);stepMelee(enemy,dt,true);}if(mode==='dying')return;
   if(enemy.stun>0)continue;
   enemy.fire-=dt*(s.recon>0?.35:1);
@@ -341,8 +348,18 @@ function update(dt){
    }
   }else{
    for(const enemy of alive){
-    if(bullet.life>0&&enemy.hp>0&&bulletHits(enemy,bullet,37)){
-     bullet.life=0;if(bullet.rocket||bullet.grenade){for(const target of alive)if(target.hp>0&&Math.abs((target.y-60)-bullet.y)<190&&withinBlast(target,bullet.x,bullet.lane,180,110))hitEnemy(target,bullet.damage,bullet.x,bullet.y);burst(bullet.x,bullet.y,'#ffad43',40,bullet.lane);comicImpact(bullet.x,bullet.y,'explosion',bullet.lane);gameAudio.event('explosion');}else hitEnemy(enemy,bullet.damage,bullet.x,bullet.y,Math.sign(bullet.vx));break;
+    if(bullet.life>0&&enemy.hp>0&&!bullet.struck?.has(enemy)&&bulletHits(enemy,bullet,37)){
+     if(bullet.struck){
+      bullet.struck.add(enemy);
+      hitEnemy(enemy,bullet.damage,bullet.x,bullet.y,Math.sign(bullet.vx));
+      continue;
+     }
+     bullet.life=0;
+     if(bullet.rocket||bullet.grenade||bullet.blastRadius){
+      for(const target of alive)if(target.hp>0&&Math.abs((target.y-60)-bullet.y)<190&&withinBlast(target,bullet.x,bullet.lane,bullet.blastRadius||180,110))hitEnemy(target,bullet.damage,bullet.x,bullet.y);
+      burst(bullet.x,bullet.y,'#ffad43',40,bullet.lane);comicImpact(bullet.x,bullet.y,'explosion',bullet.lane);gameAudio.event('explosion');
+     }else hitEnemy(enemy,bullet.damage,bullet.x,bullet.y,Math.sign(bullet.vx));
+     break;
     }
    }
   }
@@ -366,11 +383,11 @@ function update(dt){
  if(s.stage===1&&s.x>1500)$('zone').textContent='FORTRESS GATE';
  if(s.stage===3){
   const damage=updateGroundSiege(s.encounter,s,dt);if(damage)hurtPlayer(damage);
-  if(pendingBoard){if(beginBoarding(s.encounter,s,s.squad,s.camera)){s.shots=[];s.bombs=[];s.invulnerable=true;}else radio('SCARLETT: Get close to the Tomahawk boarding door, then press E.');}
+  if(pendingBoard&&!s.combo){if(beginBoarding(s.encounter,s,s.squad,s.camera)){s.shots=[];s.bombs=[];s.invulnerable=true;}else radio('SCARLETT: Get close to the Tomahawk boarding door, then press E.');}
   consumeSiegeEvents();updateHud();
  }
  pendingBoard=false;
- if(!s.mounted&&(s.stage!==3||s.encounter.phase==='foot')){$('stance').textContent=isRolling(s)?'COMBAT ROLL':s.duck?'CROUCHED':s.air>1?'AIRBORNE':'STANDING';
+ if(!s.mounted&&(s.stage!==3||s.encounter.phase==='foot')){$('stance').textContent=isRolling(s)?'COMBAT ROLL':s.duck?'CROUCHED':s.air>1?'AIRBORNE':s.combo?s.combo.name.toUpperCase():'READY';
  $('roll-status').textContent=s.rollCooldown>0?`ROLL ${s.rollCooldown.toFixed(1)}s`:'ROLL READY';
  $('roll-meter').style.width=`${Math.max(0,1-s.rollCooldown/ROLL_COOLDOWN)*100}%`;}
 }
@@ -381,13 +398,13 @@ function drawGroundActor(member,c){const s=state;
  if(e.death?.wreck){const w=e.death.wreck,p=projectPoint(w.x,w.ground,w.ground,c);ctx.save();ctx.globalAlpha=e.death.opacity;ctx.filter='brightness(.4)';drawLandVehicle(ctx,p.x,p.y,{type:w.type,scale:p.scale,time,crewHero:false});ctx.restore();}
  ctx.save();if(e.death&&e.vehicle)ctx.globalAlpha=e.death.opacity;if(e.cloak>0)ctx.globalAlpha=.22;if(!member.enemy&&s.cloak>0)ctx.globalAlpha=.45;
  if(e.recoveryTime>0){ctx.save();ctx.translate(x,point.y-height*.7);crosses(ctx,1-e.recoveryTime/1.2);ctx.restore();}
- if(!e.vehicle&&!e.mounted&&!e.glider&&!e.death&&!e.rollTime&&!e.flipTime&&!e.melee&&!e.specialTime&&!e.duck&&!e.air){
+ if((!e.hero||s.stage===DOJO||e.run>.03)&&!e.vehicle&&!e.mounted&&!e.glider&&!e.death&&!e.rollTime&&!e.flipTime&&!e.melee&&!e.specialTime&&!e.duck&&!e.air){
   // Plant the feet and shift the shoulders forward in the facing direction.
-  const lean=member.dir*(.085+.025*(e.run||0)+.009*Math.sin(time*3));
+  const lean=member.dir*((e.run>.03?.09:.12)+.009*Math.sin(time*3));
   ctx.transform(1,0,-lean,1,lean*point.y,0);
  }
  if(s.stage===DOJO){drawFighter(ctx,e,member.sprite,x,point.y,height,member.dir);ctx.restore();return;}
- if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,flash:e.hitTime>.16,label:hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.glider)drawGlider(ctx,e,c,time);else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType==='asp')drawTowRig(ctx,x,point.y,{scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0,active:!e.death});else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.death?false:e.operator||null,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:290*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
+ if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,launcher:e.firingWeapon==='launcher',flash:e.hitTime>.16,label:hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.glider)drawGlider(ctx,e,c,time);else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType==='asp')drawTowRig(ctx,x,point.y,{scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0,active:!e.death});else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.death?false:e.operator||null,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:290*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
  if(e.mounted&&e.specialTime>0&&!e.death)drawVehicleSpecial(ctx,e,x,point.y,scale);
  if(e.rush||e.tentacleTime>0)drawOrganicAttack(ctx,e,c);
  if(e.warning){const warning=projectPoint(e.warning.x,e.warning.lane,e.warning.lane,c);ctx.strokeStyle='#ff6754';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.strokeRect(warning.x-110*warning.scale,warning.y-30*warning.scale,220*warning.scale,60*warning.scale);ctx.setLineDash([]);ctx.fillStyle='#ffab8c';ctx.font='800 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText(e.warning.name,warning.x,warning.y-45*warning.scale);}
@@ -403,7 +420,8 @@ if(mode==='cutscene'&&scene){drawStoryPanel(ctx,scene.lines[scene.index],time);}
 else if(mode==='intro'){cover(ctx,selection.map(id=>images['a'+hero(id).sprite]),time);}
 else if(air){drawAirBattle(ctx,state.encounter,time,livingCrew(state).map(e=>e.hero));if(state.death)drawGroundActor({sprite:hero(state.hero).sprite,entity:state,dir:state.dir},0);}
 else if(state){const s=state,c=s.camera;
-if(s.stage===3){drawRattler(ctx,RATTLER_WORLD_X-c,300+Math.sin(time*.8)*28,{width:460,time,hp:1});}
+if(s.stage===3){const jet=approachPose(s.encounter.time),point=projectPoint(jet.x,jet.y,jet.lane,c);
+ drawRattler(ctx,point.x,point.y,{width:460,time,hp:1});}
 
 const cast=[{sprite:hero(s.hero).sprite,entity:s,dir:s.dir,flash:s.damage>.05},...s.squad.map(mate=>({sprite:hero(mate.hero).sprite,entity:mate,dir:mate.dir})),...s.enemies.filter(e=>!e.reserve&&(e.hp>0||e.death&&!e.hidden)).map(e=>({sprite:e.sprite,entity:e,dir:e.dir||1,enemy:true}))];
 
@@ -417,7 +435,7 @@ const layers=cast.map(member=>({lane:member.entity.ground,order:2,draw:()=>drawG
 
 for(const cloud of s.smokeClouds)layers.push({lane:cloud.ground,order:5,draw:()=>drawSmoke(ctx,cloud,c)});
 for(const p of s.op.points)layers.push({lane:p.ground,order:1,draw:()=>fieldMarker(ctx,s,p,time)});
-for(const enemy of s.enemies)if(enemy.chariot&&enemy.hp>0)layers.push({lane:enemy.ground,order:0,draw:()=>drawHoverGroundWash(ctx,enemy,c,time)});
+for(const enemy of s.enemies)if(enemy.chariot&&!enemy.reserve&&enemy.hp>0)layers.push({lane:enemy.ground,order:0,draw:()=>drawHoverGroundWash(ctx,enemy,c,time)});
 for(const mate of s.squad)if(mate.rescue&&!isAlive(mate))layers.push({lane:mate.rescue.ground,order:4,draw:()=>drawRescueBeacon(ctx,mate.rescue,hero(mate.hero).name,c,time)});
 for(const drop of s.drops)layers.push({lane:drop.ground,order:1,draw:()=>drawWorldPickup(ctx,drop,pickupSprites,c,time)});
 for(const bullet of s.shots)layers.push({lane:bullet.lane,order:3,draw:()=>drawWorldBullet(ctx,bullet,c)});
@@ -443,7 +461,7 @@ for(let i=0;i<22;i++){const x=(i*181+time*(7+i%4))%W,y=(i*79-time*(8+i%7)+H*10)%
 function focusFire(){
  if(mode!=='playing'||(state.encounter&&state.encounter.phase!=='foot'))return;
  const target=cycleFocus(state);
- radio(target?'FACE · '+(target.name||'COBRA TROOPER'):'SQUAD · FACE NEAREST');
+ radio(target?'FACE · '+(target.name||'COBRA TROOPER'):'FACE NEAREST');
 }
 $('focus-fire').onclick=focusFire;
 function refreshDisplay(){
@@ -474,41 +492,71 @@ function openCampaign(){
 function closeCampaign(){$('campaign-modal').classList.add('hidden');if(campaignMode==='playing'&&mode==='paused')pause();}
 $('campaign-close').onclick=closeCampaign;
 for(const button of document.querySelectorAll('[data-mission]'))button.onclick=()=>chooseSquad(Number(button.dataset.mission));
-window.addEventListener('keydown',e=>{if(mode==='cutscene'){if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)nextStory();}if(e.key==='Escape')endStory();return;}if(!$('squad-modal').classList.contains('hidden')||!$('music-modal').classList.contains('hidden')){if(e.key==='Escape')closeOverlay();return;}if(e.key!=='Escape'&&(!$('modal').classList.contains('hidden')||!$('campaign-modal').classList.contains('hidden')))return;if(e.target instanceof HTMLInputElement&&e.key!=='Escape')return;if([' ','ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(e.key))e.preventDefault();if(e.repeat&&['p','Escape','k','Shift','l','L','e','E','m','M'].includes(e.key))return;if(mode==='playing'&&!e.repeat){if(['1','2','3'].includes(e.key))pendingSwitch=Number(e.key)-1;const si=['q','r','t'].indexOf(e.key.toLowerCase());if(si>=0)pendingSpecials.push(si);if(e.key.toLowerCase()==='n')disappear(state,state);if(e.key.toLowerCase()==='b'&&state.stage!==DOJO&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}if(e.key.toLowerCase()==='f'){pendingMelee='punch';meleeBuffer=.55;}if(e.key.toLowerCase()==='v'){pendingMelee='kick';meleeBuffer=.55;}if(e.key===' ')pendingJump=true;if(e.key.toLowerCase()==='k')pendingGrenade=true;if(e.key==='Shift'||e.key.toLowerCase()==='l')pendingRoll=true;if(e.key.toLowerCase()==='e')pendingBoard=true;}if(e.key==='Escape'&&!$('campaign-modal').classList.contains('hidden')){closeCampaign();return;}if(e.key==='Escape'&&!$('modal').classList.contains('hidden')){closeHelp();return;}if(!e.repeat&&e.key.toLowerCase()==='z')focusFire();
+window.addEventListener('keydown',e=>{if(mode==='cutscene'){if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)nextStory();}if(e.key==='Escape')endStory();return;}if(!$('squad-modal').classList.contains('hidden')||!$('music-modal').classList.contains('hidden')){if(e.key==='Escape')closeOverlay();return;}if(e.key!=='Escape'&&(!$('modal').classList.contains('hidden')||!$('campaign-modal').classList.contains('hidden')))return;if(e.target instanceof HTMLInputElement&&e.key!=='Escape')return;if([' ','ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(e.key))e.preventDefault();if(e.repeat&&['p','Escape','k','Shift','l','L','e','E','m','M'].includes(e.key))return;if(mode==='playing'&&!e.repeat){if(['1','2','3'].includes(e.key))pendingSwitch=Number(e.key)-1;const si=specialKeys.indexOf(e.key.toUpperCase());if(si>=0&&(si<3||state.solo))pendingSpecials.push(si);if(e.key.toLowerCase()==='n')disappear(state,state);if(e.key.toLowerCase()==='b'&&state.stage!==DOJO&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}if(e.key.toLowerCase()==='f'){pendingMelee='punch';meleeBuffer=.55;}if(e.key.toLowerCase()==='v'){pendingMelee='kick';meleeBuffer=.55;}if(e.key===' ')pendingJump=true;if(e.key.toLowerCase()==='k')pendingGrenade=true;if(e.key==='Shift'||e.key.toLowerCase()==='l')pendingRoll=true;if(e.key.toLowerCase()==='e')pendingBoard=true;}if(e.key==='Escape'&&!$('campaign-modal').classList.contains('hidden')){closeCampaign();return;}if(e.key==='Escape'&&!$('modal').classList.contains('hidden')){closeHelp();return;}if(!e.repeat&&e.key.toLowerCase()==='z')focusFire();
  if(e.key==='p'||e.key==='Escape')pause();if(e.key==='Enter'&&['intro','won','lost'].includes(mode)){if(mode==='intro')chooseSquad(1);else retryMission();}if(e.key.toLowerCase()==='m'){gameAudio.setEnabled(!gameAudio.enabled);refreshSound();}keys.add(e.key.length===1?e.key.toLowerCase():e.key);});window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>{keys.clear();mouseFire=false;pendingJump=false;pendingRoll=false;pendingGrenade=false;pendingBoard=false;if(mode==='playing')pause();});canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&mode==='playing'){mouseFire=true;canvas.setPointerCapture(e.pointerId);}});canvas.addEventListener('pointerup',()=>mouseFire=false);window.addEventListener('pointerup',()=>mouseFire=false);
 for(const btn of document.querySelectorAll('[data-key]')){btn.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(btn.dataset.key);if(btn.dataset.key==='f'){pendingMelee='punch';meleeBuffer=.55;}if(btn.dataset.key==='v'){pendingMelee='kick';meleeBuffer=.55;}if(btn.dataset.key===' ')pendingJump=true;if(btn.dataset.key==='k')pendingGrenade=true;if(btn.dataset.key==='Shift')pendingRoll=true;if(btn.dataset.key==='e')pendingBoard=true;btn.setPointerCapture(e.pointerId);});for(const event of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(event,()=>keys.delete(btn.dataset.key));}
 // Exposes read-only combat diagnostics for repeatable functional checks.
-window.gameSnapshot=()=>({mode,solo:state?.solo,soloCooldowns:state?.soloCooldowns,operation:state?.op?{count:state.op.count,level:state.op.level,chain:state.op.chain,focus:state.focus?.name||null}:null,death:state?.death?{...state.death}:null,melee:state?{active:state.melee?{...state.melee}:null,counts:{...state.meleeCounts}}:null,encounters:encounterSnapshot(state?.encounters),story:scene?{stage:scene.stage,index:scene.index,total:scene.lines.length,line:scene.lines[scene.index]}:null,voices:voices.snapshot(),convoy:state?.convoy?{...state.convoy,members:[state,...state.squad].map(a=>({hero:a.hero,mounted:!!a.mounted,wheelTravel:a.wheelTravel||0,type:state.loadouts[a.hero].vehicleType,hp:state.loadouts[a.hero].vehicleHP}))}:null,selectedSquad:[...selection],...(state?{hero:state.hero,weapon:{...state.loadouts[state.hero],ammo:{...state.loadouts[state.hero].ammo}},pickups:state.pickups,drops:state.drops.map(d=>({...d,screen:projectPoint(d.x,d.ground,d.ground,state.camera)})),charges:state.charges.length,targets:state.enemies.filter(e=>e.hp>0&&!e.reserve).map(e=>({x:e.x,ground:e.ground,hp:e.hp,boss:!!e.boss,name:e.name||null,sprite:e.sprite,glider:!!e.glider,bodyguard:!!e.bodyguard,leader:e.leader||null,altitude:e.altitude||0,elite:!!e.elite,uniform:e.uniform||null,operator:e.operator||null,transport:e.transport?{...e.transport}:null,wheelTravel:e.wheelTravel||0,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},entering:!!e.entering,side:e.attackSide,renderHeight:characterHeight(e),facing:e.dir||1,firing:(e.muzzleTime||0)>0,aim:e.aim?{...e.aim}:null,aimAngle:aimPose(e).angle,flight:e.flight?{...e.flight}:null,melee:e.melee?{...e.melee}:null,meleeCounts:{...e.meleeCounts},hitTime:e.hitTime||0,hitDirection:e.hitDirection||0,screen:projectPoint(e.x,e.y,e.ground,state.camera)})),bosses:state.enemies.filter(e=>e.boss).map(e=>({sprite:e.sprite,name:e.name,hp:e.hp,power:e.power,smoke:e.smokeTime||0,smokeUses:e.smokeUses||0,move:e.moveName||'AIM',x:e.x,y:e.y,ground:e.ground,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},specialUses:e.specialUses||0,warning:!!e.warning})),specials:Object.fromEntries(Object.entries(state.loadouts).map(([id,l])=>[id,{cooldown:l.specialCooldown,uses:l.specialUses}])),medical:{revives:state.revives||0,packs:state.healthPacks||0,reviving:state.reviving||null},crew: [state,...state.squad].map(a=>({hero:a.hero,smoke:a.smokeTime||0,smokeUses:a.smokeUses||0,hp:a.hp??HERO_HP,dead:!isAlive(a),rescue:a.rescue?{...a.rescue}:null,hidden:!!a.hidden,death:a.death?{...a.death}:null})),health:state.hp,x:state.x,y:state.y,ground:state.ground,duck:!!state.duck,rolling:isRolling(state),rollTime:state.rollTime,rollCooldown:state.rollCooldown,invulnerable:!!state.invulnerable,hitHeight:hitHeight(state),stage:state.stage,vehicles:state.enemies.filter(e=>e.vehicle&&e.hp>0).length,facing:state.dir,kills:state.kills,grenades:state.grenades,enemies:state.enemies.filter(e=>e.hp>0).length,score:state.score,shots:state.shots.length,projectiles:state.shots.slice(0,30).map(b=>({x:b.x,y:b.y,lane:b.lane,vlane:b.vlane||0,enemy:!!b.enemy,screen:projectPoint(b.x,b.y,b.lane,state.camera)})),impacts:state.comicImpacts.map(i=>({word:i.word,ground:i.ground,screen:projectPoint(i.x,i.y,i.ground,state.camera)})),combatFeedback:{hits:state.hitCount,comics:state.comicImpacts.length,rockets:state.shots.filter(b=>b.rocket).length,muzzleTime:state.muzzleTime||0,muzzleWeapon:state.firingWeapon||null,hitTime:state.hitTime||0},aim:state.aim?{...state.aim,angle:aimPose(state).angle}:null,perspective:{scale:depthScale(state.ground),height:characterHeight(state),screen:projectPoint(state.x,state.y,state.ground,state.camera)},animation:{moveDir:state.moveDir||state.dir,stride:state.stride||0,run:state.run||0,air:state.air||0,landing:state.landing||0},squad:state.squad.map(m=>({hero:m.hero,x:m.x,y:m.y,ground:m.ground,facing:m.dir,hidden:!!m.hidden,duck:!!m.duck,rolling:isRolling(m),run:m.run||0,air:m.air||0,stride:m.stride||0}))}:{}),siege:state?.encounter?{phase:state.encounter.phase,boardable:canBoard(state.encounter,state),crewAboard:state.encounter.crewAboard,rattler:{...state.encounter.rattler,screen:projectPoint(state.encounter.rattler.x,state.encounter.rattler.y,state.encounter.rattler.lane??650)},craft:{...state.encounter.craft,screen:projectPoint(state.encounter.craft.x,state.encounter.craft.y,state.encounter.craft.lane??650)},projectiles:state.encounter.projectiles.length,projectileSamples:state.encounter.projectiles.slice(0,12).map(p=>({lane:p.lane,team:p.team,screen:projectPoint(p.x,p.y,p.lane??650)})),enemyMissiles:state.encounter.projectiles.filter(p=>p.team==='enemy'&&p.kind==='missile').length}:null,music:gameAudio.snapshot(),characterRenderer:{...characterStatus(),...runAtlasStatus(),actionsReady:actionAtlasStatus().ready,actionSamples:actionAtlasStatus().samples,melee:meleeArtStatus()},assetError:assetError?String(assetError.message||assetError):null,assetsReady:deploymentReady()});
+window.gameSnapshot=()=>({mode,solo:state?.solo,soloCooldowns:state?.soloCooldowns,combo:state?.combo?{...state.combo}:null,operation:state?.op?{count:state.op.count,level:state.op.level,chain:state.op.chain,focus:state.focus?.name||null}:null,death:state?.death?{...state.death}:null,melee:state?{active:state.melee?{...state.melee}:null,counts:{...state.meleeCounts}}:null,encounters:encounterSnapshot(state?.encounters),story:scene?{stage:scene.stage,index:scene.index,total:scene.lines.length,line:scene.lines[scene.index]}:null,voices:voices.snapshot(),convoy:state?.convoy?{...state.convoy,members:[state,...state.squad].map(a=>({hero:a.hero,mounted:!!a.mounted,wheelTravel:a.wheelTravel||0,type:state.loadouts[a.hero].vehicleType,hp:state.loadouts[a.hero].vehicleHP}))}:null,selectedSquad:[...selection],...(state?{hero:state.hero,weapon:{...state.loadouts[state.hero],ammo:{...state.loadouts[state.hero].ammo}},pickups:state.pickups,drops:state.drops.map(d=>({...d,screen:projectPoint(d.x,d.ground,d.ground,state.camera)})),charges:state.charges.length,targets:state.enemies.filter(e=>e.hp>0&&!e.reserve).map(e=>({x:e.x,ground:e.ground,hp:e.hp,boss:!!e.boss,name:e.name||null,sprite:e.sprite,glider:!!e.glider,bodyguard:!!e.bodyguard,leader:e.leader||null,altitude:e.altitude||0,elite:!!e.elite,uniform:e.uniform||null,operator:e.operator||null,transport:e.transport?{...e.transport}:null,wheelTravel:e.wheelTravel||0,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},entering:!!e.entering,side:e.attackSide,renderHeight:characterHeight(e),facing:e.dir||1,firing:(e.muzzleTime||0)>0,aim:e.aim?{...e.aim}:null,aimAngle:aimPose(e).angle,flight:e.flight?{...e.flight}:null,melee:e.melee?{...e.melee}:null,meleeCounts:{...e.meleeCounts},hitTime:e.hitTime||0,hitDirection:e.hitDirection||0,screen:projectPoint(e.x,e.y,e.ground,state.camera)})),bosses:state.enemies.filter(e=>e.boss).map(e=>({sprite:e.sprite,name:e.name,hp:e.hp,power:e.power,smoke:e.smokeTime||0,smokeUses:e.smokeUses||0,move:e.moveName||'AIM',x:e.x,y:e.y,ground:e.ground,run:e.run||0,air:e.air||0,flipTime:e.flipTime||0,motionCounts:{...e.motionCounts},specialUses:e.specialUses||0,warning:!!e.warning})),specials:Object.fromEntries(Object.entries(state.loadouts).map(([id,l])=>[id,{cooldown:l.specialCooldown,uses:l.specialUses}])),medical:{revives:state.revives||0,packs:state.healthPacks||0,reviving:state.reviving||null},crew: [state,...state.squad].map(a=>({hero:a.hero,smoke:a.smokeTime||0,smokeUses:a.smokeUses||0,hp:a.hp??HERO_HP,dead:!isAlive(a),rescue:a.rescue?{...a.rescue}:null,hidden:!!a.hidden,death:a.death?{...a.death}:null})),health:state.hp,x:state.x,y:state.y,ground:state.ground,duck:!!state.duck,rolling:isRolling(state),rollTime:state.rollTime,rollCooldown:state.rollCooldown,invulnerable:!!state.invulnerable,hitHeight:hitHeight(state),stage:state.stage,vehicles:state.enemies.filter(e=>e.vehicle&&e.hp>0).length,facing:state.dir,kills:state.kills,grenades:state.grenades,enemies:state.enemies.filter(e=>e.hp>0).length,score:state.score,shots:state.shots.length,projectiles:state.shots.slice(0,30).map(b=>({x:b.x,y:b.y,lane:b.lane,vlane:b.vlane||0,enemy:!!b.enemy,screen:projectPoint(b.x,b.y,b.lane,state.camera)})),impacts:state.comicImpacts.map(i=>({word:i.word,ground:i.ground,screen:projectPoint(i.x,i.y,i.ground,state.camera)})),combatFeedback:{hits:state.hitCount,comics:state.comicImpacts.length,rockets:state.shots.filter(b=>b.rocket).length,muzzleTime:state.muzzleTime||0,muzzleWeapon:state.firingWeapon||null,hitTime:state.hitTime||0},aim:state.aim?{...state.aim,angle:aimPose(state).angle}:null,perspective:{scale:depthScale(state.ground),height:characterHeight(state),screen:projectPoint(state.x,state.y,state.ground,state.camera)},animation:{moveDir:state.moveDir||state.dir,stride:state.stride||0,run:state.run||0,air:state.air||0,landing:state.landing||0},squad:state.squad.map(m=>({hero:m.hero,x:m.x,y:m.y,ground:m.ground,facing:m.dir,hidden:!!m.hidden,duck:!!m.duck,rolling:isRolling(m),run:m.run||0,air:m.air||0,stride:m.stride||0}))}:{}),siege:state?.encounter?{phase:state.encounter.phase,boardable:canBoard(state.encounter,state),crewAboard:state.encounter.crewAboard,rattler:{...state.encounter.rattler,screen:projectPoint(state.encounter.rattler.x,state.encounter.rattler.y,state.encounter.rattler.lane??650)},craft:{...state.encounter.craft,screen:projectPoint(state.encounter.craft.x,state.encounter.craft.y,state.encounter.craft.lane??650)},projectiles:state.encounter.projectiles.length,projectileSamples:state.encounter.projectiles.slice(0,12).map(p=>({lane:p.lane,team:p.team,screen:projectPoint(p.x,p.y,p.lane??650)})),enemyMissiles:state.encounter.projectiles.filter(p=>p.team==='enemy'&&p.kind==='missile').length}:null,music:gameAudio.snapshot(),characterRenderer:{...characterStatus(),...runAtlasStatus(),actionsReady:actionAtlasStatus().ready,actionSamples:actionAtlasStatus().samples,melee:meleeArtStatus()},assetError:assetError?String(assetError.message||assetError):null,assetsReady:deploymentReady()});
 
 // Squad selection, per-operative abilities and battlefield salvage.
 function currentCrew(){return state?[state,...state.squad].map(e=>e.hero):selection;}
 function refreshSquadUI(){
  const ids=currentCrew(),solo=ids.length===1;
  document.querySelector('.kit-heading small').textContent=solo?'SOLO':'YOUR SQUAD';
- document.querySelector('.kit-heading b').textContent=solo?'Q / R / T specials':'1 / 2 / 3 switch lead · Q / R / T specials';
+ document.querySelector('.kit-heading b').textContent=solo?'Q / R / T / X specials':'1 / 2 / 3 switch lead · Q / R / T specials';
+ document.querySelector('.squad>small').textContent=solo?'SOLO':'SQUAD';
  document.querySelector('.squad>b').textContent=ids.map(id=>hero(id).name.toUpperCase()).join(' / ');
  ['.duke','.recon','.heavy'].forEach((selector,i)=>{const node=document.querySelector(selector),def=hero(ids[i]),sprite=images['a'+def.sprite];node.style.display=ids[i]?'':'none';node.title=def.name;node.style.backgroundImage=`url(${portraitURL(sprite)})`;node.style.backgroundSize='cover';node.style.backgroundPosition='center';});
  $('boarding-prompt').querySelector('small').textContent=ids.map(id=>hero(id).name.toUpperCase()).join(' + ');
- $('special-controls').innerHTML=ids.map((id,i)=>{const h=hero(id);return `<div class="special-slot ${i===0?'active':''}"><button class="switch-hero" data-lead="${i}" title="${i+1}: lead as ${h.name}"><img src="${portraitURL(images['a'+h.sprite])}" alt=""/><span>${i+1} · ${h.name.toUpperCase()} <small class="operative-health">${state?isAlive([state,...state.squad][i])?Math.ceil([state,...state.squad][i].hp??HERO_HP)+' HP':'DOWN':HERO_HP+' HP'}</small></span></button><button class="special-fire" data-special="${i}" title="${h.detail}">${['Q','R','T'][i]} · ${h.special.toUpperCase()}<small>READY</small></button></div>`;}).join('');
- if(solo)$('special-controls').insertAdjacentHTML('beforeend',soloMoves.map((move,i)=>
-  `<div class="special-slot solo-move"><span>${move.cooldown}s recharge</span><button class="special-fire" data-special="${i+1}" title="${move.detail}">${i?'T':'R'} · ${move.name}<small>READY</small></button></div>`).join(''));
+ $('solo-actions').hidden=!solo;
+ $('solo-actions').innerHTML=solo?specialKeys.map((k,i)=>
+  `<button data-special="${i}"><kbd>${k}</kbd><span></span><small></small></button>`).join(''):'';
+ $('special-controls').innerHTML=solo?'':ids.map((id,i)=>{
+  const h=hero(id);
+  return `<div class="special-slot ${i===0?'active':''}"><button class="switch-hero" data-lead="${i}" title="${i+1}: lead as ${h.name}"><img src="${portraitURL(images['a'+h.sprite])}" alt=""/><span>${i+1} · ${h.name.toUpperCase()} <small class="operative-health">${state?isAlive([state,...state.squad][i])?Math.ceil([state,...state.squad][i].hp??HERO_HP)+' HP':'DOWN':HERO_HP+' HP'}</small></span></button><button class="special-fire" data-special="${i}" title="${h.detail}">${specialKeys[i]} · ${h.special.toUpperCase()}<small>READY</small></button></div>`;
+ }).join('');
  for(const b of document.querySelectorAll('[data-lead]'))b.onclick=()=>{if(mode==='playing'&&state.encounter?.phase!=='flight')pendingSwitch=Number(b.dataset.lead);};
  for(const b of document.querySelectorAll('[data-special]'))b.onclick=()=>{if(mode==='playing')pendingSpecials.push(Number(b.dataset.special));};
 }
-function updateSpecialUI(air){
- if(!state)return;const ids=currentCrew();for(const [i,b]of [...document.querySelectorAll('[data-special]')].entries()){
- if(state.solo&&i>0){
-  const move=soloMoves[i-1],cd=state.soloCooldowns[i-1];
-  b.firstChild.textContent=(i===1?'R':'T')+' · '+(state.mounted?move.mounted:move.name).toUpperCase();
-  b.querySelector('small').textContent=air?'GROUND ONLY':cd>0?cd.toFixed(1)+'s':comebackReady(state)?'COMEBACK':'READY';
-  b.disabled=mode!=='playing'||air||!soloReady(state,i-1);
-  continue;
+function updateSoloUI(air){
+ const s=state,h=hero(s.hero),dojo=s.stage===DOJO,flight=s.encounter?.phase==='flight';
+ const loading=s.convoy?.phase==='boarding'||s.encounter?.phase==='boarding';
+ for(const [i,b] of [...$('solo-actions').children].entries()){
+  let name,detail,cd,duration,blocked=loading;
+  if(air){
+   const move=flightMoves[i];
+   name=move.name;detail=move.detail;duration=move.cooldown;cd=s.encounter.craft.cooldowns[i];blocked=!flight;
+  }else if(i>0){
+   const move=soloMoves[i-1];
+   name=soloName(h.id,i-1,s.mounted);
+   detail=s.mounted?['Ram enemies in your lane.','Recover up to 85 armor.','Launch three low rockets.'][i-1]:move.detail;
+   cd=s.soloCooldowns[i-1];duration=move.cooldown;blocked||=!soloReady(s,i-1);
+  }else if(dojo){
+   name=ninja(s)?'Smoke':'Kick';detail=ninja(s)?'Disappear for two seconds.':'Kick at close range.';
+   cd=ninja(s)?s.smokeCooldown:s.meleeCooldown;duration=ninja(s)?8:.78;
+   blocked||=s.combo||s.rushTime||s.smokeTime||s.melee;
+  }else{
+   name=s.mounted?VEHICLE_SPECIALS[h.id]:h.special;
+   detail=s.mounted?name:soloDetail(h.id);cd=s.loadouts[h.id].specialCooldown;duration=h.cooldown;
+   blocked||=s.combo||s.rushTime||s.smokeTime;
+  }
+  const status=cd>0?cd.toFixed(1)+'s':blocked?'WAIT':!air&&comebackReady(s)?'COMEBACK':'READY';
+  b.disabled=mode!=='playing'||!isAlive(s)||!!blocked||cd>0;
+  if(b.title!==detail)b.title=detail;
+  if(b.children[1].textContent!==name)b.children[1].textContent=name;
+  if(b.lastChild.textContent!==status)b.lastChild.textContent=status;
+  b.style.setProperty('--charge',Math.round(100*(1-(cd||0)/duration))+'%');
  }
+}
+function updateSpecialUI(air){
+ if(!state)return;
+ const ids=currentCrew();
+ if(state.solo)updateSoloUI(air);
+ else for(const [i,b]of [...$('special-controls').querySelectorAll('[data-special]')].entries()){
  const a=[state,...state.squad][i],h=hero(ids[i]),l=state.loadouts[h.id],cooldown=l.specialCooldown;const slot=b.closest('.special-slot');slot.classList.toggle('fallen',!isAlive(a));slot.querySelector('.operative-health').textContent=isAlive(a)?Math.ceil(a.hp??HERO_HP)+' HP':'DOWN';slot.querySelector('[data-lead]').disabled=!isAlive(a);const text=`${['Q','R','T'][i]} · ${h.special.toUpperCase()}`;b.firstChild.textContent=text;if(state.mounted)b.firstChild.textContent=`${['Q','R','T'][i]} · ${VEHICLE_SPECIALS[h.id]}`;b.querySelector('small').textContent=air?'ON FOOT ONLY':cooldown>0?`${cooldown.toFixed(1)}s`:comebackReady(state)?'COMEBACK':'READY';b.disabled=mode!=='playing'||air||cooldown>0||!isAlive(a);
  }
  const dojo=state.stage===DOJO;
- if(dojo)for(const [i,b] of [...document.querySelectorAll('[data-special]')].entries()){
-  if(state.solo&&i>0)continue;
+ if(dojo&&!state.solo)for(const [i,b] of [...document.querySelectorAll('[data-special]')].entries()){
   const a=[state,...state.squad][i],smoke=ninja(a),cd=smoke?a.smokeCooldown:a.meleeCooldown;
   b.disabled=mode!=="playing"||!isAlive(a)||cd>0;
   b.firstChild.textContent=['Q','R','T'][i]+(smoke?' · SMOKE':' · KICK');
@@ -516,8 +564,8 @@ function updateSpecialUI(air){
  }
  const button=$('smoke-action');
  button.classList.toggle('hidden',!ninja(state)||!!air||!!state.mounted);
- button.disabled=state.smokeCooldown>0;
- button.textContent='N · SMOKE'+(button.disabled?' '+state.smokeCooldown.toFixed(1)+'s':'');
+ button.disabled=state.smokeCooldown>0||!!state.combo;
+ button.textContent='N · SMOKE'+(state.smokeCooldown>0?' '+state.smokeCooldown.toFixed(1)+'s':'');
  $('cycle-weapon').classList.toggle('hidden',dojo);
  $('pickup-status').classList.toggle('hidden',dojo);
  $('cycle-weapon').disabled=dojo||!!air||!!state.mounted;
@@ -529,28 +577,55 @@ function openOverlay(id){
  $(id).querySelector('button').focus();
 }
 function closeOverlay(resume=true){const open=!$('squad-modal').classList.contains('hidden')||!$('music-modal').classList.contains('hidden');$('squad-modal').classList.add('hidden');$('music-modal').classList.add('hidden');if(open&&resume&&overlayResume&&mode==='paused')pause();overlayResume=false;}
-let squadDraft;
+let squadDraft,soloChoice=savedSolo;
+let choosingSolo=false;
 function chooseSquad(stage=state?.stage||1){
  $('brief').textContent=MISSIONS[stage].number+'  /  '+MISSIONS[stage].name+'  ·  '+assignments[stage][0];
- $('level').value=record.level;queuedStage=stage;squadDraft=selection.length===3?[...selection]:readSquad();draft=[...selection];$('play-mode').value=draft.length===1?'solo':'squad';openOverlay('squad-modal');renderRoster();}
-const soloDraft=()=>$('play-mode').value==='solo';
-const validDraft=()=>soloDraft()?draft.length===1&&ROSTER.some(h=>h.id===draft[0]):validSquad(draft);
-$('play-mode').onchange=()=>{
- if(soloDraft()){squadDraft=draft;draft=[draft[0]||selection[0]];}
- else draft=squadDraft;
+ $('level').value=record.level;queuedStage=stage;squadDraft=selection.length===3?[...selection]:readSquad();draft=[...selection];choosingSolo=draft.length===1;openOverlay('squad-modal');renderRoster();}
+const validDraft=()=>choosingSolo?draft.length===1&&ROSTER.some(h=>h.id===draft[0]):validSquad(draft);
+for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>{
+ const next=button.dataset.mode==='solo';
+ if(next===choosingSolo)return;
+ if(next){
+  squadDraft=[...draft];
+  draft=[ROSTER.some(h=>h.id===soloChoice)?soloChoice:draft[0]||selection[0]];
+ }else{
+  soloChoice=draft[0];
+  draft=[...squadDraft];
+ }
+ choosingSolo=next;
  renderRoster();
 };
+function soloDetail(id,dojo=false){
+ if(dojo)return 'No guns in the dojo. Use X at close range to chain strikes.';
+ const notes={duke:'Double your damage for eight seconds.',sarge:'Gain five seconds of protection and stun nearby enemies.',doc:'Restore up to 65 HP and clear venom.',beachhead:'Vanish briefly and strike a nearby target.',stalker:'Stun nearby enemies, slow their fire and deal 50% more damage for nine seconds.'};
+ return notes[id]||hero(id).detail;
+}
+function soloBrief(id){
+ const h=hero(id),combo=combos[id],dojo=queuedStage===DOJO;
+ const primary=dojo?(ninja(h)?'Smoke':'Kick'):h.special;
+ const strikes=[...combo.pattern].map(k=>k==='p'?'Punch':'Kick').join(' · ');
+ const move=(key,name,detail)=>`<div class="solo-skill"><b><kbd>${key}</kbd> ${name}</b><small>${detail}</small></div>`;
+ return `<div class="solo-summary">
+  <div class="solo-lead"><img src="${portraitURL(images['a'+h.sprite])}" alt=""/><b>${h.name}</b></div>
+  ${move('Q',primary,dojo?'Dojo move':h.role)}
+  ${move('R','Rush roll','Strike and stun')}
+  ${move('T','Second wind','+45 HP and shield')}
+  ${move('X',combo.name,strikes)}
+ </div>`;
+}
 function renderRoster(){
- $('squad-title').textContent=soloDraft()?'CHOOSE YOUR JOE':'CHOOSE YOUR THREE';
- $('mode-guide').textContent=soloDraft()?'Smaller waves · Reduced damage · R Rush roll · T Second wind':'Pick three operatives. Your first choice leads the squad.';
- $('selected-slots').innerHTML=Array.from({length:soloDraft()?1:3},(_,i)=>{const h=draft[i]?hero(draft[i]):null;return h?`<div class="chosen-slot"><span class="slot-number">${i+1}</span><img src="${portraitURL(images['a'+h.sprite])}" alt=""/><div><b>${h.name}</b><small>${h.special.toUpperCase()}</small></div></div>`:`<div class="chosen-slot empty"><b>CHOOSE OPERATIVE ${i+1}</b></div>`;}).join('');
+ for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(choosingSolo===(b.dataset.mode==='solo')));
+ $('squad-title').textContent=choosingSolo?'CHOOSE YOUR JOE':'CHOOSE YOUR THREE';
+ $('mode-guide').textContent=choosingSolo?'Fight alone with smaller waves, less incoming damage and four special moves.':'Pick three operatives. Your first choice leads the squad.';
+ $('selected-slots').innerHTML=choosingSolo?soloBrief(draft[0]):Array.from({length:3},(_,i)=>{const h=draft[i]?hero(draft[i]):null;return h?`<div class="chosen-slot"><span class="slot-number">${i+1}</span><img src="${portraitURL(images['a'+h.sprite])}" alt=""/><div><b>${h.name}</b><small>${h.special.toUpperCase()}</small></div></div>`:`<div class="chosen-slot empty"><b>CHOOSE OPERATIVE ${i+1}</b></div>`;}).join('');
  $('roster-grid').innerHTML=ROSTER.map(h=>`<button class="roster-card" data-hero="${h.id}" aria-pressed="${draft.includes(h.id)}" title="${h.detail}">${draft.includes(h.id)?`<span class="selected-number">${draft.indexOf(h.id)+1}</span>`:''}<img src="${portraitURL(images['a'+h.sprite])}" alt="${h.name}"/><span><b>${h.name}</b><small>${h.role}</small><em>${h.special}</em></span></button>`).join('');
- $('squad-message').textContent=soloDraft()?'SOLO · '+hero(draft[0]).detail:validSquad(draft)?`READY · ${MISSIONS[queuedStage].name}. Click a selected operative to replace them.`:`${draft.length}/3 SELECTED · Choose ${3-draft.length} more. Each operative has a unique special.`;
+ $('squad-message').textContent=choosingSolo?soloDetail(draft[0],queuedStage===DOJO):validSquad(draft)?`READY · ${MISSIONS[queuedStage].name}. Click a selected operative to replace them.`:`${draft.length}/3 SELECTED · Choose ${3-draft.length} more. Each operative has a unique special.`;
  updateDeployStatus();
- for(const b of document.querySelectorAll('[data-hero]'))b.onclick=()=>{const id=b.dataset.hero;if(soloDraft())draft=[id];else if(draft.includes(id))draft=draft.filter(x=>x!==id);else if(draft.length<3)draft.push(id);else{$('squad-message').textContent='Three slots filled. Deselect an operative to replace them.';return;}renderRoster();};
+ for(const b of document.querySelectorAll('[data-hero]'))b.onclick=()=>{const id=b.dataset.hero;if(choosingSolo)draft=[id];else if(draft.includes(id))draft=draft.filter(x=>x!==id);else if(draft.length<3)draft.push(id);else{$('squad-message').textContent='Three slots filled. Deselect an operative to replace them.';return;}renderRoster();};
 }
 $('squad-open').onclick=()=>chooseSquad();$('squad-close').onclick=()=>closeOverlay();
-$('squad-deploy').onclick=()=>{if(assetError){window.location.reload();return;}if(!validDraft()||!deploymentReady()){updateDeployStatus();return;}selection=[...draft];try{if(!soloDraft())localStorage.setItem('joe-squad',JSON.stringify(selection));localStorage.setItem('joe-solo',soloDraft()?selection[0]:'');}catch{}overlayResume=false;start(queuedStage);};
+$('squad-deploy').onclick=()=>{if(assetError){window.location.reload();return;}if(!validDraft()||!deploymentReady()){updateDeployStatus();return;}selection=[...draft];try{if(!choosingSolo)localStorage.setItem('joe-squad',JSON.stringify(selection));localStorage.setItem('joe-solo',choosingSolo?selection[0]:'');}catch{}overlayResume=false;start(queuedStage);};
 $('smoke-action').onclick=()=>{if(mode==='playing')disappear(state,state);};
 $('cycle-weapon').onclick=()=>{if(state&&state.stage!==DOJO&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}};
 $('mission-list').innerHTML=CAMPAIGN_ORDER.map(stage=>{const m=MISSIONS[stage];return `<button data-mission="${stage}"><b>${m.number}</b><span>${m.name}<small>${m.objective}</small></span><i>❯</i></button>`;}).join('');
@@ -578,7 +653,7 @@ async function loadItemArt(){
  pickupSprites[2]=launcherSprite('launcher');pickupSprites[4]=launcherSprite('grenade');itemArtReady=true;
 }
 const itemArtworkReady=loadItemArt();
-function drawHeldWeapon(c,actor,camera){const point=projectPoint(actor.x,actor.y-79,actor.ground,camera),scale=point.scale,key=state.loadouts[actor.hero].weapon,art=pickupSprites[WEAPONS[key].art];if(!art)return;c.save();c.translate(point.x+(actor.duck||actor.air?0:actor.dir*9),point.y);c.scale(actor.dir*scale,scale);c.rotate(aimPose(actor).angle);c.translate(0,79-muzzleHeight(actor));
+function drawHeldWeapon(c,actor,camera){const point=projectPoint(actor.x,actor.y-79,actor.ground,camera),scale=point.scale,key=state.loadouts[actor.hero].weapon,art=pickupSprites[WEAPONS[key].art];if(!art)return;c.save();c.translate(point.x+(actor.duck||actor.air?0:actor.dir*9),point.y);c.scale(actor.dir*scale,scale);c.rotate(aimPose(actor).angle);c.translate(0,79-(weaponSocket(actor)?.rise??muzzleHeight(actor)));
  if(key==='launcher'||key==='grenade'){if(key==='grenade')c.scale(.75,.75);drawLauncher(c,key);}else c.drawImage(art,4,-7,key==='minigun'?90:100,25);c.restore();}
 // The supplied theme stays local to this browser; no third-party download is used.
 $('music-open').onclick=()=>openOverlay('music-modal');$('music-close').onclick=()=>closeOverlay();
@@ -592,13 +667,20 @@ function deploymentReady(){return !assetError&&expandedReady&&airRaidArtStatus()
 function updateDeployStatus(){
  const button=$('squad-deploy');
  if(assetError){button.disabled=false;button.setAttribute('aria-busy','false');button.textContent='RELOAD GAME · RETRY ARTWORK';$('squad-message').textContent='Some game artwork could not load. Reload the game to try again.';return;}
- const ready=deploymentReady();button.disabled=!validDraft()||!ready;button.textContent=ready?(soloDraft()?'DEPLOY SOLO ❯❯':'DEPLOY SELECTED SQUAD ❯❯'):'LOADING GAME ARTWORK…';button.setAttribute('aria-busy',String(!ready));
+ const ready=deploymentReady();button.disabled=!validDraft()||!ready;button.textContent=ready?(choosingSolo?'DEPLOY SOLO ❯❯':'DEPLOY SELECTED SQUAD ❯❯'):'LOADING GAME ARTWORK…';button.setAttribute('aria-busy',String(!ready));
  if(!ready)$('squad-message').textContent='Loading character animations and game artwork. Deployment will unlock automatically.';
 }
 Promise.all([characterArtworkReady,expandedArtworkReady,loadCastArt()]).then(([, , cast])=>{
  Object.assign(images,cast);
+ for(const h of ROSTER)registerFighter(images['a'+h.sprite],h.id);
  refreshSquadUI();if(!$('squad-modal').classList.contains('hidden'))renderRoster();
 }).catch(()=>{});
 Promise.all([specialArtReady,airRaidArtReady,characterArtworkReady,expandedArtworkReady,runAtlasReady,actionAtlasReady,siegeArtReady,combatFXReady,itemArtworkReady,expansionArtReady,meleeArtReady,biologicalArtReady,medicalArtReady,...backgroundLoads]).then(()=>{
  refreshSquadUI();if(!$('squad-modal').classList.contains('hidden'))renderRoster();else updateDeployStatus();
 }).catch(error=>{assetError=error||new Error('Artwork could not load');updateDeployStatus();});
+
+// A shared Solo link opens the roster without changing saved preferences.
+if(new URLSearchParams(location.search).get('mode')==='solo'){
+ selection=[selection[0]];
+ chooseSquad(1);
+}

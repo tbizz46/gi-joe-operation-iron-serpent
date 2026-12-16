@@ -2,7 +2,7 @@ import {advanceRunningGear} from './vehicle-wheels.js';
 
 import {advanceMotion} from './motion-state.js';
 import {hero} from './roster.js';
-export const VEHICLES={awe:{name:'A.W.E. STRIKER',art:6,max:240,speed:425,interval:.095,damage:27,muzzle:130,height:184,width:280},ferret:{name:'COBRA FERRET',art:4,max:190,speed:410,interval:.15,damage:18,muzzle:110,height:112,width:225},asp:{name:'COBRA A.S.P.',art:5,max:350,speed:120,interval:.5,damage:55,muzzle:120,height:210,width:245},vamp:{name:'VAMP',art:0,max:260,speed:375,interval:.11,damage:29,muzzle:9,height:190,width:290},mobat:{name:'MOBAT',art:1,max:380,speed:270,interval:.55,damage:120,muzzle:174,height:109,width:340},ram:{name:'RAM',art:2,max:200,speed:450,interval:.065,damage:21,muzzle:28,height:65,width:205}};
+export const VEHICLES={awe:{name:'A.W.E. STRIKER',art:6,max:240,speed:425,interval:.095,damage:27,muzzle:130,height:184,width:280},ferret:{name:'COBRA FERRET',art:4,max:190,speed:410,interval:.15,damage:18,muzzle:110,height:112,width:225},asp:{name:'COBRA A.S.P.',art:5,max:350,speed:120,interval:.5,damage:55,muzzle:120,height:210,width:245},vamp:{launcher:{muzzle:139,height:104},name:'VAMP',art:0,max:260,speed:375,interval:.11,damage:29,muzzle:9,height:190,width:290},mobat:{name:'MOBAT',art:1,max:380,speed:270,interval:.55,damage:120,muzzle:174,height:109,width:340},ram:{name:'RAM',art:2,max:200,speed:450,interval:.065,damage:21,muzzle:28,height:65,width:205}};
 export const VEHICLE_SPECIALS={sarge:'ARMOR LOCK',duke:'RALLY OVERDRIVE',scarlett:'BURST SALVO',snake:'EMP DASH',roadblock:'CANNON STORM',flint:'BREACHING SALVO',ladyjaye:'ARMOR PIERCER',gungho:'CONCUSSION BURST',beachhead:'STEALTH DRIVE',shipwreck:'DEPTH MINES',stalker:'TARGET SCAN',doc:'FIELD REPAIR',jinx:'MISSILE DEFLECT'};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function assignVehicles(state){[state,...state.squad].forEach((a,i)=>{const l=state.loadouts[a.hero];l.vehicleType=(state.stage===9?['vamp','mobat','awe']:['vamp','mobat','ram'])[i];l.vehicleHP=VEHICLES[l.vehicleType].max;});state.convoy={phase:'parked',timer:0,crewAboard:0,missileCooldown:0,boostCooldown:0};}
@@ -20,7 +20,7 @@ export function driveConvoy(s,keys,dt,{boost=false}={}){
  s.squad.forEach((a,i)=>{if(a.hp===0||a.death||a.dead)return;const ax=a.x,ag=a.ground;a.x+=(s.x-(i+1)*205-a.x)*Math.min(1,dt*5);a.ground=clamp(a.ground+(s.ground+(i===0?-65:35)-a.ground)*Math.min(1,dt*5),520,735);a.y=a.ground;a.vy=0;a.air=0;advanceMotion(a,Math.hypot(a.x-ax,a.ground-ag),dt,a.ground);advanceRunningGear(a,ax,ag);});
 }
 export function vehicleShot(s,a,missile=false){
- const v=VEHICLES[s.loadouts[a.hero].vehicleType];const bullet={x:a.x+a.dir*v.muzzle,y:a.y-v.height,lane:a.ground,vy:0,vlane:0,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};
+ const v=VEHICLES[s.loadouts[a.hero].vehicleType],port=missile&&v.launcher||v;const bullet={x:a.x+a.dir*port.muzzle,y:a.y-port.height,lane:a.ground,vy:0,vlane:0,vx:a.dir*(missile?720:1250),life:2.7,enemy:false,damage:missile?220:v.damage,rocket:missile||s.loadouts[a.hero].vehicleType==='mobat',vehicle:true};
  return bullet;
 }
 export function activateVehicleSpecial(s,a,hooks){
@@ -30,7 +30,7 @@ export function activateVehicleSpecial(s,a,hooks){
  if(a.hero==='duke')s.rally=8;
  if(a.hero==='scarlett'){const target=near.slice().sort((x,y)=>Math.abs(x.x-a.x)-Math.abs(y.x-a.x))[0];if(target)s.charges.push({x:target.x,ground:target.ground,life:.4,max:.4,damage:420,radius:210,enemy:false});}
  if(a.hero==='snake'){near.forEach(e=>e.stun=3);s.shield=Math.max(s.shield||0,2);s.convoy.boostTime=1.3;}
- if(a.hero==='roadblock'){for(let i=-2;i<=2;i++)hooks.shot(a.x+a.dir*150,a.y-95,a.dir,false,70,a.ground+i*23);hit(near,140);near.forEach(e=>e.stun=3);}
+ if(a.hero==='roadblock'){for(let i=-2;i<=2;i++)hooks.shot(a.x+a.dir*150,a.y-95+i*23,a.dir,false,70,a.ground+i*23);hit(near,140);near.forEach(e=>e.stun=3);}
  if(a.hero==='flint')for(let i=1;i<=3;i++)s.charges.push({x:a.x+a.dir*220*i,ground:a.ground,life:i*.2,max:i*.2,damage:240,radius:240,enemy:false});
  if(a.hero==='ladyjaye')hit(near,340);
  if(a.hero==='gungho'){hit(near.filter(e=>Math.abs(e.x-a.x)<600),300);near.forEach(e=>e.stun=3);}

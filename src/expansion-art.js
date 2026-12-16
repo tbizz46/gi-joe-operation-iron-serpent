@@ -16,7 +16,7 @@ export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load(
  art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
-export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,towed=false,muzzle=false,flash=false,label='',scale=depthScale(ground)}={}){
+export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,towed=false,muzzle=false,launcher=false,flash=false,label='',scale=depthScale(ground)}={}){
  if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
  c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
  if(flash)c.filter='brightness(1.8)';c.save();if(towed){c.beginPath();c.rect(-w/2,-h,w,h);c.rect(w*.14,-h*.205,w*.16,h*.22);c.clip('evenodd');}c.drawImage(im,-w/2,-h,w,h);c.restore();drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.filter='none';
@@ -32,7 +32,14 @@ export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=fals
   }
  }
  if(moving){c.globalAlpha=.24;c.fillStyle='#aa9e6c';for(let n=0;n<5;n++){c.beginPath();c.ellipse(-w*.4-((time*80+n*15)%70),-5-n%2*4,14+n*4,4+n,0,0,7);c.fill();}c.globalAlpha=1;}
- if(muzzle)drawFlame(c,def.muzzle||135,-(def.height||105),1,type==='mobat'||type==='stinger'?'launcher':'minigun',time);
+ if(def.launcher){
+  const {muzzle:x,height:y}=def.launcher;
+  c.fillStyle='#131d21';c.fillRect(x-38,-y-6,39,12);
+  c.fillStyle='#73807e';c.fillRect(x-37,-y-5,35,3);
+  c.fillStyle='#b89a67';c.fillRect(x-8,-y-5,3,10);
+ }
+ const port=launcher&&def.launcher||def;
+ if(muzzle)drawFlame(c,port.muzzle||135,-(port.height||105),1,launcher||type==='mobat'||type==='stinger'?'launcher':'minigun',time);
  c.restore();if(label){c.save();c.textAlign='center';c.font='700 14px "Barlow Condensed"';c.fillStyle='#dfff9b';c.fillText(label,x,ground-h-48);c.restore();}c.restore();
 }
 export function drawTowRig(c,x,ground,{scale=depthScale(ground),dir=1,time=0,wheelTravel=0,moving=false,muzzle=false,active=true}={}){

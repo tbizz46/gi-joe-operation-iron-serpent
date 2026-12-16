@@ -4,7 +4,7 @@
 
 A fan-made game by **Terence Boyce** · **Codex assisted**.
 
-A ten-mission browser action campaign. Choose three from twelve G.I. Joe operatives, collect guns and ammunition from defeated Cobra soldiers, and use each operative’s special move. After the Tomahawk–Rattler dogfight, pursue Cobra in three separate land vehicles, fight Cobra-La, and bring down Serpentor’s Air Chariot. Presidential briefings and Cobra planning cutscenes connect all ten chapters.
+Play the eleven-mission campaign [with one Joe](https://tbizz46.github.io/gi-joe-operation-iron-serpent/?mode=solo) or choose a squad of three from 13 operatives. Collect weapons and supplies, face Storm Shadow in the moonlit dojo, fly the Tomahawk and fight through Cobra-La to Serpentor’s Air Chariot.
 
 ## Run
 
@@ -16,7 +16,8 @@ A ten-mission browser action campaign. Choose three from twelve G.I. Joe operati
 | --- | --- | --- |
 | 01 | Jungle perimeter | Infantry and H.I.S.S. tanks |
 | 02 | Cypress Blackwater swamp | Zartan: Chameleon Ambush; Firefly: Sabotage Mines |
-| 03 | Command center | Storm Shadow: Blade Dash; Major Bludd: Missile Volley |
+| 02B | Moonlit Dojo | Storm Shadow and his ninjas. Melee and smoke only |
+| 03 | Command center | Major Bludd and his mercenaries |
 | 04 | Crimson Tower | Tomax: Crossfire Burst; Xamot: Flanking Assault |
 | 05 | Desert arsenal | Destro: Rocket Barrage; Baroness: Sniper Lock |
 | 06 | Frozen mountain citadel | Serpentor: Venom Fan |
@@ -31,8 +32,8 @@ Campaign selection can start any mission. The selected roster persists in this b
 
 | Operative | Special | Effect |
 | --- | --- | --- |
-| Duke | Rally | Boost squad gun damage for 6 seconds |
-| Scarlett | Explosive Bolt | Detonate an explosive bolt at an enemy |
+| Duke | Rally | Double damage for 8 seconds |
+| Scarlett | Explosive Bolt | Fire a level bolt that explodes on impact |
 | Snake Eyes | Blade Dash | Sword damage, forward dash and brief protection |
 | Roadblock | Suppression | Wide gun burst and stun |
 | Flint | Breach | Three timed charges in a line |
@@ -41,10 +42,11 @@ Campaign selection can start any mission. The selected roster persists in this b
 | Beach Head | Ambush | Cloak squad and strike a nearby target |
 | Shipwreck | Depth Charge | Three timed explosives |
 | Stalker | Recon | Slow enemy fire and replenish rifle ammo |
-| Doc | Field Medic | Restore 35 health and clear venom |
+| Doc | Field Medic | Restore up to 65 health and clear venom |
 | Jinx | Whirlwind | Nearby damage, shot deflection and brief protection |
+| Sergeant Slaughter | Hold the Line | Five seconds of protection and a three-second stun |
 
-All twelve have independent cooldowns. New painted full-body run atlases preserve the reference run cadence. The original squad has dedicated action sheets; additional operatives use compact poses and whole-body somersaults. On-foot soldiers automatically face the nearest live enemy while strafing or retreating. The aircraft renders the actual selected crew.
+All 13 have independent cooldowns. New painted full-body run atlases preserve the reference run cadence. The original squad has dedicated action sheets; additional operatives use compact poses and whole-body somersaults. On-foot soldiers automatically face the nearest live enemy while strafing or retreating. The aircraft renders the actual selected crew.
 
 ## Guns and salvage
 
@@ -62,14 +64,15 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 | C (hold) | Duck / dive in flight |
 | Shift / L | Roll / vehicle boost / aircraft flares |
 | K | Grenade / vehicle rockets / aircraft missile |
-| E | Board Tomahawk or the three land vehicles when nearby |
+| E | Board the Tomahawk or ground vehicles when nearby |
 | 1 / 2 / 3 | Switch operative on foot or when driving |
-| Q / R / T | Lead / support 1 / support 2 special |
+| Q / R / T | Squad specials, or signature move / Rush Roll / Second Wind in Solo |
+| X | Solo combo on foot or Triple Salvo aboard a vehicle |
 | B | Cycle available guns |
 | P / Escape | Pause / resume |
 | M / music button | Master mute |
 
-Mobile has a four-way touch pad and action buttons below the arena, plus three character/special rows and a weapon switch. Red ground markers and named warnings precede boss special attacks; move out of their firing lane, jump, roll or use a defensive special.
+Mobile players have a four-way touch pad and action buttons below the arena. Solo shows four special buttons with their remaining recharge times. Squad shows three character controls. Watch for warnings and move out of incoming fire.
 
 ## Soundtrack
 
@@ -140,7 +143,7 @@ Pythona and Nemesis Enforcer now have individual eight-frame painted full-body r
 
 ## Shared perspective and comic hit reactions
 
-Joes and Cobra soldiers face left or right automatically. Z cycles which enemy the squad faces. Ordinary shots travel horizontally at the firing character’s current height and remain in the original lane even if either character moves. Duck to fire low or jump to fire high. Launched grenades follow a fixed arc. Vehicles and special abilities have separate targeting rules.
+Joes and Cobra soldiers face left or right automatically. Z cycles which enemy the squad faces. Bullets, rockets, missiles, bolts and javelins continue horizontally at their launch height. Duck to fire low or jump to fire high. Grenades follow a fixed arc. Joes stand 180 game pixels tall with their feet farther apart, knees bent and shoulders forward. Moving between lanes keeps the same scale.
 
 Pickups lie still on the floor with scaled art, glow and floor shadows. Their world coordinates remain fixed while actors move, and the floor scrolls at the same projected speed. Enemies defeated while entering leave their drops inside the reachable playfield. Collection requires getting within the item's actual lane and horizontal reach with feet grounded; standing in another depth plane cannot collect it. Player and enemy bullet hits cause a 0.38-second recoil and flash. Painted starbursts with outlined POW!, BAM! or WHAM! captions remain visible for 0.65 seconds, including after an enemy is defeated, and follow the target's depth.
 
@@ -180,7 +183,7 @@ Every third defeated enemy, and every defeated boss, leaves a painted **health p
 
 ## Dodgeable Rattler fire
 
-Rattler bullets and missiles keep their launch velocity in horizontal position, altitude and depth. They cannot steer toward the helicopter after firing. A missile-volley warning marks a fixed position and stays there; moving away during the warning or after launch dodges the volley. Ground strafing missiles follow the same rule. Tomahawk cannons and missiles travel horizontally at launch height. Move vertically to line up the shot. Regression tests check fixed enemy velocities through helicopter movement, frozen warning markers, real stationary-target damage and successful dodging.
+The Rattler flies its own route and holds altitude during the missile warning. The chevrons mark the incoming lane. Climb or dive to dodge. Both aircraft fire horizontally, so line up the Tomahawk before launching. Neither pilot can steer a shot after release. The same rules apply to the Rattler’s low pass over the airfield.
 
 `npm run test:rattler` checks the actual flight controls against a frozen warning marker and verifies that live enemy bullet/missile velocities cannot change when the helicopter moves.
 
@@ -198,7 +201,7 @@ Painted wheel hubs and tank rollers spin with actual vehicle displacement, inclu
 
 The sprite renderer supports bending a continuous textured mesh through the waist for custom poses. The feet retain their authored geometry. Retreat reverses the full-body run cadence; it never mirrors only the legs. Facing changes apply to the entire connected sprite. The small mesh cache stores native-resolution poses and preserves shared edges to prevent waist gaps.
 
-All twelve operatives have separate painted seated-driver and motorcycle-rider artwork. VAMP and A.W.E. drivers sit behind the body panels, MOBAT commanders emerge through the turret hatch, and RAM riders lean toward the handlebars with bent knees and boots at footrests. Crew share the vehicle’s complete facing, depth and suspension transform. The Tomahawk also uses seated crew poses in its cabin. New crew artwork participates in the existing loading/retry gate.
+All 13 operatives have separate painted seated-driver and motorcycle-rider artwork. VAMP and A.W.E. drivers sit behind the body panels, MOBAT commanders emerge through the turret hatch, and RAM riders lean toward the handlebars with bent knees and boots at footrests. Crew share the vehicle’s complete facing, depth and suspension transform. The Tomahawk also uses seated crew poses in its cabin. New crew artwork participates in the existing loading/retry gate.
 
 The tiled floor moves at the same speed as grounded objects. High-quality image smoothing preserves the painted presentation.
 
@@ -216,11 +219,11 @@ Serpentor’s Air Chariot has a rotating turbine, downward exhaust flames, drift
 
 ## Cobra air raids and commander details
 
-Four piloted Cobra C.L.A.W. hang gliders join each outdoor Cobra mission. They fire level shots and swoop low enough for standing Joes to hit them. Jump and fire to catch them higher up.
+Outdoor patrols include piloted Cobra C.L.A.W. hang gliders. They fire level shots and swoop low enough for standing Joes to hit them. Jump and fire to catch them higher up.
 
 Main ground villains have 80% more health, with a minimum of 1,400; Cobra Commander’s Rattler has 6,800 health. Every ground boss has three finite personal escorts who enter with the commander rather than being spent in earlier ambush waves. Zartan brings Buzzer, Ripper and Torch, each with a distinct Dreadnok outfit and animated running poses. Storm Shadow brings white ninjas, Destro brings black-and-gold Iron Grenadiers, Firefly brings grey saboteurs, the twins bring Crimson Guards, and Cobra-La leaders bring Royal Guards. Escorts remain part of the mission’s clear condition.
 
-All twelve Joes use four painted full-body punch poses: guard, wind-up, extension and recovery. The same whole pose mirrors when turning, keeping each fist connected to its authored shoulder. Kicks retain their existing artwork.
+A punch moves through guard, wind-up, extension and recovery. The same whole pose mirrors when turning, keeping each fist connected to its authored shoulder. Kicks retain their existing artwork.
 
 A separate six-shot-style **grenade launcher** can drop from infantry alongside existing weapons. Pick it up, use **J** to launch arcing explosive rounds, and **B** to cycle available weapons. It has its own ammunition, resupplied by ammo packs. **K** still throws a hand grenade. The grenade launcher and rocket launcher have separate shaded stocks/tubes, grips, sights and open muzzles; grenade launchers have a revolving drum. Grenade rounds have gravity and detonate on direct hits, landing or fuse expiry.
 
@@ -228,10 +231,17 @@ A separate six-shot-style **grenade launcher** can drop from infantry alongside 
 
 ## Solo mode
 
-Choose **Solo · 1 Joe** in the roster’s Mode menu. Pick any Joe and deploy. The browser remembers this choice separately from the three-person squad. Solo missions use smaller waves, fewer escorts, reduced enemy health and reduced incoming damage. A fallen solo hero must retry the mission.
+Choose **Solo · 1 Joe**, select one operative and press **Deploy Solo**. The browser saves your choice separately from the three-person squad. A direct [Solo link](https://tbizz46.github.io/gi-joe-operation-iron-serpent/?mode=solo) opens that roster.
 
-- **Q** uses the hero’s signature ability. The dojo keeps its melee and smoke rules.
-- **R** performs a damaging roll on foot or a ram when driving. It recharges in 6 seconds.
-- **T** restores up to 45 HP or 85 armor and grants two seconds of protection. It recharges in 16 seconds.
+Regular patrols attack in groups of one or two. Commanders join after patrols clear, with staggered escorts. The dojo keeps its own reinforcement rules. Solo reduces enemy health and incoming damage. A fallen solo hero retries the mission.
 
-The Tomahawk uses the regular flight controls in both modes.
+| Key | On foot | VAMP | Tomahawk |
+| --- | --- | --- | --- |
+| Q | Signature ability, or smoke or kick in the dojo | Operative’s vehicle special | Automatic double-speed fire for 3 seconds |
+| R | Rush Roll strikes and stuns | Ram | Air Screen clears enemy shots |
+| T | Second Wind restores up to 45 HP | Repair up to 85 armor | Repair up to 60 hull points |
+| X | Three- or four-hit combo | Triple Salvo | Triple Salvo |
+
+Line up in the opponent’s lane before pressing **X**. The strikes carry you forward and the last hit stuns. Each hero has a different sequence. Duke opens with two punches and finishes with a kick. Jinx kicks, punches and kicks twice. The VAMP’s **J** cannon fires high and its **K** rockets travel low. Mission objectives shorten each ground cooldown by five seconds.
+
+Run `npm run test:solo` with the development server active to test desktop and touch deployment, the combo, vehicle and aircraft powers, and the switch back to a squad.

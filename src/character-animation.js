@@ -1,3 +1,4 @@
+import {drawReadyPose} from './fighting-stance.js';
 import {drawSpecialPose} from './special-art.js';
 import {drawInstructorAction} from './instructor.js';
 import {drawNemesisFlight} from './biological-art.js';
@@ -22,7 +23,7 @@ export function drawCharacter(ctx,image,index,x,y,height,dir,motion={},flash=fal
  if(active&&drawRunPose(ctx,index,x,y,height,dir,motion,flash)){ctx.restore();return;}
  ctx.save();ctx.translate(x,y);ctx.scale(dir*(1+landing*.035),1-landing*.08);ctx.globalAlpha=flash?.5:1;
  const width=height*image.naturalWidth/image.naturalHeight;
- drawAimedSprite(ctx,image,-width*(image.stanceAnchor??.5),-height+Math.sin(motion.clock||0)*height*.003,width,height,motion);ctx.restore();ctx.restore();
+ if(!drawReadyPose(ctx,image,height,motion))drawAimedSprite(ctx,image,-width*(image.stanceAnchor??.5),-height+Math.sin(motion.clock||0)*height*.003,width,height,motion);ctx.restore();ctx.restore();
 }
 
 export { advanceMotion } from './motion-state.js';

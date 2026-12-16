@@ -20,10 +20,12 @@ export function reinforceCommanders(enemies){
 export function deployCommanderGuards(state){
  let deployed=0;
  for(const guard of state.enemies.filter(e=>e.bodyguard&&e.reserve)){
-  const leader=state.enemies.find(e=>e.boss&&e.power===guard.leader);if(!leader)continue;
+  const leader=state.enemies.find(e=>e.boss&&e.power===guard.leader);if(!leader||leader.reserve)continue;
   const p=projectPoint(leader.x,leader.y,leader.ground,state.camera);
-  if(p.x< -50||p.x>1490||Math.abs(leader.x-state.x)>1300)continue;
+  if(leader.hp>0&&(p.x< -50||p.x>1490||Math.abs(leader.x-state.x)>1300))continue;
   const siblings=state.enemies.filter(e=>e.bodyguard&&e.leader===guard.leader),i=siblings.indexOf(guard),side=i%2?-1:1;
+  // In solo, the Dreadnoks take turns assisting Zartan.
+  if(state.solo&&state.enemies.some(e=>e.bodyguard&&!e.reserve&&e.hp>0))continue;
   guard.reserve=false;guard.entering=true;guard.attackSide=side;guard.arenaLeft=state.camera+90;guard.arenaRight=state.camera+1350;
   guard.x=unprojectX(side<0?-90-i*35:1530+i*35,guard.ground,state.camera);guard.y=guard.ground;guard.fire=2.2+i*.3;deployed++;
  }

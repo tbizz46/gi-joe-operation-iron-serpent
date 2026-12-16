@@ -151,6 +151,87 @@ main{max-width:1640px;padding:1.4vw 3vw 0}
 #break-panel[hidden],.actions button[hidden]{display:none!important}
 @media(max-width:760px){#focus-fire{float:right}.game:not(.playing){height:auto;min-height:0}}
 
-#selected-slots .chosen-slot:only-child{grid-column:1/-1;justify-content:center}
-.solo-move span{font:600 15px 'Barlow Condensed',sans-serif;color:#b7c9d7}
-#play-mode{border-color:#ffbc48}
+
+/* Roster and deployment */
+#play-mode{display:flex;border:1px solid #506677;background:#08131d;padding:3px;gap:3px}
+#play-mode button{border:0;background:transparent;padding:8px 19px;color:#c2d1d9;text-transform:uppercase;font:800 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.035em}
+#play-mode button span{margin-left:6px;font-size:.75em;opacity:.85}
+#play-mode button:hover{background:#1f3646}
+#play-mode button[aria-pressed=true]{background:#ffbc48;color:#091725}
+#play-mode button:focus-visible,#solo-actions button:focus-visible{outline:2px solid #89eaff;outline-offset:2px}
+.solo-summary{grid-column:1/-1;display:grid;grid-template-columns:1.3fr 1fr .95fr 1fr 1.35fr;align-items:center;background:#132635;border:1px solid #344957;box-shadow:inset 3px 0 #ffbc48}
+.solo-summary b{font:800 clamp(15px,1.55vw,24px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.solo-lead{display:flex;align-items:center;gap:10px;padding:0 12px}
+.solo-lead img{width:68px;height:74px;object-fit:cover;align-self:end}
+.solo-skill{padding:4px 14px;border-left:1px solid #344957}
+.solo-skill small{display:block;margin-top:5px;color:#b4c8d6;letter-spacing:0;font:500 14px/1.2 Barlow,sans-serif}
+.solo-skill kbd,#solo-actions kbd{display:inline-block;background:#ffbc48;color:#08131d;min-width:1.36em;padding:3px;border:0;font:800 16px/1 "Barlow Condensed",sans-serif;text-align:center;border-radius:2px}
+.deploy-row{position:sticky;bottom:0;display:flex;align-items:center;gap:20px;padding:14px 0 2px;background:#0c1925;z-index:3;box-shadow:0 13px 0 13px #0c1925,0 -9px 12px #0c1925b3}
+.deploy-row .primary{flex-shrink:0;font-size:24px;padding:13px 29px;margin-left:auto}
+#squad-message{margin:0;color:#ccdce4;font:500 15px/1.3 Barlow,sans-serif}
+#squad-modal .squad-dialog{max-height:94dvh;scroll-padding-bottom:88px}
+#squad-modal #mode-guide{margin:6px 0 14px}
+@media(min-width:961px){
+ #squad-modal .squad-dialog{width:min(1340px,96vw);padding:18px 24px}
+ #squad-modal .squad-dialog>small{position:absolute;top:26px;left:26px}
+ #squad-modal h2{font-size:clamp(30px,4.8vh,51px);margin-top:0}
+ #selected-slots{margin-bottom:12px}
+ #selected-slots .chosen-slot{padding:3px 10px;min-height:76px}
+ #selected-slots .chosen-slot b{font-size:24px}
+ #selected-slots .chosen-slot small{font-size:16px}
+ #selected-slots .chosen-slot img{width:68px;height:70px}
+ #roster-grid{gap:8px}
+ #roster-grid .roster-card{padding:6px;gap:9px;min-height:0;border-width:1px}
+ #roster-grid .roster-card[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffbc48}
+ #roster-grid .roster-card img{width:clamp(59px,min(6.6vw,9vh),104px);height:clamp(66px,min(7.5vw,10vh),112px)}
+ #roster-grid .roster-card b{font-size:clamp(18px,1.7vw,25px)}
+ #roster-grid .roster-card small{margin:3px 0;font-size:13px}
+ #roster-grid .roster-card em{font-size:clamp(14px,1.3vw,18px)}
+}
+@media(max-width:960px){
+ #play-mode{order:-1;width:100%}
+ #play-mode button{flex:1;font-size:17px;padding:9px 3px}
+ .solo-summary{grid-template-columns:1fr 1fr}
+ .solo-lead{grid-column:1/-1;justify-content:center;padding:0 8px}
+ .solo-lead img{height:50px;width:46px}
+ .solo-skill{padding:4px 8px;border:0}
+ .solo-skill small{font-size:12px;margin-top:2px}
+ .solo-skill kbd{font-size:13px}
+ .deploy-row{display:block;padding-top:8px}
+ .deploy-row .primary{width:100%;font-size:20px;padding:11px}
+ #squad-message{font-size:13px;margin-bottom:7px;text-align:center}
+}
+@media(min-width:761px) and (max-width:960px){
+ #roster-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .roster-card{min-width:0}
+}
+@media(max-width:560px){
+ #brief{max-width:55%;font-size:13px}
+ .dispatch select{padding:6px}
+ .dispatch label{font-size:11px}
+ #squad-modal #mode-guide{font-size:13px}
+ #roster-grid .roster-card{min-width:0;padding:4px;gap:4px;min-height:81px}
+ #roster-grid .roster-card img{width:12vw;height:15vw}
+ #roster-grid .roster-card b{font-size:15px}
+ #roster-grid .roster-card em{font-size:11px}
+}
+
+/* Solo specials stay in reach while the battlefield scrolls. */
+#solo-actions{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px auto 0}
+#solo-actions[hidden],.game:not(.playing)+#solo-actions,.story-active+#solo-actions,#special-controls:empty{display:none}
+#solo-actions button{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;column-gap:8px;padding:7px 10px 8px;color:#f5f2e9;border:1px solid #526979;background:#081622f2;touch-action:manipulation}
+#solo-actions button:after{content:"";position:absolute;bottom:0;left:0;width:var(--charge);height:2px;background:#ffbc48}
+#solo-actions button:disabled{color:#9daeb8;background:#0c1822eb;cursor:default}
+#solo-actions button:hover:enabled{background:#294459}
+#solo-actions button:disabled kbd{background:#617889;color:#ecf5fb}
+#solo-actions kbd{grid-row:span 2}
+#solo-actions span{font:800 clamp(12px,1.03vw,17px)/1.04 "Barlow Condensed",sans-serif;text-transform:uppercase}
+#solo-actions small{font:700 11px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.08em;color:#89eaff}
+@media(min-width:1210px){
+ #solo-actions{width:min(45%,740px);margin-top:-62px;height:62px;padding-bottom:12px}
+}
+@media(max-width:690px){
+ #solo-actions{gap:3px}
+ #solo-actions button{padding:6px 3px 8px;display:flex;flex-direction:column;justify-content:space-between;gap:3px;text-align:center}
+ #solo-actions kbd{font-size:13px}
+}

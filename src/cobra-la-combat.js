@@ -1,4 +1,3 @@
-import {aimProjectile} from './projectiles.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function updateCobraLaBoss(e,s,dt,hooks){
  e.specialTimer=(e.specialTimer??2)-dt;e.bioCycle??=0;e.scriptedMotion=false;
@@ -23,7 +22,12 @@ export function updateCobraLaBoss(e,s,dt,hooks){
   }else{
    if(e.bioCycle%2){e.moveName='ACID CLAW RUSH';e.cloak=.35;e.rush={time:0,x:e.x,ground:e.ground,tx:clamp(w.x+(s.x<e.x?85:-85),130,s.worldWidth-130),tg:w.lane,hit:false};}
    else{
-    e.moveName='SPORE BURST';for(let i=-2;i<=2;i++){const b={x:e.x+e.dir*25,y:e.y-100,lane:e.ground,vx:e.dir*430,life:2.8,enemy:true,damage:12,poison:true,bio:'spore'};aimProjectile(b,{x:s.x,y:s.y+i*16,ground:clamp(s.ground+i*22,500,745)},85);s.shots.push(b);}
+    e.moveName='SPORE BURST';
+    for(let i=-2;i<=2;i++){
+     const lane=e.ground+i*24;
+     if(lane<500||lane>745)continue;
+     s.shots.push({x:e.x+e.dir*25,y:lane-95,lane,vx:e.dir*430,life:2.8,enemy:true,damage:12,poison:true,bio:'spore'});
+    }
    }
    e.specialTimer=e.hp<e.max*.5?2.0:3.0;
   }

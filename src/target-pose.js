@@ -15,7 +15,7 @@ export function aimVertex(x,y,hipX,hipY,transition,angle,turn=1){
  return {x:x+weight*(hipX+(dx*c-dy*s)*turn-x),y:y+weight*(hipY+dx*s+dy*c-y)};
 }
 const cache=new Map();let nextImage=0;const identities=new WeakMap();
-function triangle(c,im,a,b,d,pa,pb,pd){
+export function triangle(c,im,a,b,d,pa,pb,pd){
  const den=(b.x-a.x)*(d.y-a.y)-(d.x-a.x)*(b.y-a.y);
  const m11=((pb.x-pa.x)*(d.y-a.y)-(pd.x-pa.x)*(b.y-a.y))/den;
  const m21=((pd.x-pa.x)*(b.x-a.x)-(pb.x-pa.x)*(d.x-a.x))/den;

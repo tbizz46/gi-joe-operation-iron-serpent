@@ -57,11 +57,21 @@ export function drawSiegeProjectiles(ctx,enc,camera=0,ground=false){
 }
 export function drawAirBattle(ctx,enc,time,crew=[]){
  const c=enc.craft,r=enc.rattler,layers=[];
- layers.push({lane:r.lane??650,order:2,draw:()=>{const p=projectPoint(r.x,r.y,r.lane??650);ctx.save();ctx.translate(p.x,p.y);ctx.scale(-(r.dir||-1)*p.scale,p.scale);drawRattler(ctx,0,0,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});if(r.gunTimer>.20)drawFlame(ctx,-218,53,-1,'minigun',time);ctx.restore();}});
- layers.push({lane:c.lane??650,order:2,draw:()=>{const p=projectPoint(c.x,c.y,c.lane??650),floor=projectPoint(c.x,c.lane??650,c.lane??650);ctx.save();ctx.globalAlpha=c.deathAlpha??1;ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(floor.x,floor.y,160*p.scale,18*p.scale,0,0,Math.PI*2);ctx.fill();ctx.translate(p.x,p.y);ctx.scale((c.dir||1)*p.scale,p.scale);drawCraft(ctx,0,0,{loaded:true,width:430,time,tilt:c.vy/285*.07+(c.crashAngle||0),flash:c.damage>0,crew});if(c.protection>0){ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,200,75,0,0,Math.PI*2);ctx.stroke();}if(c.gunCooldown>.025)drawFlame(ctx,205,90,1,'minigun',time);if(c.missileCooldown>1.0)drawFlame(ctx,-110,30,1,'launcher',time);ctx.restore();}});
+ layers.push({lane:r.lane??650,order:2,draw:()=>{const p=projectPoint(r.x,r.y,r.lane??650);ctx.save();ctx.translate(p.x,p.y);ctx.scale(-(r.dir||-1)*p.scale,p.scale);drawRattler(ctx,0,0,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});if(r.muzzleTime>0)drawFlame(ctx,-218,53,-1,'minigun',time);ctx.restore();}});
+ layers.push({lane:c.lane??650,order:2,draw:()=>{const p=projectPoint(c.x,c.y,c.lane??650),floor=projectPoint(c.x,c.lane??650,c.lane??650);ctx.save();ctx.globalAlpha=c.deathAlpha??1;ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(floor.x,floor.y,160*p.scale,18*p.scale,0,0,Math.PI*2);ctx.fill();ctx.translate(p.x,p.y);ctx.scale((c.dir||1)*p.scale,p.scale);drawCraft(ctx,0,0,{loaded:true,width:430,time,tilt:c.vy/285*.07+(c.crashAngle||0),flash:c.damage>0,crew});if(c.protection>0){ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,200,75,0,0,Math.PI*2);ctx.stroke();}if(c.gunCooldown>.025)drawFlame(ctx,205,90,1,'minigun',time);if(c.missileCooldown>1.0||c.salvoFlash>0)drawFlame(ctx,-110,30,1,'launcher',time);ctx.restore();}});
  for(const p of enc.projectiles)layers.push({lane:p.lane??650,order:3,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[p],effects:[]},0,true)});
  for(const e of enc.effects)layers.push({lane:e.ground??650,order:4,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[],effects:[e]},0,true)});
  for(const e of enc.comics||[])layers.push({lane:e.ground??650,order:5,draw:()=>drawComicImpacts(ctx,[e])});
  for(const layer of depthOrder(layers))layer.draw();
- if(r.lockTime>0&&r.lockTarget){const t=r.lockTarget,p=projectPoint(t.x,t.y,t.lane??650);ctx.save();ctx.strokeStyle='#ff5a44';ctx.lineWidth=2;ctx.setLineDash([8,5]);ctx.beginPath();ctx.arc(p.x,p.y,(64+Math.sin(time*14)*4)*p.scale,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff9a7b';ctx.font='700 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText('MISSILE VOLLEY · MOVE AWAY',p.x,p.y-82*p.scale);ctx.restore();}
+ if(r.lockTime>0&&r.lockTarget){
+  const t=r.lockTarget,p=projectPoint(t.x,t.y,t.lane);
+  ctx.save();ctx.fillStyle='#ffce78';ctx.shadowColor='#130808';ctx.shadowBlur=5;
+  ctx.font='800 18px "Barlow Condensed"';ctx.textAlign='right';
+  ctx.fillText('MISSILE VOLLEY',p.x,p.y-17);
+  for(let i=0;i<4;i++){
+   ctx.globalAlpha=.5+.5*Math.cos(14*time+i);
+   ctx.fillText('◀',p.x-i*32,p.y+6);
+  }
+  ctx.restore();
+ }
 }
