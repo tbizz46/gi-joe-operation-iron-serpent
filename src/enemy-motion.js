@@ -57,7 +57,7 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  if(enemy.vehicle&&!enemy.chariot){advanceRunningGear(enemy,oldX,oldGround);syncTransport(enemy);}
  if(enemy.entering&&enemy.x>=arenaLeft-4&&enemy.x<=arenaRight+4)enemy.entering=false;
  if(Math.abs(enemy.x-oldX)>dt*5)enemy.moveDir=Math.sign(enemy.x-oldX);
- advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground);
+ advanceMotion(enemy,Math.hypot(enemy.x-oldX,enemy.ground-oldGround),dt,enemy.ground,enemy.x-oldX);
  return {running:enemy.run>.03,jumping:enemy.air>1,flipping:enemy.flipTime>0};
 }
 export function flipProgress(entity){return clamp(1-(entity.flipTime||0)/(entity.flipDuration||.8),0,.999);}

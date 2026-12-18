@@ -34,7 +34,7 @@ export function movePlayer(s,keys,dt,{jump=false,roll=false}={}){
  jumpStep(s,dt);
  s.invulnerable=rolling&&ROLL_DURATION-s.rollTime<.38;
  s.rollTime=Math.max(0,(s.rollTime||0)-dt);
- advanceMotion(s,Math.hypot(s.x-oldX,s.ground-oldGround),dt,s.ground);
+ advanceMotion(s,Math.hypot(s.x-oldX,s.ground-oldGround),dt,s.ground,s.x-oldX);
  return {jumped,rolled};
 }
 export function moveSquad(s,dt,rivals=null){
@@ -57,6 +57,6 @@ export function moveSquad(s,dt,rivals=null){
   mate.duck=s.duck&&!rolling&&mate.y>=mate.ground-.5;
   if(mate.jumpDelay>=0){mate.jumpDelay=Math.max(0,mate.jumpDelay-dt);if(mate.jumpDelay===0&&mate.y>=mate.ground-.5&&!rolling){mate.vy=-650;mate.jumpDelay=-1;}}
   jumpStep(mate,dt);mate.rollTime=Math.max(0,(mate.rollTime||0)-dt);
-  advanceMotion(mate,Math.hypot(mate.x-oldX,mate.ground-oldGround),dt,mate.ground);
+  advanceMotion(mate,Math.hypot(mate.x-oldX,mate.ground-oldGround),dt,mate.ground,mate.x-oldX);
  }
 }

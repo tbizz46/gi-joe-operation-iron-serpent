@@ -1,11 +1,8 @@
-// The uploaded example's rifle-run cadence, shared by all full-body atlases.
-// Keeping the clock separate freezes animation on pause and staggers squadmates.
-const duration=.7,speed=.92,actors=[];
-let previous=0,delta=0,slot=0;
-export function beginActors(time){delta=Math.max(0,Math.min(.1,time-previous));previous=time;slot=0;}
-export function sampleActor(index){
- let actor=actors[slot];if(!actor||actor.index!==index)actor=actors[slot]={index,cycle:index*.11%duration};slot++;
- actor.cycle=(actor.cycle+delta*speed)%duration;
- return {cycle:actor.cycle,duration};
+// The renderer reads the simulation's stride without advancing a render clock.
+let cycle=0;
+export function sampleActor(index,actor){
+ const phase=actor.motion?.phase??0;
+ if(actor.hero)cycle=phase;
+ return {cycle:phase,duration:1};
 }
-export const characterStatus=()=>({ready:true,error:null,appearance:'original character designs',motion:'full-body painted run cycle',clip:'Run',cycle:actors[0]?.cycle||0});
+export const characterStatus=()=>({ready:true,error:null,appearance:'original character designs',motion:'distance-driven stride',clip:'Run',cycle});

@@ -1,3 +1,4 @@
+import {makeRig,paintRig,fieldSocket} from './field-motion.js';
 import {triangle} from './target-pose.js';
 import {HERO_HEIGHT} from './depth.js';
 
@@ -55,7 +56,7 @@ function bake(im,id,brace){
 
 // Find the end of each painted rifle once. The characters carry them at
 // slightly different heights. The flash and projectile use the same socket.
-export function registerFighter(im,id){
+export function registerFighter(im,id,guard){
  if(!im?.getContext)return;
  const w=im.width,h=im.height,top=Math.floor(.23*h),bottom=Math.floor(.415*h);
  const {data}=im.getContext('2d').getImageData(0,top,w,bottom-top);
@@ -68,20 +69,38 @@ export function registerFighter(im,id){
  }
  if(!n)return;
  const x=(tip-w*(im.stanceAnchor??.5))/h,y=sum/n/h;
+ const rig=makeRig(im,id,guard);
+ if(rig){
+  profiles.set(id,{im,rig,tip:{x:(tip-w/2)/h*240-rig.cx,y:y*240}});
+  return;
+ }
  const socket=stancePoint(id,x,y,1);
  profiles.set(id,{im,frames:[],reach:socket.x*HERO_HEIGHT,rise:(1-socket.y)*HERO_HEIGHT});
 }
 export function weaponSocket(a){
+ const profile=profiles.get(a.hero);
+ if(profile?.rig&&!a.rollTime&&!a.mounted)return fieldSocket(a.hero,a,profile.tip);
  if(!a.hero||a.duck||a.air>1||a.rollTime||a.mounted)return null;
  if(a.run>.03)return {reach:64,rise:122};
  return profiles.get(a.hero);
 }
 export function drawReadyPose(c,im,height,motion){
  const profile=profiles.get(motion.hero);
- if(!profile||profile.im!==im||motion.aim&&!motion.aim.level)return false;
+ if(!profile||profile.rig||profile.im!==im||motion.aim&&!motion.aim.level)return false;
  const step=Math.min(2,Math.ceil((motion.braceTime||0)*5));
  const {canvas,anchor}=profile.frames[step]??=bake(im,motion.hero,step/2);
  const rise=step?0:Math.sin((motion.clock||0)*1.45)*1.5;
  c.drawImage(canvas,-anchor*height/im.height,-height-rise,canvas.width*height/im.height,height+rise);
+ return true;
+}
+
+export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){
+ const profile=profiles.get(a.hero);
+ if(!profile?.rig||(!unarmed&&profile.im!==im)||a.flipTime||a.aim&&!a.aim.level)return false;
+ c.save();c.translate(x,y);c.scale(dir,1);
+ if(flash)c.globalAlpha*=.5;
+ if(unarmed&&a.hitTime>.14)c.filter='brightness(2)';
+ paintRig(c,profile.rig,height,a,unarmed);
+ c.restore();
  return true;
 }

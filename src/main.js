@@ -20,7 +20,7 @@ import {nearestTarget} from './targeting.js';
 import {aimPose} from './target-pose.js';
 import {startMelee,tickMelee,enemyMelee} from './close-combat.js';
 import {beginDeath,tickDeath} from './death-motion.js';
-import {meleeArtReady,meleeArtStatus} from './melee-art.js';
+import {meleeArtReady,meleeArtStatus,guardFrame} from './melee-art.js';
 import {drawWorldBullet,drawWorldPickup,drawWorldBomb,drawWorldParticle,drawWorldCharge} from './world-render.js';
 import {advanceProjectile} from './projectiles.js';
 import {drawWorldBackground} from './world-background.js';
@@ -48,7 +48,7 @@ import { actionAtlasStatus, actionAtlasReady } from './action-atlas.js';
 import { movePlayer, moveSquad, isRolling, hitHeight, muzzleHeight, ROLL_COOLDOWN } from './movement.js';
 import { runAtlasStatus, runAtlasReady } from './run-atlas.js';
 import { loadOriginalArtwork } from './character-art.js';
-import { beginActors, sampleActor, characterStatus } from './motion-sampler.js';
+import { sampleActor, characterStatus } from './motion-sampler.js';
 import { drawCharacter, advanceMotion } from './character-animation.js';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
@@ -398,7 +398,7 @@ function drawGroundActor(member,c){const s=state;
  if(e.death?.wreck){const w=e.death.wreck,p=projectPoint(w.x,w.ground,w.ground,c);ctx.save();ctx.globalAlpha=e.death.opacity;ctx.filter='brightness(.4)';drawLandVehicle(ctx,p.x,p.y,{type:w.type,scale:p.scale,time,crewHero:false});ctx.restore();}
  ctx.save();if(e.death&&e.vehicle)ctx.globalAlpha=e.death.opacity;if(e.cloak>0)ctx.globalAlpha=.22;if(!member.enemy&&s.cloak>0)ctx.globalAlpha=.45;
  if(e.recoveryTime>0){ctx.save();ctx.translate(x,point.y-height*.7);crosses(ctx,1-e.recoveryTime/1.2);ctx.restore();}
- if((!e.hero||s.stage===DOJO||e.run>.03)&&!e.vehicle&&!e.mounted&&!e.glider&&!e.death&&!e.rollTime&&!e.flipTime&&!e.melee&&!e.specialTime&&!e.duck&&!e.air){
+ if(!e.hero&&!e.vehicle&&!e.mounted&&!e.glider&&!e.death&&!e.rollTime&&!e.flipTime&&!e.melee&&!e.specialTime&&!e.duck&&!e.air){
   // Plant the feet and shift the shoulders forward in the facing direction.
   const lean=member.dir*((e.run>.03?.09:.12)+.009*Math.sin(time*3));
   ctx.transform(1,0,-lean,1,lean*point.y,0);
@@ -415,7 +415,7 @@ function drawGroundActor(member,c){const s=state;
   if(e.boss||e.vehicle||e.elite||e.glider){ctx.font='700 13px "Barlow Condensed"';ctx.textAlign='center';ctx.fillStyle='#efebd9';ctx.fillText(e.name,x,point.y-height-22);}
  }
 }
-function draw(){beginActors(time);ctx.clearRect(0,0,W,H);ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const interior=state?.stage===2;const jungle=state?.stage===3;const air=jungle&&['launching','flight','victory','defeat'].includes(state.encounter.phase);const bg=images[state?MISSIONS[state.stage].bg:'bg'];if(bg.complete&&bg.naturalWidth){const camera=air?0:state?.camera||0;if(state?.stage===DOJO)ctx.drawImage(bg,0,0,W,H);else drawWorldBackground(ctx,bg,camera,{flight:air,title:mode==='intro',organic:state&&MISSIONS[state.stage].bg==='cobrala'});}else{ctx.fillStyle='#182218';ctx.fillRect(0,0,W,H);}
+function draw(){ctx.clearRect(0,0,W,H);ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const interior=state?.stage===2;const jungle=state?.stage===3;const air=jungle&&['launching','flight','victory','defeat'].includes(state.encounter.phase);const bg=images[state?MISSIONS[state.stage].bg:'bg'];if(bg.complete&&bg.naturalWidth){const camera=air?0:state?.camera||0;if(state?.stage===DOJO)ctx.drawImage(bg,0,0,W,H);else drawWorldBackground(ctx,bg,camera,{flight:air,title:mode==='intro',organic:state&&MISSIONS[state.stage].bg==='cobrala'});}else{ctx.fillStyle='#182218';ctx.fillRect(0,0,W,H);}
 if(mode==='cutscene'&&scene){drawStoryPanel(ctx,scene.lines[scene.index],time);}
 else if(mode==='intro'){cover(ctx,selection.map(id=>images['a'+hero(id).sprite]),time);}
 else if(air){drawAirBattle(ctx,state.encounter,time,livingCrew(state).map(e=>e.hero));if(state.death)drawGroundActor({sprite:hero(state.hero).sprite,entity:state,dir:state.dir},0);}
@@ -670,9 +670,9 @@ function updateDeployStatus(){
  const ready=deploymentReady();button.disabled=!validDraft()||!ready;button.textContent=ready?(choosingSolo?'DEPLOY SOLO ❯❯':'DEPLOY SELECTED SQUAD ❯❯'):'LOADING GAME ARTWORK…';button.setAttribute('aria-busy',String(!ready));
  if(!ready)$('squad-message').textContent='Loading character animations and game artwork. Deployment will unlock automatically.';
 }
-Promise.all([characterArtworkReady,expandedArtworkReady,loadCastArt()]).then(([, , cast])=>{
+Promise.all([characterArtworkReady,expandedArtworkReady,loadCastArt(),instructorReady,meleeArtReady]).then(([, , cast,instructor])=>{
  Object.assign(images,cast);
- for(const h of ROSTER)registerFighter(images['a'+h.sprite],h.id);
+ for(const h of ROSTER)registerFighter(images['a'+h.sprite],h.id,h.sprite===34?instructor.fight[0]:guardFrame(h.sprite));
  refreshSquadUI();if(!$('squad-modal').classList.contains('hidden'))renderRoster();
 }).catch(()=>{});
 Promise.all([specialArtReady,airRaidArtReady,characterArtworkReady,expandedArtworkReady,runAtlasReady,actionAtlasReady,siegeArtReady,combatFXReady,itemArtworkReady,expansionArtReady,meleeArtReady,biologicalArtReady,medicalArtReady,...backgroundLoads]).then(()=>{

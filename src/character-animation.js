@@ -1,4 +1,4 @@
-import {drawReadyPose} from './fighting-stance.js';
+import {drawReadyPose,drawFieldPose} from './fighting-stance.js';
 import {drawSpecialPose} from './special-art.js';
 import {drawInstructorAction} from './instructor.js';
 import {drawNemesisFlight} from './biological-art.js';
@@ -16,6 +16,7 @@ export function drawCharacter(ctx,image,index,x,y,height,dir,motion={},flash=fal
  ctx.save();if(pose.flash)ctx.filter='brightness(2.5) saturate(.25)';
  if(motion.specialTime>0&&drawSpecialPose(ctx,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawNemesisFlight(ctx,x,y,height,dir,motion)){ctx.restore();return;}
+ if(!motion.melee&&drawFieldPose(ctx,image,x,y,height,dir,motion,flash)){ctx.restore();return;}
  if(index===34&&drawInstructorAction(ctx,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawMelee(ctx,image,index,x,y,height,dir,motion)){ctx.restore();return;}
  if(drawActionPose(ctx,index,x,y,height,dir,motion,flash)){ctx.restore();return;}
