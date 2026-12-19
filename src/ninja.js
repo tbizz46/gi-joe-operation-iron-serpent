@@ -1,5 +1,11 @@
 export const DOJO=11;
 export const ninja=a=>a.hero==='snake'||a.hero==='jinx';
+export const bladeAttack=a=>a.melee?.kind==='sword'||a.melee?.kind==='star';
+export const bladeKit=(stage,a)=>!a.mounted&&(stage===DOJO||ninja(a));
+export function combatKey(stage,actor,key){
+ if(bladeKit(stage,actor))return key==='f'?'sword':'star';
+ return key==='f'?'punch':'kick';
+}
 export const vanished=a=>a.smokeTime>0;
 function puff(s,a){
  s.smokeClouds.push({x:a.x,ground:a.ground,age:0});

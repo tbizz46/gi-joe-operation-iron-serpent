@@ -12,6 +12,8 @@ Play the eleven-mission campaign [with one Joe](https://tbizz46.github.io/gi-joe
 
 ## Campaign
 
+Gold radar marks indicate optional objectives. Walk over the intel, vault keys, cargo, spores or dojo seals. For equipment objectives, stay nearby for 1.2 seconds until the progress bar fills. Each awards 750 base points, reduces special cooldowns by five seconds and adds 30 rifle rounds per living Joe outside the dojo (up to 600). Complete all three for an extra mission star.
+
 | Mission | Setting | Cobra encounter |
 | --- | --- | --- |
 | 01 | Jungle perimeter | Infantry and H.I.S.S. tanks |
@@ -56,7 +58,9 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 
 Move your mouse over the battlefield during play to steer the lead Joe, vehicle or helicopter. Point above or below your Joe to change lanes. Bring the pointer back to your Joe’s chest or outside the battlefield to stop. Press **G** or click **Mouse Move** to switch layouts. An explicit choice is saved in this browser. Arrow keys work with either layout. Press **Space** while steering to flip in that direction. Release movement for a vertical jump. On a controller, move the left stick and press A or Cross. On touch screens, hold a direction and tap Jump.
 
-In the Moonlit Dojo, **J** or left-click punches and **K** or right-click kicks. **F** swings a sword and **V** throws a star straight down your lane. The ninjas can use both weapons too. Dodge stars by ducking, rolling, jumping or changing lanes.
+**Snake Eyes and Jinx** can use **F** for a sword slash and **V** for a throwing star in every mission on foot. Stars travel straight along your lane. Both ninjas also use these weapons as teammates. **J** and **K** still fire guns and grenades outside the dojo. Vehicles keep their own weapons.
+
+In the Moonlit Dojo, everyone can use the sword and throwing stars. **J** or left-click punches and **K** or right-click kicks. The ninjas can use both weapons too. Dodge stars by ducking, rolling, jumping or changing lanes.
 
 | Mouse movement enabled | Solo on foot | Squad |
 | --- | --- | --- |
@@ -71,7 +75,7 @@ The solo vehicle buttons show the corresponding driving and flight moves. Q, R, 
 | --- | --- |
 | WASD / arrows | Move across firing lanes / drive / fly |
 | J / hold left click | Fire equipped gun / aircraft cannon |
-| F / V | Punch / kick · sword / throwing star in the dojo |
+| F / V | Punch / kick · sword / throwing star for both ninjas and everyone in the dojo |
 | H (hold) | Revive a nearby fallen teammate · 2 seconds |
 | Space | Jump / directional flip / climb in flight |
 | C (hold) | Duck / dive in flight |
@@ -97,7 +101,7 @@ Press a button on a standard browser gamepad to connect. Use the left stick or D
 | Left stick | Move, drive or fly |
 | RT / R2, RB / R1 | Fire, grenade or missile · punch, kick in the dojo |
 | A / Cross, B / Circle | Jump, roll or boost |
-| X / Square, Y / Triangle | Punch, kick · sword, throwing star in the dojo |
+| X / Square, Y / Triangle | Punch, kick · sword, throwing star for both ninjas and everyone in the dojo |
 | LT / L2, LB / L1 | Duck, board or exit, or hold to revive |
 | D-pad up, left, right, down | Q, R, T and Solo X specials |
 | Left stick click, right stick click | Smoke, cycle guns |
@@ -187,7 +191,7 @@ Pickups lie still on the floor with scaled art, glow and floor shadows. Their wo
 
 ## Melee, reactions and flight depth
 
-Outside the dojo, F punches and V kicks, with dedicated mobile buttons. Holding either repeats the move; hits land once at the strike frame and require horizontal, lane and height reach. Allies fight nearby enemies automatically. Pythona and Nemesis Enforcer approach and alternate punches and kicks using their own painted four-frame sequences. Heroes keep their existing identities, with painted kick poses and animated unarmed punch rigs. Enemies continuously turn toward their live target while firing.
+Outside the dojo, F punches and V kicks for non-ninjas, with dedicated mobile buttons. Holding either repeats the move; hits land once at the strike frame and require horizontal, lane and height reach. Allies fight nearby enemies automatically. Pythona and Nemesis Enforcer approach and alternate punches and kicks using their own painted four-frame sequences. Heroes keep their existing identities, with painted kick poses and animated unarmed punch rigs. Enemies continuously turn toward their live target while firing.
 
 Actual damage plays a character-dependent grunt, with per-actor cooldowns. A defeated player cries out, falls, then fades over roughly two seconds before the retry screen appears. Defeated enemies also fall and fade, leaving stationary salvage. Vehicle defeats expose the pilot's fall; airborne defeats include a fading aircraft crash. All sounds respect master mute.
 

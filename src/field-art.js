@@ -1,3 +1,4 @@
+import {drawObjective} from './field-objectives.js';
 import {projectPoint} from './depth.js';
 
 export function cover(c,cast,t){
@@ -39,13 +40,22 @@ export function fieldMarker(c,s,p,t){
     c.fillRect(-14,-14,28,28);c.strokeRect(-14,-14,28,28);
     c.fillStyle="#ffc963";c.fillRect(-6,-6,12,12);c.restore();return;
   }
-  c.strokeStyle='#74eaff';c.lineWidth=2;c.fillStyle='#153e5d8c';
-  c.beginPath();c.ellipse(0,0,68,23,0,0,Math.PI*2);c.fill();c.stroke();
-  c.fillStyle='#102231';c.fillRect(-21,-32,42,29);c.strokeRect(-21,-32,42,29);
-  c.fillStyle='#75eaff';c.fillRect(-16,-26,32,4);c.fillRect(-4,-18,8,11);
-  c.translate(0,-58+Math.sin(t*3)*4);
-  c.beginPath();c.moveTo(0,-13);c.lineTo(13,0);c.lineTo(0,13);c.lineTo(-13,0);c.closePath();c.fill();
-  if(p.progress){c.lineWidth=5;c.beginPath();c.arc(0,0,21,-Math.PI/2,p.progress*2*Math.PI-Math.PI/2);c.stroke();}
+  drawObjective(c,s.stage,t+p.x);
+  c.restore();
+}
+
+// Draw progress above the operative even when the radio is behind them.
+export function holdProgress(c,s){
+  if(s.op.kind!=='hold')return;
+  const point=s.op.points.find(p=>p.progress>0&&p.progress<1);
+  if(!point)return;
+  const a=projectPoint(s.x,s.y,s.ground,s.camera);
+  c.save();c.translate(a.x,a.y-(s.mounted?241:203));
+  c.font='bold 14px sans-serif';c.textAlign='center';c.lineWidth=3;
+  c.strokeStyle='#131511';c.strokeText('STAY HERE',0,-7);
+  c.fillStyle='#ffe09a';c.fillText('STAY HERE',0,-7);
+  c.fillStyle='#131511';c.fillRect(-41,-1,82,10);
+  c.fillStyle='#ffd474';c.fillRect(-39,1,78*point.progress,6);
   c.restore();
 }
 
@@ -58,8 +68,8 @@ export function radar(c,s){
     c.fillStyle=color;c.fillRect(x-size/2,y-size/2,size,size);
   };
   c.strokeStyle='#ffffff55';c.strokeRect(6+s.camera/s.worldWidth*(w-12),1,1440/s.worldWidth*(w-12),29);
-  for(const e of s.enemies)if(!e.smokeTime&&!e.reserve&&e.hp>0)dot(e,e.boss?'#ffcf6d':'#ff664f',e.boss?8:5);
-  for(const p of s.op.points)if(p.progress<1)dot(p,'#65eaff',7);
+  for(const e of s.enemies)if(!e.smokeTime&&!e.reserve&&e.hp>0)dot(e,e.boss?'#ff903f':'#ff664f',e.boss?8:5);
+  for(const p of s.op.points)if(p.progress<1)dot(p,'#ffd474',6);
   for(const a of s.squad)if(a.hp>0)dot(a,'#97c8a0',5);
   dot(s,'white',8);c.restore();
 }

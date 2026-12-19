@@ -1,3 +1,4 @@
+import {bladeAttack,ninja} from './ninja.js';
 import {dojoContact,DOJO_REACH} from './dojo-contact.js';
 export const MELEE={
  sword:{duration:.76,impact:.34,range:DOJO_REACH.sword,damage:78,enemyDamage:17,cooldown:.94},
@@ -12,7 +13,7 @@ export function startMelee(actor,kind='punch',{enemy=false}={}){
 export function tickMelee(actor,dt,targets,{hit=()=>{},swing=()=>{},launch=()=>{},dojo=false}={}){
  actor.starDelay=Math.max(0,(actor.starDelay||0)-dt);
  actor.meleeCooldown=Math.max(0,(actor.meleeCooldown||0)-dt);const a=actor.melee;if(!a)return false;
- if(dojo){
+ if(dojo||bladeAttack(actor)){
   // Commit to one side until the arm or leg has returned to guard.
   a.facing??=actor.dir;
   actor.dir=a.facing;
@@ -22,7 +23,7 @@ export function tickMelee(actor,dt,targets,{hit=()=>{},swing=()=>{},launch=()=>{
   a.resolved=true;swing(a.kind);
   const spec=MELEE[a.kind];
   const damage=a.enemy?(actor.sprite===22?24:actor.sprite===21?17:spec.enemyDamage):spec.damage;
-  if(dojo&&a.kind==='star'){
+  if(a.kind==='star'){
    launch(actor,a.enemy,damage);
   }else if(dojo){
    for(const target of targets){
@@ -51,6 +52,18 @@ export function dojoAttack(actor,target,enemy=false){
  const {punch=0,kick=0,sword=0}=actor.meleeCounts||{};
  const kind=['sword','punch','kick'][(punch+kick+sword)%3];
  return startMelee(actor,gap>DOJO_REACH[kind]?'sword':kind,{enemy});
+}
+// Ninjas in support use their guns between throws and close for a slash.
+export function supportBlade(actor,target){
+ if(!ninja(actor)||actor.mounted||actor.air||target.glider||target.vehicle||
+    Math.abs(actor.ground-target.ground)>25||Math.abs(actor.y-target.y)>55)return false;
+ const distance=Math.abs(target.x-actor.x);
+ if(distance<=DOJO_REACH.sword)return startMelee(actor,'sword');
+ if(distance<=800&&!actor.starDelay&&startMelee(actor,'star')){
+  actor.starDelay=3.5;
+  return true;
+ }
+ return false;
 }
 export function enemyMelee(actor,target,dojo=false){
  if(actor.glider||actor.flight||actor.rush||actor.warning||actor.stun>0||actor.entering||actor.y<actor.ground-12)return false;

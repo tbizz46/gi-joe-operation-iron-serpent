@@ -143,7 +143,7 @@ main > :is(.field-kit,#solo-actions,footer,.subfooter){margin-inline:clamp(8px,2
 .actions #deploy span{padding-left:2cqw}.actions button:hover,#break-panel button:hover{background:#fff!important;color:#101820!important}
 #intro .byline{margin-top:2.4cqw;font-size:1cqw;letter-spacing:.17em;color:#a7bcc9}
 #ops-strip{display:none}.playing:not(.story-active) #ops-strip{position:absolute;left:0;right:0;top:0;background:#06121df0;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;color:#e6edf2;font:700 clamp(11px,1vw,17px) 'Barlow Condensed',sans-serif;letter-spacing:.08em;padding:4px 2%;z-index:2}
-#ops-goal{color:#7eeaff}#ops-score{color:var(--lime)}
+#ops-goal{color:#ffd474;text-align:center;letter-spacing:.025em}#ops-score{color:var(--lime)}
 .playing .hud{top:21px;background:linear-gradient(#07111bf2,transparent);padding-top:13px}
 .playing .combat-ui #pause{top:17%}
 .game .bar{background:#162c38}.game #health{background:linear-gradient(90deg,#3ccea6,#aff8b1)}

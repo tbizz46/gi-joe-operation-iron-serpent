@@ -1,6 +1,6 @@
 import {GUARD_GAP} from './dojo-contact.js';
 import {travelInput} from './steering.js';
-import {DOJO} from './ninja.js';
+import {DOJO,bladeAttack} from './ninja.js';
 import { advanceMotion } from './motion-state.js';
 export const FLOOR_MIN=500,FLOOR_MAX=745,ROLL_DURATION=.55,ROLL_COOLDOWN=1.3;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -22,7 +22,7 @@ export function movePlayer(s,keys,dt,{jump=false,roll=false,width=s.worldWidth}=
  s.rollCooldown=Math.max(0,(s.rollCooldown||0)-dt);
  let {dx,dy}=travelInput(keys);
  const grounded=s.y>=s.ground-.5;
- if(s.stage===DOJO&&s.melee){
+ if((s.stage===DOJO&&s.melee)||bladeAttack(s)){
   dx=dy=0;jump=roll=false;
  }
  s.duck=keys.has('c')&&grounded&&!isRolling(s);
@@ -62,7 +62,7 @@ export function moveSquad(s,dt,rivals=null){
    continue;
   }
   mate.rollCooldown=Math.max(0,(mate.rollCooldown||0)-dt);
-  if(s.stage===DOJO&&mate.melee){
+  if((s.stage===DOJO&&mate.melee)||bladeAttack(mate)){
    mate.duck=false;mate.jumpDelay=mate.rollDelay=-1;mate.rollTime=0;
    jumpStep(mate,dt);advanceMotion(mate,0,dt,mate.ground,0);
    continue;
