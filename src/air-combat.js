@@ -1,8 +1,10 @@
+import {widths,parkedY,sillRise,airPorts as port} from './vehicle-scale.js';
+import {advanceMotion} from './motion-state.js';
 import {RECOIL_TIME} from './recoil.js';
 import {depthScale,viewBounds,projectPoint} from './depth.js';
 import {advanceProjectile} from './projectiles.js';
 export const AIRFIELD_X=3000,RATTLER_WORLD_X=3520,CRAFT_MAX_HP=220,RATTLER_MAX_HP=6800;
-export const FLIGHT_BOUNDS={left:233,right:790,top:210,bottom:625};
+export const FLIGHT_BOUNDS={left:widths.tomahawk/2+18,right:790,top:210,bottom:625};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,screenY(a)-screenY(b));
 export const flightMoves=[
@@ -19,15 +21,46 @@ export function createEncounter({airborne=false}={}){
 export function canBoard(enc,player){return enc.phase==='foot'&&Math.abs(player.x-AIRFIELD_X)<180&&Math.abs(player.ground-650)<100&&Math.abs(player.y-player.ground)<3;}
 export function beginBoarding(enc,player,squad,camera=0){
  if(!canBoard(enc,player))return false;
- enc.phase='boarding';enc.boardTime=0;enc.boardStart=[player,...squad].map(e=>({x:e.x,ground:e.ground}));enc.launchX=clamp(AIRFIELD_X-camera,300,800);enc.projectiles=[];enc.events.push({type:'board',x:enc.launchX,y:600});return true;
+ enc.phase='boarding';enc.boardTime=0;enc.projectiles=[];
+ enc.launchX=AIRFIELD_X-camera;
+ enc.boardStart=[player,...squad].filter(e=>e.hp!==0&&!e.death&&!e.dead).map(e=>{
+  e.rollTime=0;e.specialTime=0;e.melee=null;e.flipTime=0;e.aim=null;e.smokeTime=0;
+  e.muzzleTime=0;e.vy=0;e.duck=false;
+  return {x:e.x,ground:e.ground,lift:Math.max(0,e.ground-(e.y??e.ground))};
+ });
+ enc.events.push({type:'board',x:enc.launchX,y:600});return true;
 }
+const smooth=t=>clamp(t,0,1)**2*(3-2*clamp(t,0,1));
 export function updateBoarding(enc,player,squad,dt){
  if(enc.phase==='boarding'){
   enc.boardTime+=dt;enc.crewAboard=0;
-  [player,...squad].forEach((e,i)=>{if(e.hp===0||e.death||e.dead)return;const t=clamp((enc.boardTime-i*.22)/.78,0,1),start=enc.boardStart[i];e.x=start.x+(AIRFIELD_X-45-start.x)*t;e.ground=start.ground+(650-start.ground)*t;e.y=e.ground;e.vy=0;e.air=0;e.duck=false;e.rollTime=0;e.run=t>0&&t<1?1:0;e.hidden=t>=1;if(e.hidden)enc.crewAboard++;});
-  if(enc.crewAboard===[player,...squad].filter(e=>e.hp!==0&&!e.death&&!e.dead).length){enc.phase='launching';enc.launchTime=0;enc.craft.x=enc.launchX;enc.craft.y=590;enc.events.push({type:'board',x:enc.craft.x,y:enc.craft.y});}
+  const crew=[player,...squad].filter(e=>e.hp!==0&&!e.death&&!e.dead);
+  crew.forEach((e,i)=>{
+   const t=enc.boardTime-i*.39,start=enc.boardStart[i];
+   const prevX=e.x,prevLane=e.ground;
+   const run=smooth(t/.60),step=smooth((t-.60)/.52);
+   const door=AIRFIELD_X-112;
+   e.x=start.x+(door-start.x)*run+step*72;
+   e.ground=start.ground+(650-start.ground)*run;
+   const lift=start.lift*(1-run)+sillRise*step+Math.sin(step*Math.PI)*17;
+   e.y=e.ground-lift;
+   e.dir=run<.96&&start.x>door?-1:1;
+   e.duck=t>.52;e.vy=step>0&&step<1?-320:0;
+   advanceMotion(e,Math.hypot(e.x-prevX,e.ground-prevLane),dt,e.ground,e.x-prevX);
+   e.hidden=step>=1;e.climb=e.hidden?0:step;
+   if(e.hidden){e.duck=false;e.air=0;e.run=0;e.motion=null;}
+   if(e.hidden)enc.crewAboard++;
+  });
+  if(enc.crewAboard===crew.length){
+   enc.phase='launching';enc.launchTime=0;enc.pullback=0;
+   enc.craft.x=enc.launchX;enc.craft.y=parkedY;
+   enc.events.push({type:'board',x:enc.craft.x,y:enc.craft.y});
+  }
  }else if(enc.phase==='launching'){
-  enc.launchTime+=dt;const t=clamp(enc.launchTime/1.2,0,1),ease=t*t*(3-2*t);enc.craft.x=enc.launchX+(350-enc.launchX)*ease;enc.craft.y=590-140*ease;
+  enc.launchTime+=dt;
+  const t=clamp(enc.launchTime/1.35,0,1),ease=enc.pullback=smooth(t);
+  enc.craft.x=enc.launchX+(350-enc.launchX)*ease;
+  enc.craft.y=parkedY+(450-parkedY)*ease-86*Math.sin(t*Math.PI);
   if(t>=1){enc.phase='flight';enc.craft.protection=1.4;enc.rattler.gunTimer=1.6;enc.rattler.missileTimer=3;enc.events.push({type:'takeoff',x:enc.craft.x,y:enc.craft.y});}
  }
 }
@@ -57,12 +90,12 @@ function moveProjectiles(enc,dt,ground=false){
   advanceProjectile(p,dt);p.age+=dt;
   if(p.life<=0)continue;
   const r=enc.rattler;
-  if(!ground&&p.team==='friendly'&&r.hp>0&&Math.abs(p.x-r.x)<190&&Math.abs(screenY(p)-screenY(r))<72){
+  if(!ground&&p.team==='friendly'&&r.hp>0&&Math.abs(p.x-r.x)<widths.rattler*.41&&Math.abs(screenY(p)-screenY(r))<widths.rattler*.17){
    const critical=Math.hypot(p.x-(r.x+(r.dir||-1)*120),screenY(p)-screenY(r)-10)<42;
    enc.rattler.hp=Math.max(0,enc.rattler.hp-p.damage*(critical?1.5:1));enc.rattler.hitTime=.1;event(enc,'rattler-hit',p.x,p.y,enc.rattler.lane);p.life=0;
    if(p.kind==='missile')blast(enc,p.x,p.y,65,'orange',enc.rattler.lane);else enc.effects.push({x:p.x,y:p.y,ground:enc.rattler.lane,size:9,color:'lime',life:.12,max:.12});
   }
-  if(!ground&&p.team==='enemy'&&enc.rattler.hp>0&&enc.craft.protection<=0&&enc.craft.damage<=0&&Math.abs(p.x-enc.craft.x)<130&&Math.abs(screenY(p)-screenY(enc.craft))<46){
+  if(!ground&&p.team==='enemy'&&enc.rattler.hp>0&&enc.craft.protection<=0&&enc.craft.damage<=0&&Math.abs(p.x-enc.craft.x)<widths.tomahawk*.29&&Math.abs(screenY(p)-screenY(enc.craft))<widths.tomahawk*.108){
    enc.craft.hp=Math.max(0,enc.craft.hp-Math.max(1,Math.round(p.damage*(enc.incoming??1))));enc.craft.damage=.16;event(enc,'craft-hit',p.x,p.y,enc.craft.lane);p.life=0;blast(enc,p.x,p.y,p.kind==='missile'?45:14,'red',enc.craft.lane);
   }
  }
@@ -76,9 +109,9 @@ export function updateGroundSiege(enc,player,dt){
   const {x,y,lane}=approachPose(enc.time);
   enc.groundGun-=dt;enc.groundMissile-=dt;
   if(enc.groundGun<=0){
-   projectile(enc,{x:x-218,y:y+53,lane,vx:-380,team:'enemy',damage:7});
+   projectile(enc,{x:x-port.jetX,y:y+port.jetY,lane,vx:-380,team:'enemy',damage:7});
    enc.rattler.shotsFired++;enc.groundGun=.65;
-   event(enc,'enemy-gun',x-218,y+53,lane);
+   event(enc,'enemy-gun',x-port.jetX,y+port.jetY,lane);
   }
   if(enc.groundMissile<=0){
    projectile(enc,{x:x+20,y:y+72,lane,vx:-320,team:'enemy',kind:'missile',damage:18,life:5});
@@ -95,7 +128,7 @@ export function updateGroundSiege(enc,player,dt){
  return damage;
 }
 function launchRocket(enc,offset=0,damage=430){
- const c=enc.craft,x=c.x-c.dir*(110+offset),y=c.y+30;
+ const c=enc.craft,x=c.x-c.dir*(offset-port.podX),y=c.y+port.podY;
  projectile(enc,{x,y,vx:c.dir*720,team:'friendly',kind:'missile',damage,lane:c.lane});
  c.missilesFired++;
  if(!offset)event(enc,'missile',x,y,c.lane);
@@ -142,13 +175,13 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
  r.x=1140+Math.sin(t*.65)*105;
  r.lane=650+Math.sin(t*.65)*75;
  r.y=r.lane-(260+Math.sin(t*.9)*90);
- r.dir=c.x<r.x?-1:1;c.dir=r.x<c.x?-1:1;const rv=viewBounds(r.lane,0,1440,230*depthScale(r.lane)+18);r.x=clamp(r.x,rv.left,rv.right);r.hitTime=Math.max(0,r.hitTime-dt);
+ r.dir=c.x<r.x?-1:1;c.dir=r.x<c.x?-1:1;const rv=viewBounds(r.lane,0,1440,widths.rattler/2*depthScale(r.lane)+18);r.x=clamp(r.x,rv.left,rv.right);r.hitTime=Math.max(0,r.hitTime-dt);
  c.gunCooldown=Math.max(0,c.gunCooldown-dt);c.missileCooldown=Math.max(0,c.missileCooldown-dt);c.flareCooldown=Math.max(0,c.flareCooldown-dt);c.protection=Math.max(0,c.protection-dt);c.damage=Math.max(0,c.damage-dt);
  let dx=Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dy=Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp'));
  const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
  c.vx+=(dx*370-c.vx)*Math.min(1,dt*7);c.vy+=(dy*285-c.vy)*Math.min(1,dt*7);
- c.x=clamp(c.x+c.vx*dt,FLIGHT_BOUNDS.left,FLIGHT_BOUNDS.right);c.lane=clamp((c.lane??650)+c.vy*dt,500,745);const climb=Number(keys.has(' '))-Number(keys.has('c'));c.altitude=clamp((c.altitude??200)+climb*150*dt,120,310);c.y=clamp(c.lane-c.altitude,FLIGHT_BOUNDS.top,FLIGHT_BOUNDS.bottom);const visible=viewBounds(c.lane,0,1440,215*depthScale(c.lane)+18);c.x=clamp(c.x,Math.max(FLIGHT_BOUNDS.left,visible.left),Math.min(FLIGHT_BOUNDS.right,visible.right));
- if((fire||c.overdrive>0)&&c.gunCooldown<=0){for(const offset of[-7,7])projectile(enc,{x:c.x+c.dir*205,y:c.y+90+offset,vx:c.dir*1100,vy:0,team:'friendly',damage:22,lane:c.lane});c.shotsFired+=2;c.gunCooldown=c.overdrive>0?.05:.1;event(enc,'gun',c.x+c.dir*205,c.y+90,c.lane);}
+ c.x=clamp(c.x+c.vx*dt,FLIGHT_BOUNDS.left,FLIGHT_BOUNDS.right);c.lane=clamp((c.lane??650)+c.vy*dt,500,745);const climb=Number(keys.has(' '))-Number(keys.has('c'));c.altitude=clamp((c.altitude??200)+climb*150*dt,120,310);c.y=clamp(c.lane-c.altitude,FLIGHT_BOUNDS.top,FLIGHT_BOUNDS.bottom);const visible=viewBounds(c.lane,0,1440,widths.tomahawk/2*depthScale(c.lane)+18);c.x=clamp(c.x,Math.max(FLIGHT_BOUNDS.left,visible.left),Math.min(FLIGHT_BOUNDS.right,visible.right));
+ if((fire||c.overdrive>0)&&c.gunCooldown<=0){for(const offset of[-7,7])projectile(enc,{x:c.x+c.dir*port.gunX,y:c.y+port.gunY+offset,vx:c.dir*1100,vy:0,team:'friendly',damage:22,lane:c.lane});c.shotsFired+=2;c.gunCooldown=c.overdrive>0?.05:.1;event(enc,'gun',c.x+c.dir*port.gunX,c.y+port.gunY,c.lane);}
  if(missile&&c.missileCooldown<=0){launchRocket(enc);c.missileCooldown=1.1;}
  if(flares&&c.flareCooldown<=0){
   c.flareCooldown=3;c.protection=Math.max(c.protection,.45);c.flaresUsed++;
@@ -159,9 +192,9 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
  r.gunTimer-=dt;r.missileTimer-=dt;
  if(r.gunTimer<=0){
   for(const offset of [-7,7]){
-   projectile(enc,{x:r.x-218,y:r.y+53+offset,lane:r.lane,vx:r.phase==='AFTERBURNER'?-490:-420,team:'enemy'});
+   projectile(enc,{x:r.x-port.jetX,y:r.y+port.jetY+offset,lane:r.lane,vx:r.phase==='AFTERBURNER'?-490:-420,team:'enemy'});
   }
-  r.muzzleTime=.09;r.shotsFired+=2;event(enc,'enemy-gun',r.x+r.dir*218,r.y+53,r.lane);r.gunTimer=r.phase==='AFTERBURNER'?.36:.52;
+  r.muzzleTime=.09;r.shotsFired+=2;event(enc,'enemy-gun',r.x+r.dir*port.jetX,r.y+port.jetY,r.lane);r.gunTimer=r.phase==='AFTERBURNER'?.36:.52;
  }
  if(r.missileTimer<=0&&r.lockTime<=0){
   r.lockTime=.9;

@@ -204,6 +204,8 @@ export function addScenery(c,layers,props,state,cast,biome,time){
   ...state.squad.filter(a=>a.rescue).map(a=>a.rescue)].map(m=>({...m,screenX:m.x-camera}));
  for(const p of props){
   const x=sceneryX(p,camera);
+  // Leave the airfield landing pad clear across parallax layers.
+  if(state.stage===3&&p.x>=(state.worldWidth-1440)*rates[p.depth]+275-p.w*.55)continue;
   if(x< -p.w*.65||x>1440+p.w*.65)continue;
   if(p.depth<2)contactShadow(c,x,p,biome);
   layers.push({lane:p.lane,order:2.5,draw:()=>drawProp(c,p,x,biome,time,actors,markers)});

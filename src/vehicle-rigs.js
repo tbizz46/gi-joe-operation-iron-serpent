@@ -1,6 +1,7 @@
+import {widths} from './vehicle-scale.js';
 // A towed gun and its tractor form one combat unit. The gun never has a
 // separate drive/AI clock: the hitch fixes it to the carrier in either facing.
-export const TOW_OFFSET=280;
+export const TOW_OFFSET=(widths.asp+widths.stinger)/2+14;
 export function vehicleOperator(entity){
  if(entity.hero)return entity.hero;
  if(entity.chariot)return 'serpentor';

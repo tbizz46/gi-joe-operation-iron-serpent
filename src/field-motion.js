@@ -1,3 +1,4 @@
+import {fallingPose} from './death-motion.js';
 import {ROLL_DURATION} from './movement.js';
 import {STRIDE} from './motion-state.js';
 import {characterHeight} from './depth.js';
@@ -104,7 +105,23 @@ export function fieldPose(a,height=characterHeight(a)){
   const knee={x:start.x+dx*.5+dy*normal,y:Math.min(-17,start.y+dy*.5-dx*normal)};
   return {start,knee,ankle,pitch};
  });
- return {hip,legs,lean,tuck,spin,angle};
+ // As the hips ascend the ladder, alternate the load on each boot.
+ // Offsets are relative to the rising body, not the runway below.
+ if(a.climb>0){
+  const t=a.climb,up=ease(t*6),stride=Math.sin(t*Math.PI*3);
+  hip.y=mix(hip.y,-84,up);
+  for(const [i,leg] of legs.entries()){
+   const lead=i?-1:1,step=stride*lead;
+   leg.start.y=hip.y;
+   leg.ankle.x=mix(leg.ankle.x,lead*26-12+step*12,up);
+   leg.ankle.y=mix(leg.ankle.y,-21-27*step,up);
+   leg.knee.x=mix(leg.knee.x,leg.start.x+37+step*8,up);
+   leg.knee.y=mix(leg.knee.y,-55-27*step,up);
+   leg.pitch=mix(leg.pitch,.28-.34*step,up);
+  }
+ }
+ const pose={hip,legs,lean,tuck,spin,angle};
+ return a.death?fallingPose(pose,a.death,a.dir||1):pose;
 }
 
 export function fieldSocket(id,a,tip){
@@ -189,7 +206,7 @@ export function paintRig(c,rig,height,a,unarmed){
   const support=12*Math.sin(spin)**2+7*Math.sin(spin)-7*Math.max(0,-Math.cos(spin));
   c.translate(0,-78+(a.flipTime?0:support));c.rotate(spin);c.translate(0,78);
  }
- if(rig.cape)paintCape(c,rig,hip,a);
+ if(rig.cape&&!a.death)paintCape(c,rig,hip,a);
  legs.forEach(({start,knee,ankle,pitch},i)=>{
   const art=rig.legs[i];
   c.save();c.translate(ankle.x,ankle.y);c.rotate(pitch);
@@ -198,7 +215,19 @@ export function paintRig(c,rig,height,a,unarmed){
   limb(c,art.thigh,art.hip,art.knee,start,knee);
  });
  c.translate(hip.x,hip.y);c.rotate(tuck*.72+angle);c.transform(1,0,-lean*(1-tuck),1,0,0);
- if(rig.unarmed&&(unarmed||a.rollTime>0))place(c,rig.unarmed,{x:rig.guardX,y:127});
- else place(c,rig.body,{x:rig.cx,y:rig.cy});
+ const guard=rig.unarmed&&(unarmed||a.rollTime>0);
+ const torso=guard?rig.unarmed:rig.body;
+ const origin=guard?{x:rig.guardX,y:127}:{x:rig.cx,y:rig.cy};
+ if(a.death&&!unarmed&&![21,22].includes(a.sprite)){
+  // The forward forearm and barrel swing down across the lap as the
+  // grip relaxes. Overlap the two cuts at the elbow.
+  const lower=ease((a.death.fall-.21)/.79);
+  const joint=17;
+  c.save();c.beginPath();c.rect(-160,-152,320,292);c.rect(34,-55,120,42);c.rect(46,-70,108,15);c.clip('evenodd');
+  place(c,torso,origin);c.restore();
+  c.save();c.translate(joint,-44);c.rotate(lower*1.44);c.translate(-joint,44);
+  c.beginPath();c.rect(joint-9,-55,144,42);c.rect(46,-70,108,15);c.clip();
+  place(c,torso,origin);c.restore();
+ }else place(c,torso,origin);
  c.restore();
 }

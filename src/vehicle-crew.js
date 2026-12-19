@@ -15,12 +15,12 @@ export const vehicleCrewStatus=()=>({ready:art.ready,drivers:Object.keys(art.dri
 // Seat profiles are in unscaled vehicle coordinates; crew and vehicle share
 // the same facing, suspension transform and depth projection.
 export function seatProfile(type,h){
- if(type==='ferret')return {rider:true,x:-47,bottom:-36,height:119,anchor:.22,front:null};
- if(type==='asp')return {x:-43,bottom:-h*.48+38,height:99,anchor:.3,front:-h*.48};
- if(type==='ram')return {rider:true,x:-55,bottom:-38,height:125,anchor:.22,front:null};
- if(type==='mobat')return {x:-94,bottom:-h*.72+55,height:110,anchor:.3,front:-h*.72};
- if(type==='awe')return {x:-54,bottom:-h*.36+28,height:115,anchor:.3,front:-h*.36};
- return {x:-24,bottom:-h*.36+29,height:112,anchor:.3,front:-h*.36};
+ if(type==='ferret')return {rider:true,x:-50,bottom:-38,height:133,anchor:.22,front:null};
+ if(type==='asp')return {x:-49,bottom:-h*.48+40,height:111,anchor:.3,front:-h*.48};
+ if(type==='ram')return {rider:true,x:-60,bottom:-41,height:137,anchor:.22,front:null};
+ if(type==='mobat')return {x:-129,bottom:-h*.72+60,height:120,anchor:.3,front:-h*.72};
+ if(type==='awe')return {x:-68,bottom:-h*.36+31,height:120,anchor:.3,front:-h*.36};
+ return {x:-30,bottom:-h*.36+31,height:120,anchor:.3,front:-h*.36};
 }
 export function drawSeatedCrew(c,id,profile){
  if(!art.ready||!id)return false;const im=(profile.rider?art.riders:art.drivers)[id]||art.operators[id];if(!im)return false;

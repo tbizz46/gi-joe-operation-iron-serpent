@@ -9,6 +9,7 @@ import { drawRunPose,recordStride } from './run-atlas.js';
 import {hitPose} from './combat-feedback.js';
 export function drawCharacter(ctx,image,index,x,y,height,dir,motion={},flash=false){
  if(!image?.complete||!image.naturalWidth)return;
+ if(motion.death&&drawFieldPose(ctx,image,x,y,height,dir,motion,false))return;
  if(motion.death){const d=motion.death,w=height*image.width/image.height;ctx.save();ctx.globalAlpha=d.opacity;ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,motion.ground??y,height*.45,8*(motion.depthScale||1),0,0,Math.PI*2);ctx.fill();ctx.translate(x,y);ctx.rotate(d.angle);ctx.scale(dir,1);ctx.drawImage(image,-w/2,-height,w,height);ctx.restore();return;}
  const air=motion.air||0,run=motion.run||0,landing=motion.landing||0;
  const pose=hitPose(motion,motion.depthScale||1);x+=pose.x;y+=pose.y;

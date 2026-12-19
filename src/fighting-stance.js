@@ -1,3 +1,4 @@
+import {drawFallGround} from './death-motion.js';
 import {makeRig,paintRig,fieldSocket} from './field-motion.js';
 import {triangle} from './target-pose.js';
 import {HERO_HEIGHT} from './depth.js';
@@ -96,10 +97,17 @@ export function drawReadyPose(c,im,height,motion){
 
 export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){
  const profile=profiles.get(a.hero??(unarmed?'dojo':a.sprite));
- if(!profile?.rig||(!unarmed&&profile.im!==im)||a.aim&&!a.aim.level)return false;
- c.save();c.translate(x,y);c.scale(dir,1);
+ if(!profile?.rig||(!unarmed&&profile.im!==im)||!a.death&&a.aim&&!a.aim.level)return false;
+ c.save();
+ if(a.death){
+  c.globalAlpha*=a.death.opacity;
+  drawFallGround(c,x,a.ground??y,height,a.death);
+  c.beginPath();c.rect(x-height*1.4,y-height*1.5,height*2.8,height*1.5+9);c.clip();
+  if(a.death.time<.07)c.filter='brightness(1.85)';
+ }
+ c.translate(x,y);c.scale(dir,1);
  if(flash)c.globalAlpha*=.5;
- if(unarmed&&a.hitTime>.14)c.filter='brightness(2)';
+ if(unarmed&&!a.death&&a.hitTime>.14)c.filter='brightness(2)';
  else if(unarmed&&a.dojoGuard)c.filter='brightness(.65) sepia(1) hue-rotate(160deg) saturate(2)';
  paintRig(c,profile.rig,height,a,unarmed);
  c.restore();

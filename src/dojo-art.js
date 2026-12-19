@@ -22,7 +22,7 @@ export function drawSmoke(c,cloud,camera){
  c.restore();
 }
 export function drawFighter(c,a,sprite,x,y,h,dir){
- if((a.hero||sprite===3||a.dojoGuard)&&!a.melee&&!a.death&&drawFieldPose(c,null,x,y,h,dir,a,false,true))return;
+ if((a.hero||sprite===3||a.dojoGuard)&&!a.melee&&drawFieldPose(c,null,x,y,h,dir,a.death?{...a,ground:projectPoint(a.x,a.ground,a.ground).y}:a,false,true))return;
  c.save();c.translate(x,y);c.scale(dir,1);
  const m=a.melee,p=m?Math.min(.999,m.time/m.duration):0;
  const flip=a.flipTime>0||a.rollTime>0;

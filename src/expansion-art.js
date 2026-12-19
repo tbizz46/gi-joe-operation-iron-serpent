@@ -1,3 +1,4 @@
+import {widths} from './vehicle-scale.js';
 import {registerHull} from './destruction-art.js';
 import {recoilPose} from './recoil.js';
 import {hoverArtReady,drawHoverSmoke,drawTurbineFan} from './hover-propulsion.js';
@@ -16,14 +17,13 @@ export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load(
  const edges=[0,526,1133,1638,vehicles.width];for(let n=0;n<4;n++){const x=edges[n],right=edges[n+1];art.vehicles[n]=cleanSprite(vehicles,x,0,right-x,vehicles.height);}
  const extraEdges=[0,.325,.656,1].map(v=>Math.round(v*assault.width));for(let i=0;i<3;i++)art.vehicles[4+i]=cleanSprite(assault,extraEdges[i],0,extraEdges[i+1]-extraEdges[i],assault.height);
  art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;
- for(const [type,def] of Object.entries(VEHICLES))registerHull(type,art.vehicles[def.art]);
- registerHull('stinger',art.vehicles[3]);
+ for(const [type,def] of Object.entries(VEHICLES))if(def.art!=null)registerHull(type,art.vehicles[def.art]);
  registerHull('chariot',art.chariot);
  art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
 export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,towed=false,muzzle=false,launcher=false,flash=false,label='',scale=depthScale(ground)}={}){
- if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type]||{art:3,width:290,muzzle:-6,height:185},im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
+ if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type],im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
  c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
  if(flash)c.filter='brightness(1.8)';c.save();if(towed){c.beginPath();c.rect(-w/2,-h,w,h);c.rect(w*.14,-h*.205,w*.16,h*.22);c.clip('evenodd');}c.drawImage(im,-w/2,-h,w,h);c.restore();drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.filter='none';
  if(crewHero!==false){
@@ -51,12 +51,12 @@ export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=fals
 export function drawTowRig(c,x,ground,{scale=depthScale(ground),dir=1,time=0,wheelTravel=0,moving=false,muzzle=false,active=true}={}){
  c.save();c.translate(x,ground);c.scale(scale,scale);
  // Gun-pod tongue joins the transport's rear hitch in both facings.
- c.save();c.scale(dir,1);c.strokeStyle='#151c18';c.lineWidth=7;c.beginPath();c.moveTo(65,-53);c.lineTo(TOW_OFFSET-133,-58);c.stroke();c.strokeStyle='#adb09a';c.lineWidth=2;c.stroke();c.restore();
+ c.save();c.scale(dir,1);c.strokeStyle='#151c18';c.lineWidth=7;c.beginPath();c.moveTo(76,-60);c.lineTo(TOW_OFFSET-162,-72);c.stroke();c.strokeStyle='#adb09a';c.lineWidth=2;c.stroke();c.restore();
  drawLandVehicle(c,0,0,{type:'asp',scale:1,dir,time,wheelTravel,moving,towed:true,muzzle,crewHero:active?'cobra-gunner':false});
  drawLandVehicle(c,dir*TOW_OFFSET,0,{type:'stinger',scale:1,dir,time,wheelTravel,moving,crewHero:active?'cobra-driver':false});c.restore();
 }
 export function drawChariot(c,e,camera,time){
- if(!art.ready)return;const point=projectPoint(e.x,e.y-(e.hover||75)-70,e.ground,camera),x=point.x,y=point.y,w=385*depthScale(e.ground),h=w*art.chariot.height/art.chariot.width;
+ if(!art.ready)return;const point=projectPoint(e.x,e.y-(e.hover||75)-70,e.ground,camera),x=point.x,y=point.y,w=widths.chariot*depthScale(e.ground),h=w*art.chariot.height/art.chariot.width;
  c.save();c.translate(x,y);c.rotate(Math.sin(time*2)*.035);c.scale(e.dir===1?-1:1,1);
  const recoil=recoilPose(e);
  c.translate(recoil.kick*6,0);c.rotate(-recoil.angle*.36);
