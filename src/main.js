@@ -1,3 +1,4 @@
+import {showGuide,syncGuide} from './action-guide.js';
 import {canvasPoint,steerTo,keyboardSpecials,mouseSpecials} from './steering.js';
 import {widths,parkedWidth,parkedY,hullHeights} from './vehicle-scale.js';
 import {controller,highlight,moveHighlight} from './controller.js';
@@ -34,7 +35,7 @@ import {startMelee,tickMelee,enemyMelee,dojoAttack,supportBlade} from './close-c
 import {beginDeath,tickDeath} from './death-motion.js';
 import {meleeArtReady,meleeArtStatus,guardFrame} from './melee-art.js';
 import {drawWorldBullet,drawWorldPickup,drawWorldBomb,drawWorldParticle,drawWorldCharge} from './world-render.js';
-import {advanceProjectile} from './projectiles.js';
+import {advanceProjectile,advanceGrenade,throwGrenade} from './projectiles.js';
 import {addScenery,loadScenery,makeScenery} from './scenery.js';
 import {drawWorldBackground} from './world-background.js';
 import {depthScale,characterHeight,projectPoint,projectGround,depthOrder,viewBounds} from './depth.js';
@@ -152,8 +153,8 @@ function retryMission(){const stage=state?.stage||1,airborne=mode==='lost'&&stag
 function setTouchMode(air){
  document.querySelector('.game').classList.toggle('airborne',air);document.querySelector('.game').classList.toggle('driving',!!state?.mounted&&!air);
  const roll=document.querySelector('[data-key="Shift"]'),missile=document.querySelector('[data-key="k"]');
- const drive=!!state?.mounted&&!air;document.querySelector('[data-key="c"]').textContent=air?'DIVE':'DUCK';document.querySelector('[data-key=" "]').textContent=air?'CLIMB':'JUMP';roll.textContent=air?'FLARES':drive?'BOOST':'ROLL';roll.setAttribute('aria-label',air?'Deploy flares':drive?'Vehicle boost':'Combat roll');missile.textContent=air?'MISSILE':drive?'ROCKET':'K';missile.setAttribute('aria-label',air?'Fire missile':drive?'Fire vehicle rocket':'Grenade');
- $('board-touch').textContent=drive?'EXIT':'BOARD [E]';
+ const drive=!!state?.mounted&&!air;document.querySelector('[data-key="c"]').textContent=air?'DIVE':'DUCK';document.querySelector('[data-key=" "]').textContent=air?'CLIMB':'JUMP';roll.textContent=air?'FLARES':drive?'BOOST':'ROLL';roll.setAttribute('aria-label',air?'Deploy flares':drive?'Vehicle boost':'Combat roll');missile.textContent=air?'MISSILE':drive?'ROCKET':'GRENADE';missile.setAttribute('aria-label',air?'Fire missile':drive?'Fire vehicle rocket':'Grenade');
+ $('board-touch').textContent=drive?'EXIT':'BOARD';
  $('board-touch').setAttribute('aria-label',drive?'Exit ground vehicles':state?.convoy?'Board your land vehicles':'Board Tomahawk');
  const dojo=state?.stage===DOJO,blades=!!state&&!air&&bladeKit(state.stage,state);
  const fire=document.querySelector('[data-key="j"]');
@@ -164,8 +165,11 @@ function setTouchMode(air){
   button.textContent=label.toUpperCase();
   button.setAttribute('aria-label',label==='Star'?'Throw ninja star':label);
  }
- const travel=mouseMode()?'<kbd>MOUSE</kbd>':'<kbd>WASD</kbd>';
- $('controls-copy').innerHTML=dojo?travel+' MOVE <i>/</i> <kbd>J / K</kbd> PUNCH / KICK · <kbd>F / V</kbd> SWORD / STAR · <kbd>SPACE</kbd> JUMP / FLIP · <kbd>N</kbd> NINJA SMOKE · <kbd>SHIFT</kbd> ROLL':air?travel+' FLY IN DEPTH <i>/</i> <kbd>SPACE / C</kbd> CLIMB / DIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> MISSILES <i>/</i> <kbd>SHIFT</kbd> FLARES':drive?travel+' DRIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> ROCKETS <i>/</i> <kbd>SHIFT</kbd> BOOST <i>/</i> <kbd>E</kbd> EXIT':(state?.convoy?'<kbd>E</kbd> BOARD <i>/</i> ':'')+(state?.solo?'':'<kbd>H</kbd> HOLD TO REVIVE <i>/</i> ') +travel+' MOVE <i>/</i> <kbd>SPACE</kbd> JUMP / FLIP <i>/</i> <kbd>C</kbd> DUCK <i>/</i> <kbd>SHIFT</kbd> ROLL <i>/</i> <kbd>J</kbd> FIRE <i>/</i> <kbd>K</kbd> GRENADE'+(blades?' <i>/</i> <kbd>F / V</kbd> SWORD / STAR':'');
+ for(const button of document.querySelectorAll('.action-pad [data-key]')){
+  const key=button.dataset.key;
+  button.dataset.bind=key==='Shift'?'L':key===' '?'Space':key.toUpperCase();
+ }
+ showGuide(state,air,mouseMode());
 }
 function updateHud(){
  if(!state)return;const s=state,enc=s.encounter,air=enc&&['launching','flight','victory','defeat'].includes(enc.phase);
@@ -182,6 +186,7 @@ function updateHud(){
   write('ops-score',(s.elapsed<o.until&&o.chain>1?o.chain+' CHAIN   ':'')+s.score.toLocaleString()+' PTS');
  }
  updateSpecialUI(air);
+ syncGuide();
  const rescue=reviveTarget(s),canRescue=mode==='playing'&&!air&&!convoyTransition(s)&&!!rescue;const rb=$('revive-touch');rb.disabled=!canRescue;rb.textContent=rescue?'HOLD TO REVIVE '+hero(rescue.hero).name.toUpperCase():'MOVE NEAR A FALLEN TEAMMATE';rb.classList.toggle('hidden',!s.squad.some(a=>!isAlive(a)&&a.rescue)||!!air);$('revive-status').textContent=canRescue?(s.reviving?'REVIVING '+hero(rescue.hero).name.toUpperCase()+' · '+Math.round(rescue.rescue.progress/2*100)+'%':'HOLD H NEAR '+hero(rescue.hero).name.toUpperCase()+' TO REVIVE'):s.squad.some(a=>!isAlive(a))?'FALLEN TEAMMATE · FIND THEIR RESCUE BEACON':'';
  if(s.convoy){
   const c=s.convoy,crew=livingCrew(s),driving=c.phase==='driving';
@@ -329,7 +334,7 @@ function comicImpact(x,y,kind='hit',ground=state.ground){
  state.comicImpacts.push(impact);state.hitCount++;
 }
 
-function grenade(){if(state.stage===DOJO||state.grenades<=0)return;state.grenades--;state.bombs.push({x:state.x+35*state.dir,y:state.y-95,vx:state.dir*550,vy:-400,life:1.1,lane:state.ground});tone(280,.08,'triangle');updateHud();}
+function grenade(){if(state.stage===DOJO||state.grenades<=0)return;state.grenades--;state.bombs.push(throwGrenade(state));tone(280,.08,'triangle');updateHud();}
 function bossStage(){state.hp=Math.min(HERO_HP,state.hp+30);setStage(2);tone(180,.5,'sawtooth',.08);}
 function finish(win){
  if(mode!=='playing')return;const airLoss=!win&&state.stage===3&&state.encounter?.phase==='defeat';mode=win?'won':'lost';mousePoint=null;keys.clear();mouseFire=false;mouseAlt=false;
@@ -567,7 +572,9 @@ function update(dt){
  }
  s.shots=s.shots.filter(b=>b.life>0);
  for(const bomb of s.bombs){
-  bomb.life-=dt;bomb.x+=bomb.vx*dt;bomb.vy+=900*dt;bomb.y=Math.min(bomb.lane-8,bomb.y+bomb.vy*dt);
+  const bounces=bomb.bounces;
+  advanceGrenade(bomb,dt);
+  if(gameAudio.enabled&&bomb.bounces>bounces)landSound(bomb.x,{size:.42,index:3},Math.abs(bomb.vy)*2);
   if(bomb.life<=0){
    detonate(bomb.x,bomb.y-35,bomb.lane,14);
    for(const enemy of alive)if(enemy.hp>0&&withinBlast(enemy,bomb.x,bomb.lane,330,150))hitEnemy(enemy,230,enemy.x,enemy.y-45);

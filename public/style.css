@@ -298,3 +298,65 @@ main > :is(.field-kit,#solo-actions,footer,.subfooter){margin-inline:clamp(8px,2
 }
 #squad-missions:hover,#campaign-close:hover{background:#223849;border-color:var(--lime)}
 #campaign-close{top:12px}
+
+/* Keep the bindings between the weapon and boss gauges, inside the arena. */
+#move-guide{display:none}
+@media(min-width:761px),(min-width:540px) and (orientation:landscape){
+ .game.playing:not(.story-active) #move-guide{
+  display:grid;position:absolute;bottom:7px;left:19%;right:19%;
+  pointer-events:none;gap:5px;padding:6px 5px;
+  background:linear-gradient(90deg,transparent,#06111eef 5%,#06111eef 95%,transparent);
+  color:#fffaf1;text-transform:uppercase;font:700 clamp(12px,1.07vw,18px)/1.1 'Barlow Condensed',sans-serif;
+  text-shadow:0 1px 2px #000;
+ }
+ #move-guide div{display:flex;justify-content:center;flex-wrap:wrap;gap:4px clamp(7px,1vw,20px)}
+ #move-guide span{white-space:nowrap;display:flex;gap:4px;align-items:center}
+ #move-guide kbd{
+  display:inline-block;text-align:center;min-width:1.3em;padding:2px 4px;
+  background:#ffbf53;color:#101922;border:0;border-radius:2px;font:800 .94em/1 'Barlow Condensed',sans-serif;
+  box-shadow:inset 0 -1px #9e6b16;text-shadow:none
+ }
+ #move-guide div+div{font-size:.91em;color:#d1e2ec}
+ #move-guide div+div kbd{color:#bce7fb;background:#233b4e;box-shadow:inset 0 0 0 1px #526e84}
+}
+@media(min-width:761px){
+ .game.playing .boss{width:16.8%;right:1.4%;font-size:clamp(12px,1.2vw,18px);bottom:14px}
+ .game.playing .ammo{left:1.4%;bottom:12px;width:17%;font-size:clamp(13px,1.3vw,19px)}
+ .game.playing .ammo b{margin-left:5px;font-size:clamp(18px,1.8vw,28px)}
+ .game.playing .boarding-prompt{bottom:20%}
+ main>#solo-actions{width:auto;height:auto;margin:8px 2vw 0;padding:0}
+}
+@media(max-width:760px){
+ .game.playing .dpad button::after{content:attr(data-key);text-transform:uppercase;font-size:11px;margin-left:2px}
+ .game.playing .touch .action-pad button{padding:0 1px;font-size:11px;line-height:1.05}
+ .action-pad button[data-bind]::before{
+  content:attr(data-bind);display:block;margin:0 auto 2px;width:max-content;
+  background:#ffbf53;color:#08131d;padding:1px 4px;border-radius:2px;
+  font:800 10px/1 'Barlow Condensed',sans-serif;text-transform:uppercase
+ }
+ .action-pad button[data-key="j"]::before{background:#102332;color:white}
+ .touch>.action-pad{grid-template-columns:repeat(3,clamp(45px,13vw,62px))}
+}
+#move-guide button{
+ display:flex;align-items:center;gap:4px;background:none;border:none;
+ color:inherit;text-transform:inherit;font:inherit;letter-spacing:inherit;
+ pointer-events:auto;padding:0;white-space:nowrap
+}
+#move-guide button:hover:enabled{color:#ffda82}
+#move-guide button:disabled{opacity:.76;cursor:default}
+#move-guide button[data-timer]:not([data-timer=""])::after{content:attr(data-timer);color:#ffd289}
+#controls-copy span{white-space:nowrap}
+@media(min-width:761px) and (max-width:1060px){
+ #move-guide div{column-gap:6px}
+ #move-guide span,#move-guide button{gap:2px}
+ #move-guide kbd{padding:2px}
+}
+
+@media(min-width:540px) and (max-width:760px) and (orientation:landscape){
+ .game.playing:not(.story-active) #move-guide{
+  inset:auto 0 calc(var(--pad-height) + var(--readouts) + max(0px,100vw / 1.8 - 100dvh) + 5px);
+  font-size:11px;padding:3px 0;gap:2px
+ }
+ #move-guide div{gap:3px 6px}
+ #move-guide :is(span,button){gap:2px}
+}

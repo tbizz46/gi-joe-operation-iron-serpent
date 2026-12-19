@@ -7,7 +7,13 @@ const cells=[
  [8,94,311,279],[320,82,625,279],[632,51,935,278],[941,57,1249,279],
  [1,399,314,582],[318,337,624,581],[629,330,938,582],[943,351,1253,581],
  [0,676,313,888],[318,699,622,888],[628,684,938,888],[944,697,1254,889],
- [8,1009,308,1206],[313,1028,627,1208],[630,1018,938,1203],[941,949,1254,1216]
+ [8,1009,308,1206],[313,1028,627,1208],[630,1018,938,1203],[941,949,1254,1216],
+ // Field props: sandbags, drums, fallen timber, jungle and swamp plants,
+ // desert and snow cover, equipment, dojo furnishings and alien growths.
+ [0,137,312,276],[336,79,603,296],[623,113,939,284],[945,60,1254,291],
+ [0,358,310,598],[313,323,627,599],[628,385,939,586],[944,395,1254,582],
+ [0,685,310,888],[314,728,627,887],[640,673,923,904],[943,687,1254,904],
+ [51,958,266,1242],[312,1040,628,1209],[628,949,939,1240],[941,968,1254,1239]
 ];
 
 // rear verge, playable area, near border and closest silhouettes
@@ -22,6 +28,13 @@ const biomes={
  crimson: [[14,12],[14,13,12],[12,14,13],[13,14]],
  dojo:    [[],[],[15],[15]]
 };
+// Large silhouettes alternate with low ones so each route has open
+// stretches. Only the perimeter props use parallax.
+const cover={
+ bg:[17,16,18,19,25],jungle:[19,18,17,21,16],swamp:[20,18,21,20,19],
+ desert:[16,22,25,17],mountain:[23,16,23,25,17],cobrala:[30,31,7,30],
+ inside:[24,25,27,26],crimson:[27,26,25,24]
+};
 const grassColors={
  bg:['#192811','#576526','#bea446'],jungle:['#1c310f','#67882d','#e0ba53'],
  swamp:['#09211c','#1e5040','#60a69a'],desert:['#502e1c','#b57835','#ffcf74'],
@@ -29,14 +42,19 @@ const grassColors={
 };
 const shades={swamp:'#0c426a77',mountain:'#5796ea38',cobrala:'#2a235839',crimson:'#6a164441',inside:'#81360b27',dojo:'#8a330d3a'};
 const clamp=n=>Math.max(0,Math.min(1,n));
-const plant=id=>id<12&&id!==4&&id!==9&&id!==10;
+const plant=id=>(id<12&&id!==4&&id!==9&&id!==10)||[19,21,31].includes(id);
 const choose=(items,random)=>items[Math.floor(random()*items.length)];
 const sprites=new Map();
-let art;
+let art,propsArt;
 export async function loadScenery(){
- const image=new Image();
- image.src=assetURL('foreground.webp');
- await image.decode();art=image;
+ const load=async file=>{
+  const image=new Image();
+  image.src=assetURL(file);
+  await image.decode();
+  return image;
+ };
+ const [base,extra]=await Promise.all([load('foreground.webp'),load('field-props.png').catch(()=>null)]);
+ art=base;propsArt=extra;
 }
 
 function sprite(id,biome,depth){
@@ -47,7 +65,7 @@ function sprite(id,biome,depth){
  const c=tile.getContext('2d');
  const light=[.77,.94,.71,.46][depth];
  c.filter='brightness('+light+') saturate('+(biome==='swamp'?.62:.89)+')'+(depth===3?' blur(1.35px)':'');
- c.drawImage(art,x,y,w,h,0,0,w,h);
+ c.drawImage(id<16?art:propsArt,x,y,w,h,0,0,w,h);
  c.filter='none';
  c.globalCompositeOperation='source-atop';
  if(shades[biome]){
@@ -75,8 +93,12 @@ export function makeScenery(stage,biome,width){
   items.push({id,depth,x,y,lane,w,h,flip,phase:random()*6.28});
  };
  if(biome==='dojo'){
-  add(2,34,760,15,248);
-  add(2,1415,760,15,231,true);
+  // Keep the duelling lanes clear, framing the mat from the apron.
+  add(2,34,760,15,232);
+  add(2,1415,760,15,221,true);
+  add(2,150,760,28,110);
+  add(2,1290,760,28,110,true);
+  add(2,1090,760,29,212);
   return items;
  }
  const interior=biome==='inside'||biome==='crimson';
@@ -111,11 +133,26 @@ export function makeScenery(stage,biome,width){
   if(items.some(p=>p.depth===1&&Math.abs(p.lane-lane)<48&&Math.abs(p.x-x)<170))continue;
   add(1,x,lane,id,182+random()*48);
  }
+ // Fill open pockets in alternating lanes. These are fixed points on
+ // the ground, so walking around one changes who occludes whom.
+ const set=cover[biome];
+ let slot=0;
+ for(let x=420;x<width;x+=300+random()*108){
+  const lane=[555,674,602,708][slot++%4];
+  const id=set[(slot-1)%set.length];
+  const [l,t,r,b]=cells[id];
+  const w=Math.min(158+random()*60,128*(r-l)/(b-t));
+  const clear=(x,y)=>!items.some(p=>p.depth===1&&Math.abs(p.lane-y)<64&&Math.abs(p.x-x)<(p.w+w)*.46);
+  const gap=[lane,690,565,631].find(y=>clear(x,y));
+  if(gap)add(1,x,gap,id,w);
+ }
  // Larger near silhouettes overlap the edge of the screen. Leave windows
  // between them so that moving downstage doesn't hide the entire path.
  for(let x=-60;x<width*1.24;x+=(interior?355:305)+random()*195){
-  const w=(interior?231:225)+random()*72;
-  add(2,x,760,choose(bank[2],random),w);
+  const id=random()<.5?choose(set,random):choose(bank[2],random);
+  const [l,t,r,b]=cells[id];
+  const w=Math.min((interior?231:225)+random()*72,180*(r-l)/(b-t));
+  add(2,x,760,id,w);
   if(!interior)add(2,x+w*.55,760,choose(bank[2],random),w*.64);
  }
  if(interior){
@@ -228,9 +265,12 @@ export function addScenery(c,layers,props,state,cast,biome,time){
  const camera=state.camera;
  const actors=cast.filter(({entity:a})=>!a.hidden&&Math.abs(a.x-camera-720)<1050)
   .map(({entity:a})=>({entity:a,screenX:a.x-camera}));
- const markers=[...state.drops,...state.charges,...state.op.points.filter(m=>m.progress<1),
+ // Keep an armed grenade visible on the last bounce behind cover.
+ const lowBombs=state.bombs.filter(b=>b.lane-b.y<75).map(b=>({x:b.x,ground:b.lane}));
+ const markers=[...lowBombs,...state.drops,...state.charges,...state.op.points.filter(m=>m.progress<1),
   ...state.squad.filter(a=>a.rescue).map(a=>a.rescue)].map(m=>({...m,screenX:m.x-camera}));
  for(const p of props){
+  if(p.id>=16&&!propsArt)continue;
   const x=sceneryX(p,camera);
   // Keep the parking bays clear so the running boards remain visible.
   if(state.convoy&&p.depth>0&&p.x-p.w*.55<795)continue;
