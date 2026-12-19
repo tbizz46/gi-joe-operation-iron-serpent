@@ -235,3 +235,11 @@ main{max-width:1640px;padding:1.4vw 3vw 0}
  #solo-actions button{padding:6px 3px 8px;display:flex;flex-direction:column;justify-content:space-between;gap:3px;text-align:center}
  #solo-actions kbd{font-size:13px}
 }
+
+#pad-status:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding:8px;background:#0c1a29;border:1px solid #3e566c;color:#e6eef4;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.035em;text-align:center}
+#pad-status strong,.pad-guide h3{color:#ffbf59}
+#pad-audio{padding:4px 12px;color:#071325;background:#ffbf59}
+.pad-focus{outline:3px solid #ffbf59!important;outline-offset:-3px;box-shadow:0 0 12px #ffbd4770!important}
+.pad-guide{border-block:1px solid #435061;margin:16px 0;padding:12px 0}
+#modal h3{font:800 20px 'Barlow Condensed',sans-serif;margin:0 0 5px}
+#modal dt{overflow-wrap:anywhere}

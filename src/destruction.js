@@ -37,7 +37,7 @@ export function ignite(state,x,y,ground,power,vehicle=null){
  return b;
 }
 
-export function advanceBlasts(s,dt){
+export function advanceBlasts(s,dt,contact){
  if(!s.blasts?.length)return;
  for(const b of s.blasts){
   b.age+=dt;
@@ -45,12 +45,13 @@ export function advanceBlasts(s,dt){
   const h=b.hull;
   if(h.alt>0){
    h.vy-=1060*dt;h.alt=Math.max(0,h.alt+h.vy*dt);h.x+=h.vx*dt;
-   if(h.alt===0)h.landed=b.age;
+   if(h.alt===0){h.landed=b.age;contact?.(h.x,null,-h.vy);}
   }
   for(const p of b.parts){
    if(!p.resting){
     p.vy-=990*dt;p.alt+=p.vy*dt;p.angle+=p.spin*dt;
     if(p.alt<=0){
+     contact?.(p.x,p,-p.vy);
      p.alt=0;p.bounces++;p.vy*=(p.tire?-.55:-.31);
      p.vx*=p.tire?.83:.54;p.spin*=.58;
      if(p.vy<75||p.bounces>=4)p.resting=true;

@@ -57,24 +57,45 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 | Key | Action |
 | --- | --- |
 | WASD / arrows | Move across firing lanes / drive / fly |
-| J / hold click | Fire equipped gun / aircraft cannon |
+| J / hold left click | Fire equipped gun / aircraft cannon |
 | F / V | Punch / kick (hold to repeat) |
 | H (hold) | Revive a nearby fallen teammate · 2 seconds |
 | Space | Jump / climb in flight |
 | C (hold) | Duck / dive in flight |
 | Shift / L | Roll / vehicle boost / aircraft flares |
-| K | Grenade / vehicle rockets / aircraft missile |
+| K / right click | Grenade / vehicle rockets / aircraft missile |
 | E | Board the Tomahawk or ground vehicles when nearby |
 | 1 / 2 / 3 | Switch operative on foot or when driving |
 | Q / R / T | Squad specials, or signature move / Rush Roll / Second Wind in Solo |
 | X | Solo combo on foot or Triple Salvo aboard a vehicle |
-| B | Cycle available guns |
+| B / scroll wheel | Cycle available guns |
+| Z / middle click | Change facing target |
 | P / Escape | Pause / resume |
 | M / music button | Master mute |
 
 Mobile players have a four-way touch pad and action buttons below the arena. Solo shows four special buttons with their remaining recharge times. Squad shows three character controls. Watch for warnings and move out of incoming fire.
 
+### Controller
+
+Press a button on a standard browser gamepad to connect. Use the left stick or D-pad to navigate, A to select, B to go back and Start to deploy or pause. Click the game once if the browser blocks audio. Disconnecting a controller pauses gameplay.
+
+| Xbox / PlayStation | Action |
+| --- | --- |
+| Left stick | Move, drive or fly |
+| RT / R2, RB / R1 | Fire, grenade or missile |
+| A / Cross, B / Circle | Jump, roll or boost |
+| X / Square, Y / Triangle | Punch, kick |
+| LT / L2, LB / L1 | Duck, board or hold to revive |
+| D-pad up, left, right, down | Q, R, T and Solo X specials |
+| Left stick click, right stick click | Smoke, cycle guns |
+| Right stick sideways | Change facing target |
+| View / Share | Switch squad leader |
+
+Shots still travel straight. Move into the enemy's lane to line up a hit.
+
 ## Soundtrack
+
+Vehicle explosions use stereo positioning, impact sounds timed to individual pieces of debris and a fire loop that fades with burning wrecks. The game ships with the sound bank. To regenerate it, run `python tools/render_destruction.py` with NumPy and SciPy installed.
 
 The G.I. Joe theme audio has not yet been supplied. **Soundtrack → Choose Theme Audio** accepts a user-supplied MP3, WAV, OGG or other browser-decodable file. It loops through all missions, uses the music slider, pauses with gameplay, and persists locally in IndexedDB. **Use Original Score** clears it. Invalid audio reports an error without replacing a working soundtrack. The existing original synthesized adaptive score remains the fallback; no theme recording or imitation is bundled.
 
