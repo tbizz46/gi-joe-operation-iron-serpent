@@ -1,3 +1,4 @@
+import {travelInput} from './steering.js';
 import {mounts,clamp01,smooth} from './mount-motion.js';
 import {livingCrew} from './squad-life.js';
 import {widths,motorPool} from './vehicle-scale.js';
@@ -135,10 +136,10 @@ export function driveConvoy(s,keys,dt,{boost=false}={}){
  const c=s.convoy;c.missileCooldown=Math.max(0,c.missileCooldown-dt);c.boostCooldown=Math.max(0,c.boostCooldown-dt);
  if(boost&&c.boostCooldown<=0){c.boostTime=.7;c.boostCooldown=3;}
  c.boostTime=Math.max(0,(c.boostTime||0)-dt);s.invulnerable=c.boostTime>.35;s.duck=false;s.rollTime=0;s.air=0;
- let dx=Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dy=Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp'));const n=Math.hypot(dx,dy)||1;
+ let {dx,dy}=travelInput(keys);
  if(s.rushTime>0){dx=s.ramDir;dy=0;}
  const speed=VEHICLES[s.loadouts[s.hero].vehicleType].speed*(c.boostTime>0?1.6:1),ox=s.x,og=s.ground;
- s.x=clamp(s.x+dx/n*speed*dt,160,s.worldWidth-170);s.ground=clamp(s.ground+dy/n*speed*.65*dt,520,735);s.y=s.ground;s.vy=0;advanceMotion(s,Math.hypot(s.x-ox,s.ground-og),dt,s.ground);advanceRunningGear(s,ox,og);
+ s.x=clamp(s.x+dx*speed*dt,160,s.worldWidth-170);s.ground=clamp(s.ground+dy*speed*.65*dt,520,735);s.y=s.ground;s.vy=0;advanceMotion(s,Math.hypot(s.x-ox,s.ground-og),dt,s.ground);advanceRunningGear(s,ox,og);
  s.squad.forEach((a,i)=>{if(a.hp===0||a.death||a.dead)return;const ax=a.x,ag=a.ground;a.x+=(s.x-(i+1)*295-a.x)*Math.min(1,dt*5);a.ground=clamp(a.ground+(s.ground+(i===0?-109:78)-a.ground)*Math.min(1,dt*5),520,735);a.y=a.ground;a.vy=0;a.air=0;advanceMotion(a,Math.hypot(a.x-ax,a.ground-ag),dt,a.ground);advanceRunningGear(a,ax,ag);});
 }
 export function vehicleShot(s,a,missile=false){

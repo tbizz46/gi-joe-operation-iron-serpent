@@ -21,6 +21,18 @@ export const ENEMY_MOTION={
  21:{speed:205,jump:720,interval:3.2,range:85},
  22:{speed:155,jump:780,interval:3.8,range:100},
 };
+function advanceJump(enemy,dt,oldX){
+  enemy.vy+=1750*dt;enemy.y=Math.min(enemy.ground,enemy.y+enemy.vy*dt);
+  if(enemy.y>=enemy.ground){enemy.vy=0;enemy.flipTime=0;enemy.moveName=Math.abs(enemy.x-oldX)>dt*12?'RUN':'AIM';}
+  else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
+}
+// Finish a jump when the last visible target disappears into smoke.
+// No new attacks, jumps or changes of direction until a target returns.
+export function settleFighter(enemy,dt){
+ enemy.vy??=0;
+ advanceJump(enemy,dt,enemy.x);
+ advanceMotion(enemy,0,dt,enemy.ground,0);
+}
 export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  if(enemy.glider)return updateGlider(enemy,player,dt,worldWidth);
  if(enemy.scriptedMotion){enemy.run=enemy.rush?1:.2;enemy.air=Math.max(0,enemy.ground-enemy.y);return {running:!!enemy.rush,jumping:enemy.air>1,flipping:false};}
@@ -50,9 +62,7 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
    if(running||flip){const direction=flip?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(flip?185:p.speed*(enemy.entering?1.6:1))*dt,enemy.entering?-2000:arenaLeft,enemy.entering?worldWidth+2000:arenaRight);enemy.motionCounts.run++;}
    enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-p.speed*.55*dt,p.speed*.55*dt),500,745);
   }
-  enemy.y+=enemy.ground-oldGround;enemy.vy+=1750*dt;enemy.y=Math.min(enemy.ground,enemy.y+enemy.vy*dt);
-  if(enemy.y>=enemy.ground){enemy.vy=0;enemy.flipTime=0;enemy.moveName=Math.abs(enemy.x-oldX)>dt*12?'RUN':'AIM';}
-  else enemy.flipTime=Math.max(0,(enemy.flipTime||0)-dt);
+  enemy.y+=enemy.ground-oldGround;advanceJump(enemy,dt,oldX);
  }
  if(enemy.vehicle&&!enemy.chariot){advanceRunningGear(enemy,oldX,oldGround);syncTransport(enemy);}
  if(enemy.entering&&enemy.x>=arenaLeft-4&&enemy.x<=arenaRight+4)enemy.entering=false;

@@ -54,6 +54,17 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 
 ## Controls
 
+Move your mouse over the battlefield during play to steer the lead Joe, vehicle or helicopter. Point above or below your Joe to change lanes. Bring the pointer back to your Joe’s chest or outside the battlefield to stop. Press **G** or click **Mouse Move** to switch layouts. An explicit choice is saved in this browser. Arrow keys work with either layout. Left-click punches and right-click kicks in the Moonlit Dojo.
+
+| Mouse movement enabled | Solo on foot | Squad |
+| --- | --- | --- |
+| W | Signature move, or smoke / kick in the dojo | Leader special |
+| A | Rush roll | First teammate special |
+| S | Second wind | Second teammate special |
+| D | Combo | All ready squad specials |
+
+The solo vehicle buttons show the corresponding driving and flight moves. Q, R, T and X remain available as shortcuts. The following table describes the keyboard movement layout.
+
 | Key | Action |
 | --- | --- |
 | WASD / arrows | Move across firing lanes / drive / fly |

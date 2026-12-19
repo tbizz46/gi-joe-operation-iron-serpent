@@ -38,7 +38,7 @@ function drawKick(c,index,h,p,finishing){
  }
  c.restore();
 }
-export const guardFrame=index=>punches[index]?.[0];
+export const guardFrame=(index,frame=0)=>punches[index]?.[frame];
 export function drawGuard(c,index,h,phase,run){
  const im=punches[index][0],s=h/im.height;
  const bob=run*Math.abs(Math.sin(phase))*h*.048;

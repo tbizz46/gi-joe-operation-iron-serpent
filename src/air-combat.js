@@ -1,3 +1,4 @@
+import {travelInput} from './steering.js';
 import {widths,parkedY,sillRise,airPorts as port} from './vehicle-scale.js';
 import {advanceMotion} from './motion-state.js';
 import {RECOIL_TIME} from './recoil.js';
@@ -177,8 +178,7 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
  r.y=r.lane-(260+Math.sin(t*.9)*90);
  r.dir=c.x<r.x?-1:1;c.dir=r.x<c.x?-1:1;const rv=viewBounds(r.lane,0,1440,widths.rattler/2*depthScale(r.lane)+18);r.x=clamp(r.x,rv.left,rv.right);r.hitTime=Math.max(0,r.hitTime-dt);
  c.gunCooldown=Math.max(0,c.gunCooldown-dt);c.missileCooldown=Math.max(0,c.missileCooldown-dt);c.flareCooldown=Math.max(0,c.flareCooldown-dt);c.protection=Math.max(0,c.protection-dt);c.damage=Math.max(0,c.damage-dt);
- let dx=Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),dy=Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp'));
- const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
+ let {dx,dy}=travelInput(keys);
  c.vx+=(dx*370-c.vx)*Math.min(1,dt*7);c.vy+=(dy*285-c.vy)*Math.min(1,dt*7);
  c.x=clamp(c.x+c.vx*dt,FLIGHT_BOUNDS.left,FLIGHT_BOUNDS.right);c.lane=clamp((c.lane??650)+c.vy*dt,500,745);const climb=Number(keys.has(' '))-Number(keys.has('c'));c.altitude=clamp((c.altitude??200)+climb*150*dt,120,310);c.y=clamp(c.lane-c.altitude,FLIGHT_BOUNDS.top,FLIGHT_BOUNDS.bottom);const visible=viewBounds(c.lane,0,1440,widths.tomahawk/2*depthScale(c.lane)+18);c.x=clamp(c.x,Math.max(FLIGHT_BOUNDS.left,visible.left),Math.min(FLIGHT_BOUNDS.right,visible.right));
  if((fire||c.overdrive>0)&&c.gunCooldown<=0){for(const offset of[-7,7])projectile(enc,{x:c.x+c.dir*port.gunX,y:c.y+port.gunY+offset,vx:c.dir*1100,vy:0,team:'friendly',damage:22,lane:c.lane});c.shotsFired+=2;c.gunCooldown=c.overdrive>0?.05:.1;event(enc,'gun',c.x+c.dir*port.gunX,c.y+port.gunY,c.lane);}

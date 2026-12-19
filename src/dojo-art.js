@@ -3,7 +3,8 @@ import {figureCells} from './sprite-cells.js';
 import {assetURL} from './asset-url.js';
 import {projectPoint} from './depth.js';
 import {instructor} from './instructor.js';
-import {drawGuard,drawMelee} from './melee-art.js';
+import {guardFrame} from './melee-art.js';
+import {fieldPose} from './field-motion.js';
 const sheet=new Image();
 sheet.src=assetURL('dojo-fighter.webp');
 let poses;
@@ -21,24 +22,60 @@ export function drawSmoke(c,cloud,camera){
  }
  c.restore();
 }
-export function drawFighter(c,a,sprite,x,y,h,dir){
- if((a.hero||sprite===3||a.dojoGuard)&&!a.melee&&drawFieldPose(c,null,x,y,h,dir,a.death?{...a,ground:projectPoint(a.x,a.ground,a.ground).y}:a,false,true))return;
- c.save();c.translate(x,y);c.scale(dir,1);
- const m=a.melee,p=m?Math.min(.999,m.time/m.duration):0;
- const flip=a.flipTime>0||a.rollTime>0;
- if(a.death){c.globalAlpha=a.death.opacity;c.rotate(a.death.angle);}
- else if(flip){c.translate(0,-h*.34);c.rotate(6.283*(1-(a.flipTime>0?a.flipTime/a.flipDuration:a.rollTime/.55)));c.translate(0,h*.34);}
- if(a.hitTime>.14)c.filter='brightness(2)';
- if(a.dojoGuard&&!(a.hitTime>.14))c.filter='brightness(.65) sepia(1) hue-rotate(160deg) saturate(2)';
- if(sprite===3||sprite===34||a.dojoGuard){
-  const n=m?Math.floor(p*4):0;
-  const i=m?(m.kind==='kick'?4:0)+n:flip?14:a.duck?12:a.air>10?13:a.run>.1?8+Math.floor(a.stride||0)%4:0;
-  const im=sprite!==34?poses[i]:instructor.fight[m?.kind==='kick'?[0,3,3,0][n]:[0,1,2,1][n]];
-  const height=h*(flip||a.duck?.66:i===13?.75:1),w=height*im.width/im.height;
-  c.drawImage(im,-w*([2,5,6,13].includes(i)?.33:.45),-height,w,height);
- }else{
-  const size=h*(flip||a.duck?.68:1);
-  if(m)drawMelee(c,null,sprite,0,0,size,1,a);else drawGuard(c,sprite,size,a.stride||0,a.run||0);
+// Fit the painted floor under every playable lane. The rear lane projects
+// to y=440, above the original seam at y=490.
+export function drawDojo(c,image,w,h){
+ const seam=Math.round(image.height*.613),back=Math.round(h*.518);
+ c.drawImage(image,0,0,image.width,seam,0,0,w,back);
+ c.drawImage(image,0,seam,image.width,image.height-seam,0,back,w,h-back);
+}
+
+// Use the painted arms and shoulders from the punch sequence while the
+// stance rig keeps both boots and the pelvis in continuous contact.
+const upperBodies=new WeakMap();
+function punchTorso(frame){
+ if(upperBodies.has(frame))return upperBodies.get(frame);
+ const w=frame.width,y=Math.round(frame.height*.516);
+ const image=document.createElement('canvas');
+ image.width=w;image.height=y+Math.round(frame.height*.055);
+ const c=image.getContext('2d');
+ c.drawImage(frame,0,0);
+ // Centre the widest solid run at the belt, excluding loose scarves.
+ const row=c.getImageData(0,y,w,1).data;
+ let left=0,width=0,x=w/2;
+ for(let i=0;i<=w;i++){
+  if(row[i*4+3]>100)continue;
+  if(i-left>width){width=i-left;x=(i+left)/2;}
+  left=i+1;
  }
- c.restore();
+ const art={image,x,y,scale:125/y};
+ upperBodies.set(frame,art);
+ return art;
+}
+function shadow(c,x,y,w,h,opacity){
+ c.save();c.translate(x,y);c.scale(w,h);
+ const g=c.createRadialGradient(0,0,.18,0,0,1);
+ g.addColorStop(0,'#160907');g.addColorStop(1,'#16090700');
+ c.globalAlpha*=opacity;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+}
+export function drawFighter(c,a,sprite,x,y,h,dir){
+ const floor=projectPoint(a.x,a.ground,a.ground).y;
+ const fighter={...a,dojoStance:true,ground:floor};
+ const pose=fighter.dojoPose=fieldPose(fighter,h);
+ if(!a.death){
+  const elevation=Math.max(0,floor-y),weight=1/(1+elevation/72);
+  shadow(c,x,floor,99-22*weight,14,.23+.32*weight);
+  if(!pose.spin)for(const leg of pose.legs){
+   const lift=elevation+(-18-leg.ankle.y)*h/240;
+   if(lift<22)shadow(c,x+dir*(leg.ankle.x+7)*h/240,floor,28,6,.85*(1-lift/22));
+  }
+  if(a.melee?.kind==='punch'){
+   const {time,impact,duration}=a.melee;
+   const reach=Math.min(time/impact,(duration-time)/(duration-impact));
+   const frame=reach>.72?2:reach>.24?1:0;
+   if(frame)fighter.punchArt=punchTorso(sprite===34?instructor.fight[frame]:
+    a.hero?guardFrame(sprite,frame):poses[frame]);
+  }
+ }
+ drawFieldPose(c,null,x,y,h,dir,fighter,false,true);
 }

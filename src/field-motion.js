@@ -49,7 +49,8 @@ export function fieldPose(a,height=characterHeight(a)){
  const {kick,load,angle}=recoilPose(a);
  const {phase=0,along=1,pace=1,retreat=0,crouch=a.duck?1:0}=a.motion??{};
  const air=ease((a.air||0)/56),fall=clamp(((a.vy||0)+520)/1040);
- const low=ease(crouch),run=ease(a.run||0),stride=run*(1-air);
+ const planted=a.dojoStance&&a.melee&&!air;
+ const low=planted?0:ease(crouch),run=planted?0:ease(a.run||0),stride=run*(1-air);
  const progress=a.flipTime?clamp(1-a.flipTime/(a.flipDuration||.8)):a.rollTime?clamp(1-a.rollTime/ROLL_DURATION):0;
  const tuck=ease(Math.min(progress,1-progress)/.23);
  const spin=clamp((progress-.11)/.78)*Math.PI*2;
@@ -69,6 +70,12 @@ export function fieldPose(a,height=characterHeight(a)){
   x:-8+20*lunge-8*frontKick-5*low-4*load-3.1*kick+stride*1.8*Math.sin(phase*2*Math.PI),
   y:-109+6*lunge+stride*(2+6*bounce*pace)+low*57+landing*15+air*6+breathe+5.3*load-1.1*kick
  };
+ if(a.dojoStance){
+  // Sink into a guard. Drive off the rear leg for punches and shift
+  // weight over the supporting foot before unfolding the kicking knee.
+  hip.y+=(1-air)*(1-low)*(8+4*lunge-10*frontKick);
+  hip.x+=5*lunge-12*frontKick;
+ }
  hip.x=mix(hip.x,-40,tuck);
  hip.y=mix(hip.y,-55,tuck);
  const lean=.114+.068*stride+.04*brace+.09*low+.05*landing-.091*kick+.19*lunge-.24*frontKick;
@@ -87,12 +94,23 @@ export function fieldPose(a,height=characterHeight(a)){
   x=mix(x,lead?mix(24,49,fall):mix(-73,-48,fall),air);
   lift=mix(lift,lead?mix(32,4,fall):mix(25,40,fall),air);
   pitch=mix(pitch,lead?.22:1.03,air);
+  if(a.dojoStance&&!air&&!tuck){
+   // Shorter dojo strides keep one foot in contact between steps.
+   const other=stepAt((phase+(side>0?.5:0))%1,along,pace,unit);
+   const contact=Math.min(step.lift,other.lift);
+   lift=Math.max(0,lift-contact*run*(1-.43*retreat)*(1-.85*low));
+   pitch*=Math.min(1,lift/12);
+  }
   if(lead&&frontKick){
    const chamber=ease(frontKick*2.5);
    x=mix(mix(x,26,chamber),106,ease((frontKick-.4)/.6));
    lift=mix(lift,47,chamber)+27*frontKick;
    pitch=mix(pitch,-1.2,frontKick);
-  }else if(frontKick){
+   if(a.dojoStance){
+    x-=20*frontKick;
+    lift+=18*frontKick;
+   }
+  }else if(frontKick&&!a.dojoStance){
    x=mix(x,-42,frontKick);
   }
   const ankle={x:mix(x,lead?0:-29,tuck),y:mix(-18-lift,lead?-27:-24,tuck)};
@@ -206,7 +224,7 @@ export function paintLeg(c,rig,i,{start,knee,ankle,pitch},unit=1){
  limb(c,art.thigh,art.hip,art.knee,start,knee,unit);
 }
 export function paintRig(c,rig,height,a,unarmed){
- const {hip,lean,legs,spin,tuck,angle}=fieldPose(a,height);
+ const {hip,lean,legs,spin,tuck,angle}=a.dojoPose??fieldPose(a,height);
  c.save();c.scale(height/240,height/240);
  if(spin){
   // The tucked shoulders have a larger rolling radius than the shins.
@@ -216,6 +234,13 @@ export function paintRig(c,rig,height,a,unarmed){
  if(rig.cape&&!a.death)paintCape(c,rig,hip,a);
  legs.forEach((leg,i)=>paintLeg(c,rig,i,leg));
  c.translate(hip.x,hip.y);c.rotate(tuck*.72+angle);c.transform(1,0,-lean*(1-tuck),1,0,0);
+ if(a.punchArt){
+  const {image,x,y,scale}=a.punchArt;
+  c.scale(scale,scale);
+  c.drawImage(image,-x,-y);
+  c.restore();
+  return;
+ }
  const guard=rig.unarmed&&(unarmed||a.rollTime>0);
  const torso=guard?rig.unarmed:rig.body;
  const origin=guard?{x:rig.guardX,y:127}:{x:rig.cx,y:rig.cy};
