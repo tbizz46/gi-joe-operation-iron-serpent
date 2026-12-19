@@ -1,5 +1,5 @@
 import {drawFallGround} from './death-motion.js';
-import {makeRig,paintRig,fieldSocket} from './field-motion.js';
+import {makeRig,paintRig,paintLeg,fieldSocket} from './field-motion.js';
 import {triangle} from './target-pose.js';
 import {HERO_HEIGHT} from './depth.js';
 
@@ -93,6 +93,11 @@ export function drawReadyPose(c,im,height,motion){
  const rise=step?0:Math.sin((motion.clock||0)*1.45)*1.5;
  c.drawImage(canvas,-anchor*height/im.height,-height-rise,canvas.width*height/im.height,height+rise);
  return true;
+}
+
+export function drawBoardingLeg(c,hero,side,leg){
+ const rig=profiles.get(hero)?.rig;
+ if(rig)paintLeg(c,rig,side,leg,HERO_HEIGHT/240);
 }
 
 export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){

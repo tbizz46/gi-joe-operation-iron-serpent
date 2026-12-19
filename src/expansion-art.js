@@ -1,3 +1,4 @@
+import {drawMount} from './mount-art.js';
 import {widths} from './vehicle-scale.js';
 import {registerHull} from './destruction-art.js';
 import {recoilPose} from './recoil.js';
@@ -22,11 +23,12 @@ export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load(
  art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
-export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,towed=false,muzzle=false,launcher=false,flash=false,label='',scale=depthScale(ground)}={}){
+export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,mount=0,towed=false,muzzle=false,launcher=false,flash=false,label='',scale=depthScale(ground)}={}){
  if(!art.ready)return;c.save();c.translate(x,ground);c.scale(scale,scale);x=0;ground=0;const def=VEHICLES[type],im=art.vehicles[def.art],w=def.width,h=w*im.height/im.width;
  c.save();c.fillStyle='#0006';c.beginPath();c.ellipse(x,ground,w*.45,12,0,0,7);c.fill();c.translate(x,ground+(moving?Math.sin(time*25)*1.3:0));c.scale(dir,1);
  if(flash)c.filter='brightness(1.8)';c.save();if(towed){c.beginPath();c.rect(-w/2,-h,w,h);c.rect(w*.14,-h*.205,w*.16,h*.22);c.clip('evenodd');}c.drawImage(im,-w/2,-h,w,h);c.restore();drawWheelHubs(c,im,w,h,type,wheelTravel,dir);c.filter='none';
- if(crewHero!==false){
+ if(mount>0)drawMount(c,im,w,h,type,crewHero,mount);
+ else if(crewHero!==false){
   crewHero??=['stinger','asp','ferret'].includes(type)?(type==='asp'?'cobra-gunner':type==='ferret'?'cobra-rider':'cobra-driver'):'joe-driver';
   const seat=seatProfile(type,h);if(seat.rider){c.strokeStyle='#343e37';c.lineWidth=3;c.beginPath();c.moveTo(-61,-37);c.lineTo(-36,-37);c.lineTo(-27,-26);c.stroke();}drawSeatedCrew(c,crewHero,seat);
   if(seat.front!=null){

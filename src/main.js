@@ -4,7 +4,7 @@ import {ignite,advanceBlasts} from './destruction.js';
 import {addDestruction,loadCombustion} from './destruction-art.js';
 import {shakeScreen,advanceShake,cameraKick} from './screen-shake.js';
 import {recoilPose} from './recoil.js';
-import {registerFighter,weaponSocket} from './fighting-stance.js';
+import {registerFighter,weaponSocket,drawFieldPose} from './fighting-stance.js';
 import {soloEnemies,soloMoves,soloName,combos,soloReady,useSoloMove,tickSolo} from './solo.js';
 import {crosses} from './special-art.js';
 import {DOJO,ninja,vanished,disappear,tickSmoke} from './ninja.js';
@@ -163,7 +163,11 @@ function updateHud(){
  }
  updateSpecialUI(air);
  const rescue=reviveTarget(s),canRescue=mode==='playing'&&!air&&s.convoy?.phase!=='boarding'&&!!rescue;const rb=$('revive-touch');rb.disabled=!canRescue;rb.textContent=rescue?'HOLD TO REVIVE '+hero(rescue.hero).name.toUpperCase():'MOVE NEAR A FALLEN TEAMMATE';rb.classList.toggle('hidden',!s.squad.some(a=>!isAlive(a)&&a.rescue)||!!air);$('revive-status').textContent=canRescue?(s.reviving?'REVIVING '+hero(rescue.hero).name.toUpperCase()+' · '+Math.round(rescue.rescue.progress/2*100)+'%':'HOLD H NEAR '+hero(rescue.hero).name.toUpperCase()+' TO REVIVE'):s.squad.some(a=>!isAlive(a))?'FALLEN TEAMMATE · FIND THEIR RESCUE BEACON':'';
- if(s.convoy){const c=s.convoy,boardable=canBoardConvoy(s);$('boarding-prompt').classList.toggle('hidden',!boardable);$('board-touch').disabled=!boardable;$('boarding-prompt').innerHTML='<kbd>E</kbd> BOARD '+[...new Set(currentCrew().filter(id=>s.loadouts[id].vehicleType).map(id=>VEHICLES[s.loadouts[id].vehicleType].name))].join(' / ')+' <small>'+livingCrew(s).map(a=>hero(a.hero).name.toUpperCase()).join(' + ')+'</small>';if(c.phase==='boarding')$('objective').textContent='BOARDING VEHICLES · CREW '+c.crewAboard+'/'+livingCrew(s).length;if(s.mounted){$('objective').textContent=s.stage===9?MISSIONS[9].objective:'DESTROY COBRA’S ARMORED CONVOY';$('grenades').textContent=c.missileCooldown>0?'ROCKETS '+c.missileCooldown.toFixed(1)+'s':'K · ROCKETS READY';$('stance').textContent='DRIVING '+vehicle.name;$('roll-status').textContent=c.boostCooldown>0?'BOOST '+c.boostCooldown.toFixed(1)+'s':'SHIFT · BOOST READY';$('roll-meter').style.width=(1-c.boostCooldown/3)*100+'%';}}
+ if(s.convoy){const c=s.convoy,boardable=canBoardConvoy(s);$('boarding-prompt').classList.toggle('hidden',!boardable);$('board-touch').disabled=!boardable;$('boarding-prompt').innerHTML='<kbd>E</kbd> BOARD '+[...new Set(currentCrew().filter(id=>s.loadouts[id].vehicleType).map(id=>VEHICLES[s.loadouts[id].vehicleType].name))].join(' / ')+' <small>'+livingCrew(s).map(a=>hero(a.hero).name.toUpperCase()).join(' + ')+'</small>';if(c.phase==='boarding'){
+  $('objective').textContent='BOARDING VEHICLES · CREW '+c.crewAboard+'/'+livingCrew(s).length;
+  $('stance').textContent='BOARDING';$('roll-status').textContent='CREW '+c.crewAboard+'/'+livingCrew(s).length;
+  $('roll-meter').style.width=(100*c.timer/c.duration)+'%';
+ }else if(s.mounted){$('objective').textContent=s.stage===9?MISSIONS[9].objective:'DESTROY COBRA’S ARMORED CONVOY';$('grenades').textContent=c.missileCooldown>0?'ROCKETS '+c.missileCooldown.toFixed(1)+'s':'K · ROCKETS READY';$('stance').textContent='DRIVING '+vehicle.name;$('roll-status').textContent=c.boostCooldown>0?'BOOST '+c.boostCooldown.toFixed(1)+'s':'SHIFT · BOOST READY';$('roll-meter').style.width=(1-c.boostCooldown/3)*100+'%';}}
  $('grenades').textContent=s.stage===DOJO?'J PUNCH · K KICK':air?(enc.craft.missileCooldown>0?`MISSILES ${enc.craft.missileCooldown.toFixed(1)}s`:'MISSILES READY'):s.mounted?(s.convoy.missileCooldown>0?`ROCKETS ${s.convoy.missileCooldown.toFixed(1)}s`:'K · ROCKETS READY'):s.grenades+' GRENADES';
  if(s.stage!==3&&s.stage!==1){const threats=s.enemies.filter(e=>s.stage===DOJO|| (s.stage===7?e.vehicle:e.boss)),alive=threats.filter(e=>e.hp>0);$('boss-name').textContent=s.stage===DOJO?(alive.length?'DOJO · '+alive.length+' REMAINING':'DOJO CLEAR'):s.stage===7?'COBRA ARMORED CONVOY · '+alive.length+' REMAINING':alive.map(e=>e.name).join(' + ')||'COMMANDERS NEUTRALIZED';$('boss-health').style.width=(threats.reduce((a,e)=>a+Math.max(0,e.hp),0)/Math.max(1,threats.reduce((a,e)=>a+e.max,0))*100)+'%';}
  if(s.stage===3){
@@ -457,6 +461,15 @@ function drawGroundActor(member,c){const s=state;
  const e=member.entity,point=projectPoint(e.x,e.y,e.ground,c),x=point.x;if(e.hidden||vanished(e))return;const cull=e.vehicleType==='asp'?650:320;if(x<-cull||x>W+cull)return;
  const scale=depthScale(e.ground),height=e.chariot?(e.hover||75)+232:e.vehicle?(hullHeights[e.vehicleType]??characterHeight(e)):characterHeight(e);
  if(member.enemy&&e.death&&(e.vehicle||e.glider))return;
+ if(s.convoy?.phase==='boarding'&&e.hero&&!e.death&&!e.mounted){
+  const mount=s.convoy.entries[e.hero].progress;
+  if(mount>0)drawLandVehicle(ctx,x,point.y,{type:s.loadouts[e.hero].vehicleType,crewHero:e.hero,mount,time,scale});
+  else{
+   ctx.save();ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,point.y,40,6,0,0,Math.PI*2);ctx.fill();ctx.restore();
+   drawFieldPose(ctx,null,x,point.y,height,member.dir,e,false,true);
+  }
+  return;
+ }
  ctx.save();if(e.cloak>0)ctx.globalAlpha=.22;if(!member.enemy&&s.cloak>0)ctx.globalAlpha=.45;
  if(e.recoveryTime>0){ctx.save();ctx.translate(x,point.y-height*.7);crosses(ctx,1-e.recoveryTime/1.2);ctx.restore();}
  if(!e.hero&&!cobraJoints[e.sprite]&&!e.vehicle&&!e.mounted&&!e.glider&&!e.death&&!e.rollTime&&!e.flipTime&&!e.melee&&!e.specialTime&&!e.duck&&!e.air){
@@ -471,7 +484,7 @@ function drawGroundActor(member,c){const s=state;
   const shear=member.dir*vehicleKick*.043;
   ctx.transform(1,0,shear,1,-point.y*shear,0);
  }
- if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,launcher:e.firingWeapon==='launcher',flash:e.hitTime>.16,label:hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.glider)drawGlider(ctx,e,c,time);else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType==='asp')drawTowRig(ctx,x,point.y,{scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0,active:!e.death});else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.death?false:e.operator||null,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:widths.hiss*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
+ if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,launcher:e.firingWeapon==='launcher',flash:e.hitTime>.16,label:s.convoy?.phase==='boarding'?'':hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.glider)drawGlider(ctx,e,c,time);else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType==='asp')drawTowRig(ctx,x,point.y,{scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0,active:!e.death});else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.death?false:e.operator||null,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:widths.hiss*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
  if(e.mounted&&e.specialTime>0&&!e.death)drawVehicleSpecial(ctx,e,x,point.y,scale);
  if(e.rush||e.tentacleTime>0)drawOrganicAttack(ctx,e,c);
  if(e.warning){const warning=projectPoint(e.warning.x,e.warning.lane,e.warning.lane,c);ctx.strokeStyle='#ff6754';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.strokeRect(warning.x-110*warning.scale,warning.y-30*warning.scale,220*warning.scale,60*warning.scale);ctx.setLineDash([]);ctx.fillStyle='#ffab8c';ctx.font='800 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText(e.warning.name,warning.x,warning.y-45*warning.scale);}
@@ -526,9 +539,9 @@ const cast=[{sprite:hero(s.hero).sprite,entity:s,dir:s.dir,flash:s.damage>.05},.
 
 if(s.convoy&&s.convoy.phase!=='driving'){
  for(const a of livingCrew(s)){
-  if(a.mounted)continue;
+  if(a.mounted||s.convoy.entries?.[a.hero]?.progress>0)continue;
   const {bay,vehicleType}=s.loadouts[a.hero],spot=motorPool[bay];
-  drawLandVehicle(ctx,spot.x-c,projectGround(spot.lane),{type:vehicleType,time,crewHero:false,label:hero(a.hero).name.toUpperCase()+' · E TO BOARD'});
+  drawLandVehicle(ctx,spot.x-c,projectGround(spot.lane),{type:vehicleType,time,crewHero:false,label:s.convoy.phase==='boarding'?'':hero(a.hero).name.toUpperCase()+' · E TO BOARD'});
  }
 }
 if(s.stage===3){

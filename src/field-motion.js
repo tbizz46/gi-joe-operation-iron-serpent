@@ -192,11 +192,18 @@ export function makeRig(im,id,guard){
 function place(c,part,origin){
  c.drawImage(part.canvas,part.left-origin.x,part.top-origin.y,part.width,part.height);
 }
-function limb(c,part,from,to,start,end){
+function limb(c,part,from,to,start,end,unit){
  const dx=end.x-start.x,dy=end.y-start.y,sx=to.x-from.x,sy=to.y-from.y;
  c.save();c.translate(start.x,start.y);c.rotate(Math.atan2(dy,dx));
- c.scale(Math.hypot(dx,dy)/Math.hypot(sx,sy),1);
+ c.scale(Math.hypot(dx,dy)/Math.hypot(sx,sy),unit);
  c.rotate(-Math.atan2(sy,sx));place(c,part,from);c.restore();
+}
+export function paintLeg(c,rig,i,{start,knee,ankle,pitch},unit=1){
+ const art=rig.legs[i];
+ c.save();c.translate(ankle.x,ankle.y);c.rotate(pitch);c.scale(unit,unit);
+ place(c,rig.legs[0].boot,rig.legs[0].ankle);c.restore();
+ limb(c,art.shin,art.knee,art.ankle,knee,ankle,unit);
+ limb(c,art.thigh,art.hip,art.knee,start,knee,unit);
 }
 export function paintRig(c,rig,height,a,unarmed){
  const {hip,lean,legs,spin,tuck,angle}=fieldPose(a,height);
@@ -207,13 +214,7 @@ export function paintRig(c,rig,height,a,unarmed){
   c.translate(0,-78+(a.flipTime?0:support));c.rotate(spin);c.translate(0,78);
  }
  if(rig.cape&&!a.death)paintCape(c,rig,hip,a);
- legs.forEach(({start,knee,ankle,pitch},i)=>{
-  const art=rig.legs[i];
-  c.save();c.translate(ankle.x,ankle.y);c.rotate(pitch);
-  place(c,rig.legs[0].boot,rig.legs[0].ankle);c.restore();
-  limb(c,art.shin,art.knee,art.ankle,knee,ankle);
-  limb(c,art.thigh,art.hip,art.knee,start,knee);
- });
+ legs.forEach((leg,i)=>paintLeg(c,rig,i,leg));
  c.translate(hip.x,hip.y);c.rotate(tuck*.72+angle);c.transform(1,0,-lean*(1-tuck),1,0,0);
  const guard=rig.unarmed&&(unarmed||a.rollTime>0);
  const torso=guard?rig.unarmed:rig.body;

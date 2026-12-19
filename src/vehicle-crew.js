@@ -18,8 +18,8 @@ export function seatProfile(type,h){
  if(type==='ferret')return {rider:true,x:-50,bottom:-38,height:133,anchor:.22,front:null};
  if(type==='asp')return {x:-49,bottom:-h*.48+40,height:111,anchor:.3,front:-h*.48};
  if(type==='ram')return {rider:true,x:-60,bottom:-41,height:137,anchor:.22,front:null};
- if(type==='mobat')return {x:-129,bottom:-h*.72+60,height:120,anchor:.3,front:-h*.72};
- if(type==='awe')return {x:-68,bottom:-h*.36+31,height:120,anchor:.3,front:-h*.36};
+ if(type==='mobat')return {x:-84,bottom:-h*.745+66,height:120,anchor:.3,front:-h*.745};
+ if(type==='awe')return {x:-39,bottom:-h*.36+31,height:120,anchor:.3,front:-h*.36};
  return {x:-30,bottom:-h*.36+31,height:120,anchor:.3,front:-h*.36};
 }
 export function drawSeatedCrew(c,id,profile){
