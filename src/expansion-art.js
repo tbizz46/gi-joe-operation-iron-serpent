@@ -1,3 +1,4 @@
+import {registerHull} from './destruction-art.js';
 import {recoilPose} from './recoil.js';
 import {hoverArtReady,drawHoverSmoke,drawTurbineFan} from './hover-propulsion.js';
 export {drawHoverGroundWash} from './hover-propulsion.js';
@@ -14,7 +15,11 @@ const load=file=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=
 export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load('air-chariot.png'),load('story-panels.png'),load('assault-vehicles.png'),vehicleCrewReady,hoverArtReady]).then(([vehicles,chariot,panels,assault])=>{
  const edges=[0,526,1133,1638,vehicles.width];for(let n=0;n<4;n++){const x=edges[n],right=edges[n+1];art.vehicles[n]=cleanSprite(vehicles,x,0,right-x,vehicles.height);}
  const extraEdges=[0,.325,.656,1].map(v=>Math.round(v*assault.width));for(let i=0;i<3;i++)art.vehicles[4+i]=cleanSprite(assault,extraEdges[i],0,extraEdges[i+1]-extraEdges[i],assault.height);
- art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;art.ready=true;
+ art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;
+ for(const [type,def] of Object.entries(VEHICLES))registerHull(type,art.vehicles[def.art]);
+ registerHull('stinger',art.vehicles[3]);
+ registerHull('chariot',art.chariot);
+ art.ready=true;
 });
 export const expansionArtStatus=()=>({ready:art.ready});
 export function drawLandVehicle(c,x,ground,{type='vamp',dir=1,time=0,moving=false,wheelTravel=0,crewHero=null,towed=false,muzzle=false,launcher=false,flash=false,label='',scale=depthScale(ground)}={}){

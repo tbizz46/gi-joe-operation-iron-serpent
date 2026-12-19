@@ -1,3 +1,4 @@
+import {hasCombustion} from './destruction-art.js';
 import {projectPoint} from './depth.js';
 import {assetURL} from './asset-url.js';
 // Hand-painted muzzle/exhaust/impact sprites, with code-native comic lettering.
@@ -10,6 +11,7 @@ import {GUN_GEOMETRY} from './combat-feedback.js';
 export function drawFlame(ctx,x,y,dir=1,kind='rifle',time=0,scale=1,angle=0){if(!ready)return;const g=GUN_GEOMETRY[kind]||GUN_GEOMETRY.rifle;ctx.save();ctx.translate(x,y);ctx.scale(dir*scale,(Math.sin(time*120)>.1?.94:1.08)*scale);ctx.rotate(angle);ctx.globalCompositeOperation='source-over';ctx.drawImage(art[g.frame],kind==='launcher'?-g.width*.9:-4,-g.height/2,g.width,g.height);ctx.restore();}
 export function drawRocket(ctx,rocket,camera=0){const point=projectPoint(rocket.x,rocket.y,rocket.lane??650,camera);ctx.save();ctx.translate(point.x,point.y);const past=projectPoint(rocket.x-rocket.vx*.02,rocket.y-(rocket.vy||0)*.02,(rocket.lane??650)-(rocket.vlane||0)*.02,camera);ctx.rotate(Math.atan2(point.y-past.y,point.x-past.x));ctx.scale(point.scale,point.scale);if(ready){ctx.save();ctx.scale(-1,1);ctx.drawImage(art[2],8,-10,46,20);ctx.restore();}ctx.fillStyle='#cbd3cb';ctx.strokeStyle='#1a231d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-17,-5);ctx.lineTo(11,-5);ctx.lineTo(23,0);ctx.lineTo(11,5);ctx.lineTo(-17,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#b94332';ctx.fillRect(4,-4,7,8);ctx.restore();}
 export function drawComicImpacts(ctx,impacts,camera=0){if(!ready)return;for(const impact of impacts){
+ if(impact.kind==='explosion'&&hasCombustion())continue;
  const progress=1-impact.life/impact.max,p=impact.ground==null?{x:impact.x-camera,y:impact.y,scale:1}:projectPoint(impact.x,impact.y,impact.ground,camera);
  const size=(impact.kind==='explosion'?160:120)*(1+Math.sin(Math.min(1,progress*4)*Math.PI)*.18);
  ctx.save();ctx.translate(p.x,p.y-progress*24*p.scale);ctx.scale(p.scale,p.scale);ctx.rotate(impact.angle);ctx.globalAlpha=Math.min(1,impact.life/.16);ctx.drawImage(art[impact.frame],-size/2,-size/2,size,size);

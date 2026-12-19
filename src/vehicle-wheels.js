@@ -7,7 +7,7 @@ export function advanceRunningGear(actor,oldX,oldGround){
  return actor.wheelTravel;
 }
 // Normalized centres/radii are registered against the trimmed painted artwork.
-const wheels={
+export const wheels={
  vamp:[[.197,.815,.071],[.739,.83,.073]],
  stinger:[[.175,.81,.07],[.744,.82,.074]],
  ram:[[.164,.76,.087],[.818,.76,.087]],

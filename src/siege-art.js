@@ -1,3 +1,4 @@
+import {addDestruction,registerHull,hasCombustion} from './destruction-art.js';
 import {recoilPose} from './recoil.js';
 import {vehicleCrewReady,drawCabinCrew} from './vehicle-crew.js';
 import {projectPoint,projectGround,depthOrder} from './depth.js';
@@ -11,6 +12,9 @@ function cut(image,sx,sy,width,height){
 }
 export const siegeArtReady=Promise.all([image(assetURL('tomahawk.png')),image(assetURL('rattler.png')),image(assetURL('hiss.png')),image(assetURL('skyhawk.png')),vehicleCrewReady]).then(([craft,rattler,hiss,ordnance])=>{
  const half=Math.floor(craft.naturalWidth/2);art.empty=cut(craft,0,0,half,craft.naturalHeight);art.loaded=cut(craft,half,0,half,craft.naturalHeight);art.rattler=cut(rattler,0,0,rattler.naturalWidth,rattler.naturalHeight);art.hiss=cut(hiss,0,0,hiss.naturalWidth,hiss.naturalHeight);
+ registerHull('hiss',art.hiss);
+ registerHull('rattler',art.rattler);
+ registerHull('tomahawk',art.empty);
  // Reuse the painted missile mounted on the generated aircraft asset.
  const missile=cut(ordnance,190,408,95,30);const body=document.createElement('canvas');body.width=95;body.height=30;const mc=body.getContext('2d');mc.beginPath();mc.moveTo(0,5);mc.lineTo(60,1);mc.lineTo(94,15);mc.lineTo(60,29);mc.lineTo(0,25);mc.closePath();mc.clip();mc.drawImage(missile,0,0);art.missile=body;art.ready=true;
 });
@@ -52,14 +56,16 @@ export function drawSiegeProjectiles(ctx,enc,camera=0,ground=false){
   }else{ctx.save();ctx.strokeStyle=friendly?'#e5ff88':'#ff704e';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;ctx.lineWidth=(friendly?3:4)*point.scale;ctx.beginPath();ctx.moveTo(x,point.y);ctx.lineTo(x-Math.cos(angle)*10*point.scale,point.y-Math.sin(angle)*10*point.scale);ctx.stroke();ctx.restore();}
  }
  for(const effect of enc.effects){
+  if(effect.size>=40&&hasCombustion())continue;
   const progress=1-effect.life/effect.max,alpha=Math.max(0,effect.life/effect.max),point=ground?projectPoint(effect.x,effect.y,effect.ground??650,camera):{x:effect.x-camera,y:effect.y,scale:1},size=effect.size*(.4+progress*.8)*point.scale,x=point.x;
   ctx.save();ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(x,point.y,0,x,point.y,size);g.addColorStop(0,effect.color==='lime'?'#f1ffb0':'#fff1b1');g.addColorStop(.25,effect.color==='lime'?'#b4fa36':'#ffb842');g.addColorStop(1,'rgba(255,70,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,point.y,size,0,Math.PI*2);ctx.fill();ctx.restore();
  }
 }
-export function drawAirBattle(ctx,enc,time,crew=[]){
+export function drawAirBattle(ctx,enc,time,crew=[],blasts=[]){
  const c=enc.craft,r=enc.rattler,layers=[];
- layers.push({lane:r.lane??650,order:2,draw:()=>{const p=projectPoint(r.x,r.y,r.lane??650);ctx.save();ctx.translate(p.x,p.y);ctx.scale(-(r.dir||-1)*p.scale,p.scale);ctx.translate(5*recoilPose(r).kick,0);drawRattler(ctx,0,0,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});if(r.muzzleTime>0)drawFlame(ctx,-218,53,-1,'minigun',time);ctx.restore();}});
- layers.push({lane:c.lane??650,order:2,draw:()=>{const p=projectPoint(c.x,c.y,c.lane??650),floor=projectPoint(c.x,c.lane??650,c.lane??650);ctx.save();ctx.globalAlpha=c.deathAlpha??1;ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(floor.x,floor.y,160*p.scale,18*p.scale,0,0,Math.PI*2);ctx.fill();ctx.translate(p.x,p.y);ctx.scale((c.dir||1)*p.scale,p.scale);ctx.translate(-5*recoilPose(c).kick,0);drawCraft(ctx,0,0,{loaded:true,width:430,time,tilt:c.vy/285*.07+(c.crashAngle||0),flash:c.damage>0,crew});if(c.protection>0){ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,200,75,0,0,Math.PI*2);ctx.stroke();}if(c.gunCooldown>.025)drawFlame(ctx,205,90,1,'minigun',time);if(c.missileCooldown>1.0||c.salvoFlash>0)drawFlame(ctx,-110,30,1,'launcher',time);ctx.restore();}});
+ addDestruction(ctx,layers,blasts);
+ if(r.hp>0)layers.push({lane:r.lane??650,order:2,draw:()=>{const p=projectPoint(r.x,r.y,r.lane??650);ctx.save();ctx.translate(p.x,p.y);ctx.scale(-(r.dir||-1)*p.scale,p.scale);ctx.translate(5*recoilPose(r).kick,0);drawRattler(ctx,0,0,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});if(r.muzzleTime>0)drawFlame(ctx,-218,53,-1,'minigun',time);ctx.restore();}});
+ if(c.hp>0)layers.push({lane:c.lane??650,order:2,draw:()=>{const p=projectPoint(c.x,c.y,c.lane??650),floor=projectPoint(c.x,c.lane??650,c.lane??650);ctx.save();ctx.globalAlpha=c.deathAlpha??1;ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(floor.x,floor.y,160*p.scale,18*p.scale,0,0,Math.PI*2);ctx.fill();ctx.translate(p.x,p.y);ctx.scale((c.dir||1)*p.scale,p.scale);ctx.translate(-5*recoilPose(c).kick,0);drawCraft(ctx,0,0,{loaded:true,width:430,time,tilt:c.vy/285*.07+(c.crashAngle||0),flash:c.damage>0,crew});if(c.protection>0){ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,200,75,0,0,Math.PI*2);ctx.stroke();}if(c.gunCooldown>.025)drawFlame(ctx,205,90,1,'minigun',time);if(c.missileCooldown>1.0||c.salvoFlash>0)drawFlame(ctx,-110,30,1,'launcher',time);ctx.restore();}});
  for(const p of enc.projectiles)layers.push({lane:p.lane??650,order:3,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[p],effects:[]},0,true)});
  for(const e of enc.effects)layers.push({lane:e.ground??650,order:4,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[],effects:[e]},0,true)});
  for(const e of enc.comics||[])layers.push({lane:e.ground??650,order:5,draw:()=>drawComicImpacts(ctx,[e])});

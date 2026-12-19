@@ -43,15 +43,15 @@ export function approachPose(time){
  return {x:RATTLER_WORLD_X,lane,y:lane-165};
 }
 const screenY=p=>projectPoint(p.x,p.y,p.lane).y;
-function event(enc,type,x,y,ground=null,size){
+function event(enc,type,x,y,ground=null,size,wreck){
  if(type==='gun'||type==='enemy-gun'){
   const aircraft=type==='gun'?enc.craft:enc.rattler;
   aircraft.recoilTime=RECOIL_TIME;
   aircraft.firingWeapon='heavy';
  }
- enc.events.push({type,x,y,ground,size});
+ enc.events.push({type,x,y,ground,size,wreck});
 }
-function blast(enc,x,y,size=50,color='orange',ground=null){enc.effects.push({x,y,size,color,ground,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y,ground,size);}
+function blast(enc,x,y,size=50,color='orange',ground=null,wreck){enc.effects.push({x,y,size,color,ground,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y,ground,size,wreck);}
 function moveProjectiles(enc,dt,ground=false){
  for(const p of enc.projectiles){
   advanceProjectile(p,dt);p.age+=dt;
@@ -127,7 +127,7 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
  enc.time+=dt;const c=enc.craft,r=enc.rattler;
  for(const a of [c,r])a.recoilTime=Math.max(0,(a.recoilTime||0)-dt);
  if(enc.phase==='victory'){
-  enc.destroyTime+=dt;if(Math.floor(enc.destroyTime*10)!==Math.floor((enc.destroyTime-dt)*10))blast(enc,r.x+Math.sin(enc.destroyTime*19)*140,r.y+Math.sin(enc.destroyTime*11)*65,65,'orange',r.lane);
+  enc.destroyTime+=dt;
   for(const e of enc.effects)e.life-=dt;enc.effects=enc.effects.filter(e=>e.life>0);return;
  }
  if(enc.phase!=='flight')return;
@@ -179,6 +179,6 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
   }
  }
  moveProjectiles(enc,dt);
- if(r.hp<=0){enc.phase='victory';enc.projectiles=[];enc.destroyTime=0;blast(enc,r.x,r.y,180,'orange',r.lane);}
- if(c.hp<=0){enc.phase='defeat';blast(enc,c.x,c.y,110,'orange',c.lane);}
+ if(r.hp<=0){enc.phase='victory';enc.projectiles=[];enc.destroyTime=0;blast(enc,r.x,r.y,180,'orange',r.lane,'rattler');}
+ if(c.hp<=0){enc.phase='defeat';blast(enc,c.x,c.y,110,'orange',c.lane,'tomahawk');}
 }

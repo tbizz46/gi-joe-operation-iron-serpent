@@ -23,8 +23,9 @@ const assert=require('node:assert/strict');
      if(kind==='incoming')s.shots.push({...round,enemy:true,vx:-720,x:s.x+10});
      if(kind==='mine')s.charges.push({x:880,ground:650,life:.01,radius:100,damage:15,enemy:true});
      if(kind==='grenade')s.bombs.push({life:0,x:850,y:650,vx:0,vy:0,lane:650});
-     if(kind==='wreck'){
+     if(kind==='wreck'||kind==='tow'){
       Object.assign(e,{vehicle:true,vehicleType:'hiss',hp:1});
+      if(kind==='tow'){e.vehicleType='asp';syncTransport(e);}
       s.enemies.push(e);
       s.shots.push({...round,x:e.x-10});
      }
@@ -36,6 +37,8 @@ const assert=require('node:assert/strict');
      mode='playing';
      update(1/60);keys.clear();draw();
      const result={
+      wrecks:s.blasts.filter(b=>b.hull).map(b=>b.hull.type),
+      debris:s.blasts.reduce((n,b)=>n+b.parts.length,0),
       joe:recoilPose(s).kick,cobra:recoilPose(e).kick,
       shifted:!!document.querySelector('.game .hud').style.translate,
       count:(s.encounter?.comics||s.comicImpacts).filter(i=>i.kind==='explosion').length,
@@ -52,13 +55,17 @@ const assert=require('node:assert/strict');
   await page.waitForFunction(()=>window.gameSnapshot?.().assetsReady,null,{timeout:90000});
   for(const id of ['deploy','squad-deploy','story-skip'])await page.click('#'+id);
   const sample=kind=>page.evaluate(kind=>checkMotion(kind),kind);
+  assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('combustion.webp')&&r.decodedBodySize>0)));
   const gun=await sample('guns');
   assert(gun.joe>1&&gun.joe===gun.cobra&&!gun.shifted);
-  for(const kind of ['rocket','incoming','mine','grenade','wreck','flight']){
+  for(const kind of ['rocket','incoming','mine','grenade','wreck','tow','flight']){
    const result=await sample(kind);
    console.log(kind,result.strength,result.count);
    assert(result.strength>=10&&result.shifted&&!result.paused&&result.opaque);
-   assert.equal(result.count,1);
+   const wrecks=kind==='tow'?['asp','stinger']:kind==='wreck'?['hiss']:[];
+   assert.deepEqual(result.wrecks,wrecks);
+   assert.equal(result.debris,wrecks.length*16);
+   assert.equal(result.count,kind==='tow'?2:1);
   }
   await page.emulateMedia({reducedMotion:'reduce'});
   const reduced=await sample('grenade');
