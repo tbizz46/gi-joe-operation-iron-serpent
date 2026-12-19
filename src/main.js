@@ -258,13 +258,18 @@ function showStory(stage,done=null){
  mousePoint=null;keys.clear();mouseFire=false;mouseAlt=false;pendingSpecials=[];pendingBoard=false;pendingJump=false;pendingGrenade=false;pendingRoll=false;
  scene={stage,lines,index:0,done};mode='cutscene';document.querySelector('.game').classList.add('story-active');$('story').classList.remove('hidden');renderStory();
 }
-function renderStory(){const l=scene.lines[scene.index];canvas.style.objectPosition=l.side==='joe'?'left center':l.side==='cobra'?'center center':'right center';$('story').className='story '+l.side;$('story-chapter').textContent=scene.stage==='victory'?'EPILOGUE · MISSION ACCOMPLISHED':`CHAPTER ${MISSIONS[scene.stage].number} · ${MISSIONS[scene.stage].name}`;$('story-side').textContent=l.side==='joe'?'G.I. JOE · SECURE CHANNEL':l.side==='cobrala'?'COBRA-LA · THE LIVING CITADEL':'COBRA · CLASSIFIED TRANSMISSION';$('story-speaker').textContent=l.speaker;$('story-text').textContent=l.text;$('story-progress').textContent=`${scene.index+1} / ${scene.lines.length}`;$('story-back').disabled=scene.index===0;$('story-next').textContent=scene.index===scene.lines.length-1?(scene.stage==='victory'?'MISSION COMPLETE ❯':'BEGIN MISSION ❯'):'NEXT ❯';if(gameAudio.enabled)voices.speak(l.text,l.side,{interrupt:true,cry:Object.values(BATTLE_CRIES).includes(l.text)});$('story-next').focus();}
+function renderStory(){const l=scene.lines[scene.index];canvas.style.objectPosition=l.side==='joe'?'left center':l.side==='cobra'?'center center':'right center';$('story').className='story '+l.side;$('story-chapter').textContent=scene.stage==='victory'?'EPILOGUE · MISSION ACCOMPLISHED':`CHAPTER ${MISSIONS[scene.stage].number} · ${MISSIONS[scene.stage].name}`;$('story-side').textContent=l.side==='joe'?'G.I. JOE · SECURE CHANNEL':l.side==='cobrala'?'COBRA-LA · THE LIVING CITADEL':'COBRA · CLASSIFIED TRANSMISSION';$('story-speaker').textContent=l.speaker;$('story-text').textContent=l.text;$('story-progress').textContent=`${scene.index+1} / ${scene.lines.length}`;$('story-back').textContent=scene.index===0?'❮ MISSIONS':'❮ BACK';$('story-next').textContent=scene.index===scene.lines.length-1?(scene.stage==='victory'?'MISSION COMPLETE ❯':'BEGIN MISSION ❯'):'NEXT ❯';if(gameAudio.enabled)voices.speak(l.text,l.side,{interrupt:true,cry:Object.values(BATTLE_CRIES).includes(l.text)});$('story-next').focus();}
 function nextStory(){if(!scene)return;if(scene.index<scene.lines.length-1){scene.index++;renderStory();}else endStory();}
 function endStory(){if(!scene)return;const done=scene.done;scene=null;voices.stop();$('story').classList.add('hidden');document.querySelector('.game').classList.remove('story-active');mode='playing';mousePoint=null;keys.clear();mouseFire=false;mouseAlt=false;pendingJump=false;pendingRoll=false;pendingGrenade=false;pendingBoard=false;previous=performance.now();if(done)done();else{if(gameAudio.enabled)voices.cry('joe',state.elapsed);updateHud();
  canvas.focus({preventScroll:true});
  canvas.parentElement.scrollIntoView({block:'nearest',behavior:'instant'});
 }}
-$('story-next').onclick=nextStory;$('story-skip').onclick=endStory;$('story-back').onclick=()=>{if(scene&&scene.index>0){scene.index--;renderStory();}};
+$('story-next').onclick=nextStory;$('story-skip').onclick=endStory;$('story-back').onclick=()=>{
+ if(!scene)return;
+ if(scene.index===0){openCampaign();return;}
+ scene.index--;
+ renderStory();
+};
 function refreshVoices(){const available=voices.snapshot();$('voices-toggle').textContent='BATTLE VOICES · '+(voices.enabled?'ON':'OFF');$('voices-toggle').setAttribute('aria-pressed',String(voices.enabled));$('voice-status').textContent='Battle cries use local synthesized voice clips. '+(available.voices?'Story dialogue uses your browser’s voice.':'Story dialogue appears as readable subtitles; browser narration plays when a voice is available.');}
 $('voices-toggle').onclick=()=>{voices.setEnabled(!voices.enabled);refreshVoices();};$('voice-test').onclick=()=>{if(gameAudio.enabled)voices.test();};refreshVoices();if(typeof speechSynthesis!=='undefined')speechSynthesis.addEventListener('voiceschanged',refreshVoices);
 function burst(x,y,color,n=12,ground=state.ground){for(let i=0;i<n;i++)state.particles.push({x,y,ground,vx:(Math.random()-.5)*450,vy:(Math.random()-.7)*400,life:.3+Math.random()*.5,max:.8,color});}
@@ -744,16 +749,40 @@ function refreshSound(){sound=gameAudio.enabled;if(!sound)voices.stop();$('sound
 $('sound').onclick=()=>{gameAudio.setEnabled(!gameAudio.enabled);refreshSound();};
 $('music-volume').value=Math.round(gameAudio.volume*100);$('music-volume').oninput=e=>gameAudio.setVolume(Number(e.target.value)/100);refreshSound();
 $('boarding-prompt').onclick=()=>{pendingBoard=true;};
-let campaignMode='intro';
+let campaignMode='intro',fromCampaign=false,keepDraft=false;
 function openCampaign(){
+ const fromRoster=!$('squad-modal').classList.contains('hidden');
+ const stage=fromRoster?queuedStage:state?.stage;
+ keepDraft=fromRoster;
+ // A roster opened from the campaign sits above the same paused game
+ // or briefing. Going back a level must not restart or resume it.
+ if(!fromRoster||!fromCampaign){
+  campaignMode=overlayResume?'playing':!$('modal').classList.contains('hidden')?helpMode:mode;
+ }
+ if(scene)voices.stop();
  for(const b of document.querySelectorAll('#mission-list [data-mission]')){
   const n=Number(b.dataset.mission),r=record.medals[n];
   b.style.setProperty('--scene','url("'+images[MISSIONS[n].bg].src+'")');
   b.querySelector('i').textContent=r?'★'.repeat(r.stars)+'  '+r.score.toLocaleString():'›';
- }closeOverlay(false);campaignMode=!$('modal').classList.contains('hidden')?helpMode:mode;$('modal').classList.add('hidden');if(mode==='playing')pause();$('campaign-modal').classList.remove('hidden');}
-function closeCampaign(){$('campaign-modal').classList.add('hidden');if(campaignMode==='playing'&&mode==='paused')pause();}
+ }
+ closeOverlay(false);
+ $('modal').classList.add('hidden');
+ if(mode==='playing')pause();
+ $('campaign-modal').classList.remove('hidden');
+ const current=$('mission-list').querySelector('[data-mission="'+stage+'"]');
+ (current||$('mission-list').firstElementChild).focus();
+}
+function closeCampaign(){
+ $('campaign-modal').classList.add('hidden');
+ keepDraft=false;
+ if(campaignMode==='playing'&&mode==='paused')pause();
+ if(mode==='cutscene'&&scene)renderStory();
+ else if(mode==='playing')canvas.focus({preventScroll:true});
+ else if(mode==='intro')$('campaign').focus();
+ else if(mode==='paused')$('return-play').focus();
+}
 $('campaign-close').onclick=closeCampaign;
-for(const button of document.querySelectorAll('[data-mission]'))button.onclick=()=>chooseSquad(Number(button.dataset.mission));
+$('break-campaign').onclick=openCampaign;
 function action(key){
  if(mode!=='playing'||convoyTransition(state))return;
  if(['1','2','3'].includes(key))pendingSwitch=Number(key)-1;
@@ -782,7 +811,7 @@ function padMenu(){
 function padInitial(menu){
  if(menu===$('modal'))return $('close');
  if(menu===$('squad-modal'))return menu.querySelector('[data-mode][aria-pressed=true]');
- if(menu===$('campaign-modal'))return menu.querySelector('[data-mission]');
+ if(menu===$('campaign-modal'))return menu.querySelector('[data-mission]:focus')||menu.querySelector('[data-mission]');
  return menu?.querySelector('.primary:not(:disabled),button:not(.close):not(:disabled)');
 }
 function padHighlight(){
@@ -883,14 +912,19 @@ function unlockAudio(){
 window.addEventListener('pointerdown',unlockAudio);
 window.addEventListener('keydown',unlockAudio);
 window.addEventListener('keydown',e=>{
- if(mode==='cutscene'){
-  if(['Enter',' ','ArrowRight'].includes(e.key)){e.preventDefault();if(!e.repeat)nextStory();}
-  if(e.key==='Escape')endStory();
-  return;
- }
  const modal=document.querySelector('.modal:not(.hidden)');
  if(modal){
-  if(e.key==='Escape')modal.querySelector('.close')?.click();
+  if(e.key==='Escape'&&!e.repeat){e.preventDefault();modal.querySelector('.close')?.click();}
+  return;
+ }
+ if(mode==='cutscene'){
+  if(e.key==='ArrowLeft'){
+   e.preventDefault();
+   if(!e.repeat)$('story-back').click();
+  }else if(['Enter',' ','ArrowRight'].includes(e.key)){
+   if(e.key!=='ArrowRight'&&e.target instanceof HTMLButtonElement)return;
+   e.preventDefault();if(!e.repeat)nextStory();
+  }else if(e.key==='Escape')endStory();
   return;
  }
  if((e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)&&e.key!=='Escape')return;
@@ -1027,8 +1061,19 @@ function closeOverlay(resume=true){const open=!$('squad-modal').classList.contai
 let squadDraft,soloChoice=savedSolo;
 let choosingSolo=false;
 function chooseSquad(stage=state?.stage||1){
+ fromCampaign=!$('campaign-modal').classList.contains('hidden');
  $('brief').textContent=MISSIONS[stage].number+'  /  '+MISSIONS[stage].name+'  ·  '+assignments[stage][0];
- $('level').value=record.level;queuedStage=stage;squadDraft=selection.length===3?[...selection]:readSquad();draft=[...selection];choosingSolo=draft.length===1;openOverlay('squad-modal');renderRoster();}
+ queuedStage=stage;
+ if(!fromCampaign||!keepDraft){
+  $('level').value=record.level;
+  squadDraft=selection.length===3?[...selection]:readSquad();
+  draft=[...selection];
+  choosingSolo=draft.length===1;
+ }
+ keepDraft=false;
+ openOverlay('squad-modal');
+ renderRoster();
+}
 const validDraft=()=>choosingSolo?draft.length===1&&ROSTER.some(h=>h.id===draft[0]):validSquad(draft);
 for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>{
  const next=button.dataset.mode==='solo';
@@ -1071,7 +1116,9 @@ function renderRoster(){
  updateDeployStatus();
  for(const b of document.querySelectorAll('[data-hero]'))b.onclick=()=>{const id=b.dataset.hero;if(choosingSolo)draft=[id];else if(draft.includes(id))draft=draft.filter(x=>x!==id);else if(draft.length<3)draft.push(id);else{$('squad-message').textContent='Three slots filled. Deselect an operative to replace them.';return;}renderRoster();};
 }
-$('squad-open').onclick=()=>chooseSquad();$('squad-close').onclick=()=>closeOverlay();
+$('squad-open').onclick=()=>chooseSquad();
+$('squad-missions').onclick=openCampaign;
+$('squad-close').onclick=()=>fromCampaign?openCampaign():closeOverlay();
 $('squad-deploy').onclick=()=>{if(assetError){window.location.reload();return;}if(!validDraft()||!deploymentReady()){updateDeployStatus();return;}selection=[...draft];try{if(!choosingSolo)localStorage.setItem('joe-squad',JSON.stringify(selection));localStorage.setItem('joe-solo',choosingSolo?selection[0]:'');}catch{}overlayResume=false;start(queuedStage);};
 $('smoke-action').onclick=()=>{if(mode==='playing')disappear(state,state);};
 $('cycle-weapon').onclick=()=>{if(state&&state.stage!==DOJO&&!state.mounted){cycleWeapon(state.loadouts[state.hero]);updateHud();}};

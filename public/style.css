@@ -203,7 +203,7 @@ main > :is(.field-kit,#solo-actions,footer,.subfooter){margin-inline:clamp(8px,2
 #squad-modal #mode-guide{margin:6px 0 14px}
 @media(min-width:961px){
  #squad-modal .squad-dialog{width:min(1340px,96vw);padding:18px 24px}
- #squad-modal .squad-dialog>small{position:absolute;top:26px;left:26px}
+ #squad-missions{position:absolute;top:22px;left:24px}
  #squad-modal h2{font-size:clamp(30px,4.8vh,51px);margin-top:0}
  #selected-slots{margin-bottom:12px}
  #selected-slots .chosen-slot{padding:3px 10px;min-height:76px}
@@ -291,3 +291,10 @@ main > :is(.field-kit,#solo-actions,footer,.subfooter){margin-inline:clamp(8px,2
  .input-options button{font-size:12px}
 }
 @media(hover:none) and (pointer:coarse){#steering{display:none}}
+
+#squad-missions,#campaign-close{
+ color:var(--lime);background:#101e29;border:1px solid #4c6173;
+ padding:7px 12px;font:800 16px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.06em;
+}
+#squad-missions:hover,#campaign-close:hover{background:#223849;border-color:var(--lime)}
+#campaign-close{top:12px}
