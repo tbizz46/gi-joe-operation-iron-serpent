@@ -19,7 +19,7 @@ const biomes={
  mountain:[[10,11],[11,10],[10,11],[11,10]],
  cobrala: [[7,4],[7,1,4],[7,1,7],[7,3]],
  inside:  [[12,14],[12,14,13],[13,14],[12,14]],
- crimson: [[14,12],[14,13],[12,14],[13,14]],
+ crimson: [[14,12],[14,13,12],[12,14,13],[13,14]],
  dojo:    [[],[],[15],[15]]
 };
 const grassColors={
@@ -83,15 +83,18 @@ export function makeScenery(stage,biome,width){
  const dense=['jungle','swamp','cobrala'].includes(biome);
  // A low distant strip breaks up the painted horizon.
  for(let x=27;x<width;x+=280+random()*420){
-  add(0,x,490,choose(bank[0],random),105+90*random());
+  // Hard surfaces start at the floor seam. Cases must move with the
+  // tiles, never with the distant walls behind them.
+  if(interior)add(1,x,518+random()*12,choose(bank[0],random),115+68*random());
+  else add(0,x,490,choose(bank[0],random),105+90*random());
   if(dense)add(0,x+104,490,choose(bank[0],random),78+63*random());
  }
  // The first bush is just beyond the starting position. Passing below
  // it reverses the overlap naturally, using the existing lane ordering.
  const entry=interior?14:biome==='desert'?8:biome==='mountain'?11:biome==='cobrala'?7:biome==='swamp'?5:1;
- add(1,622,659,entry,interior?114:155);
+ add(1,622,659,entry,interior?145:155);
  if(!interior)add(1,539,664,biome==='desert'?8:biome==='mountain'?10:2,78);
- const lanes=[564,707,611,682,543,718,637];
+ const lanes=[564,611,682,543,637];
  let i=0;
  for(let x=142;x<width+80;x+=(dense?275:interior?485:372)+random()*168){
   if(Math.abs(x-601)<202)continue;
@@ -100,14 +103,26 @@ export function makeScenery(stage,biome,width){
   add(1,x,lane,choose(bank[1],random),w);
   if(!interior&&random()<.72)add(1,x+w*.53,lane+4,choose(bank[1],random),w*.52);
  }
+ // Waist-high cover sits just inside the near lane. Running along the
+ // bottom edge puts the player in front of the same object.
+ for(let x=325;x<width;x+=385+random()*190){
+  const lane=694+random()*28;
+  const id=choose(bank[2],random);
+  if(items.some(p=>p.depth===1&&Math.abs(p.lane-lane)<48&&Math.abs(p.x-x)<170))continue;
+  add(1,x,lane,id,182+random()*48);
+ }
  // Larger near silhouettes overlap the edge of the screen. Leave windows
  // between them so that moving downstage doesn't hide the entire path.
- for(let x=-60;x<width*1.24;x+=(interior?570:330)+random()*260){
-  const w=(interior?170:200)+random()*80;
+ for(let x=-60;x<width*1.24;x+=(interior?355:305)+random()*195){
+  const w=(interior?231:225)+random()*72;
   add(2,x,760,choose(bank[2],random),w);
   if(!interior)add(2,x+w*.55,760,choose(bank[2],random),w*.64);
  }
- if(!interior){
+ if(interior){
+  for(let x=80;x<width*1.59;x+=695+random()*280){
+   add(3,x,780,choose(bank[3],random),309+random()*59);
+  }
+ }else{
   for(let x=24;x<width*1.59;x+=658+random()*350){
    add(3,x,780,choose(bank[3],random),310+random()*87);
   }
@@ -117,7 +132,21 @@ export function makeScenery(stage,biome,width){
 }
 
 function contactShadow(c,x,p,biome){
- const y=p.y-3;
+ const hard=biome==='crimson'||biome==='inside';
+ const y=p.y-(hard?p.h*.06:3);
+ if(hard){
+  // A compressed reflection on the polished floor and a tight shadow
+  // across the full footprint, including the two feet of a barricade.
+  c.save();c.translate(x,y);
+  c.scale(p.flip?-1:1,1);
+  c.save();c.scale(1,-1);c.globalAlpha*=.17;
+  c.drawImage(sprite(p.id,biome,p.depth),-p.w/2,-p.h*.34,p.w,p.h*.38);
+  c.restore();
+  const contact=c.createLinearGradient(0,-8,0,10);
+  contact.addColorStop(0,'#06030a00');contact.addColorStop(.46,'#030109ed');contact.addColorStop(1,'#06030a00');
+  c.fillStyle=contact;c.fillRect(-p.w*.48,-8,p.w*.96,18);
+  c.restore();
+ }
  c.save();c.translate(x,y);c.scale(p.w*.63,p.h*.147);
  const g=c.createRadialGradient(0,0,0,0,0,1);
  g.addColorStop(0,'#020504cf');g.addColorStop(.48,'#08080787');g.addColorStop(1,'#02050400');
@@ -166,7 +195,7 @@ export function sceneryResponse(p,x,cast,markers){
     brush+=(a.moveDir||a.dir||1)*(a.run||0)*(1-Math.abs(gap)/55)*(1-Math.abs(dx)/(p.w*.65));
    }
    if(a.ground>p.lane)continue;
-   const overlap=p.h-gap-(a.duck||a.rollTime?40:86);
+   const overlap=p.h-gap-(a.duck||a.rollTime?44:98);
    if(overlap>0){
     const weight=clamp((p.w*.49+38-Math.abs(screenX-x))/52);
     alpha=Math.min(alpha,1-weight*.75*clamp(overlap/55));
@@ -180,10 +209,9 @@ export function sceneryResponse(p,x,cast,markers){
  return {brush:Math.max(-1,Math.min(1,brush)),alpha};
 }
 
-function drawProp(c,p,x,biome,time,cast,markers){
+function drawProp(c,p,x,biome,time,{brush,alpha}){
  const im=sprite(p.id,biome,p.depth);
  const leafy=plant(p.id);
- const {brush,alpha}=sceneryResponse(p,x,cast,markers);
  const wind=.032*Math.sin(time*1.9+p.phase)+.014*Math.sin(time*3.1+p.x*.01);
  c.save();c.translate(x,p.y);c.globalAlpha*=alpha;
  if(p.flip)c.scale(-1,1);
@@ -209,7 +237,12 @@ export function addScenery(c,layers,props,state,cast,biome,time){
   // Leave the airfield landing pad clear across parallax layers.
   if(state.stage===3&&p.x>=(state.worldWidth-1440)*rates[p.depth]+275-p.w*.55)continue;
   if(x< -p.w*.65||x>1440+p.w*.65)continue;
-  if(p.depth<2)contactShadow(c,x,p,biome);
-  layers.push({lane:p.lane,order:2.5,draw:()=>drawProp(c,p,x,biome,time,actors,markers)});
+  const response=sceneryResponse(p,x,actors,markers);
+  if(p.depth<2){
+   c.save();c.globalAlpha*=response.alpha;
+   contactShadow(c,x,p,biome);
+   c.restore();
+  }
+  layers.push({lane:p.lane,order:2.5,draw:()=>drawProp(c,p,x,biome,time,response)});
  }
 }

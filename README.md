@@ -16,7 +16,7 @@ Play the eleven-mission campaign [with one Joe](https://tbizz46.github.io/gi-joe
 | --- | --- | --- |
 | 01 | Jungle perimeter | Infantry and H.I.S.S. tanks |
 | 02 | Cypress Blackwater swamp | Zartan: Chameleon Ambush; Firefly: Sabotage Mines |
-| 02B | Moonlit Dojo | Storm Shadow and his ninjas. Melee and smoke only |
+| 02B | Moonlit Dojo | Storm Shadow and his ninjas. Swords, throwing stars, punches, kicks and smoke |
 | 03 | Command center | Major Bludd and his mercenaries |
 | 04 | Crimson Tower | Tomax: Crossfire Burst; Xamot: Flanking Assault |
 | 05 | Desert arsenal | Destro: Rocket Barrage; Baroness: Sniper Lock |
@@ -54,7 +54,9 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 
 ## Controls
 
-Move your mouse over the battlefield during play to steer the lead Joe, vehicle or helicopter. Point above or below your Joe to change lanes. Bring the pointer back to your Joe’s chest or outside the battlefield to stop. Press **G** or click **Mouse Move** to switch layouts. An explicit choice is saved in this browser. Arrow keys work with either layout. Left-click punches and right-click kicks in the Moonlit Dojo.
+Move your mouse over the battlefield during play to steer the lead Joe, vehicle or helicopter. Point above or below your Joe to change lanes. Bring the pointer back to your Joe’s chest or outside the battlefield to stop. Press **G** or click **Mouse Move** to switch layouts. An explicit choice is saved in this browser. Arrow keys work with either layout. Press **Space** while steering to flip in that direction. Release movement for a vertical jump. On a controller, move the left stick and press A or Cross. On touch screens, hold a direction and tap Jump.
+
+In the Moonlit Dojo, **J** or left-click punches and **K** or right-click kicks. **F** swings a sword and **V** throws a star straight down your lane. The ninjas can use both weapons too. Dodge stars by ducking, rolling, jumping or changing lanes.
 
 | Mouse movement enabled | Solo on foot | Squad |
 | --- | --- | --- |
@@ -69,9 +71,9 @@ The solo vehicle buttons show the corresponding driving and flight moves. Q, R, 
 | --- | --- |
 | WASD / arrows | Move across firing lanes / drive / fly |
 | J / hold left click | Fire equipped gun / aircraft cannon |
-| F / V | Punch / kick (hold to repeat) |
+| F / V | Punch / kick · sword / throwing star in the dojo |
 | H (hold) | Revive a nearby fallen teammate · 2 seconds |
-| Space | Jump / climb in flight |
+| Space | Jump / directional flip / climb in flight |
 | C (hold) | Duck / dive in flight |
 | Shift / L | Roll / vehicle boost / aircraft flares |
 | K / right click | Grenade / vehicle rockets / aircraft missile |
@@ -93,9 +95,9 @@ Press a button on a standard browser gamepad to connect. Use the left stick or D
 | Xbox / PlayStation | Action |
 | --- | --- |
 | Left stick | Move, drive or fly |
-| RT / R2, RB / R1 | Fire, grenade or missile |
+| RT / R2, RB / R1 | Fire, grenade or missile · punch, kick in the dojo |
 | A / Cross, B / Circle | Jump, roll or boost |
-| X / Square, Y / Triangle | Punch, kick |
+| X / Square, Y / Triangle | Punch, kick · sword, throwing star in the dojo |
 | LT / L2, LB / L1 | Duck, board or exit, or hold to revive |
 | D-pad up, left, right, down | Q, R, T and Solo X specials |
 | Left stick click, right stick click | Smoke, cycle guns |
@@ -185,7 +187,7 @@ Pickups lie still on the floor with scaled art, glow and floor shadows. Their wo
 
 ## Melee, reactions and flight depth
 
-F punches and V kicks, with dedicated mobile buttons. Holding either repeats the move; hits land once at the strike frame and require horizontal, lane and height reach. Allies fight nearby enemies automatically. Pythona and Nemesis Enforcer approach and alternate punches and kicks using their own painted four-frame sequences. Heroes keep their existing identities, with painted kick poses and animated unarmed punch rigs. Enemies continuously turn toward their live target while firing.
+Outside the dojo, F punches and V kicks, with dedicated mobile buttons. Holding either repeats the move; hits land once at the strike frame and require horizontal, lane and height reach. Allies fight nearby enemies automatically. Pythona and Nemesis Enforcer approach and alternate punches and kicks using their own painted four-frame sequences. Heroes keep their existing identities, with painted kick poses and animated unarmed punch rigs. Enemies continuously turn toward their live target while firing.
 
 Actual damage plays a character-dependent grunt, with per-actor cooldowns. A defeated player cries out, falls, then fades over roughly two seconds before the retry screen appears. Defeated enemies also fall and fade, leaving stationary salvage. Vehicle defeats expose the pilot's fall; airborne defeats include a fading aircraft crash. All sounds respect master mute.
 
@@ -223,7 +225,7 @@ The Rattler flies its own route and holds altitude during the missile warning. T
 
 ## Crimson Tower and rolling wheels
 
-A tenth board links the command center to the desert arsenal. Crimson Tower has 28 infantry, two Stinger escorts and Tomax/Xamot, each with 1,500 health. Tomax telegraphs a crossfire burst; Xamot jumps to the opposite flank before firing. The surviving twin attacks more frequently. New painted four-pose run atlases support their running, jumps and flips.
+A tenth board links the command center to the desert arsenal. Crimson Tower has 28 infantry, two Stinger escorts and Tomax/Xamot, each with 2,835 health in Veteran squad mode. Tomax telegraphs a crossfire burst; Xamot jumps to the opposite flank before firing. The surviving twin attacks more frequently. New painted four-pose run atlases support their running, jumps and flips.
 
 Crimson Guards (red uniforms, black helmet visors, silver shoulder braids) and Vipers (blue uniforms, red armor, silver faceplates) appear alongside regular blue Cobra troops throughout the Cobra infantry missions. They have stronger armor and faster gunfire. Cobra-La keeps its organic Royal Guards.
 

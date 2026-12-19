@@ -52,9 +52,11 @@ function punchTorso(frame){
  // Register the leading glove on each painted torso. The figures
  // have different arm lengths and the ninja has a trailing scarf.
  const data=c.getImageData(0,0,w,y).data;
- let tip=0;
- for(let k=3;k<data.length;k+=4)if(data[k]>128)tip=Math.max(tip,(k>>2)%w);
- const art={image,x,y,scale:125/y,reach:(tip-x)*125/y};
+ let tip=0,tipY=0;
+ for(let k=3;k<data.length;k+=4)if(data[k]>128&&(k>>2)%w>tip){
+  tip=(k>>2)%w;tipY=Math.floor((k>>2)/w);
+ }
+ const art={image,x,y,scale:125/y,reach:(tip-x)*125/y,handY:(tipY-y)*125/y};
  upperBodies.set(frame,art);
  return art;
 }
@@ -63,10 +65,11 @@ export function drawFighter(c,a,sprite,x,y,h,dir){
  const fighter={...a,dojoStance:true,ground:floor};
  if(!a.death){
   if(a.hitTime>0)fighter.hitPhase=1-a.hitTime/HIT_DURATION;
-  if(a.melee?.kind==='punch'){
+  if(a.melee&&a.melee.kind!=='kick'){
    const {time,impact,duration}=a.melee;
    const reach=Math.min(time/impact,(duration-time)/(duration-impact));
-   const frame=reach>.72?2:reach>.24?1:0;
+   // Maintain a bent elbow and stable hilt throughout the sword cut.
+   const frame=a.melee.kind==='sword'?1:reach>.72?2:reach>.24?1:0;
    if(frame)fighter.punchArt=punchTorso(sprite===34?instructor.fight[frame]:
     a.hero?guardFrame(sprite,frame):poses[frame]);
   }

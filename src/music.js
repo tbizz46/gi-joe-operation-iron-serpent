@@ -76,6 +76,20 @@ export class GameAudio{
  deathYell(id='duke'){
   if(!this.enabled||!this.ctx||this.ctx.state!=='running')return false;const c=this.ctx,t=c.currentTime,pitch=['scarlett','ladyjaye','jinx'].includes(id)?220:135,voice=c.createOscillator(),gain=c.createGain(),vibrato=c.createOscillator(),depth=c.createGain();voice.type='sawtooth';voice.frequency.setValueAtTime(pitch*1.7,t);voice.frequency.exponentialRampToValueAtTime(pitch*.65,t+1.05);vibrato.frequency.value=6;depth.gain.value=8;vibrato.connect(depth).connect(voice.frequency);gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.85,t+.07);gain.gain.setValueAtTime(.65,t+.55);gain.gain.exponentialRampToValueAtTime(.001,t+1.15);gain.connect(this.fx);const nodes=[];for(const [f,level]of [[780,.55],[1200,.3],[2600,.12]]){const filter=c.createBiquadFilter(),g=c.createGain();filter.type='bandpass';filter.frequency.value=f;filter.Q.value=4;g.gain.value=level;voice.connect(filter).connect(g).connect(gain);nodes.push(filter,g);}voice.start(t);vibrato.start(t);voice.stop(t+1.2);vibrato.stop(t+1.2);voice.onended=()=>{voice.disconnect();gain.disconnect();vibrato.disconnect();depth.disconnect();nodes.forEach(n=>n.disconnect());};this.deathYells=(this.deathYells||0)+1;return true;
  }
- event(kind,x=720,power=12){if(kind==='punch'||kind==='kick'){this.tone(kind==='kick'?95:145,.1,'triangle',.06);return;}if(kind==='impact'||kind==='rattler-hit')this.tone(580,.035,'triangle',.025);else if(kind==='gun')this.tone(80,.045,'sawtooth',.05);else if(kind==='enemy-gun')this.tone(58,.06,'sawtooth',.025);else if(kind==='enemy-missile')this.weapon('launcher');else if(kind==='missile')this.tone(330,.3,'sawtooth',.07);else if(kind==='explosion'&&this.enabled)this.destruction.boom(x,power);else if(kind==='flare')this.tone(1200,.2,'triangle',.06);else if(kind==='warning')this.tone(720,.2,'square',.025);else if(kind==='board')this.tone(440,.3,'triangle',.05);}
+ blade(sword){
+  if(!this.enabled||!this.ctx||this.ctx.state!=='running')return;
+  const c=this.ctx,t=c.currentTime,duration=sword?.23:.14;
+  const noise=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+  noise.buffer=this.noise;filter.type='bandpass';filter.Q.value=sword?1.5:5;
+  filter.frequency.setValueAtTime(sword?4900:7400,t);
+  filter.frequency.exponentialRampToValueAtTime(sword?420:1600,t+duration);
+  gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.49,t+.022);
+  gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+  noise.connect(filter).connect(gain).connect(this.fx);noise.start(t);noise.stop(t+duration);
+  this.tone(sword?1900:2700,duration,'sine',.018);
+ }
+ event(kind,x=720,power=12){
+  if(kind==='sword'||kind==='star')return this.blade(kind==='sword');
+  if(kind==='punch'||kind==='kick'){this.tone(kind==='kick'?95:145,.1,'triangle',.06);return;}if(kind==='impact'||kind==='rattler-hit')this.tone(580,.035,'triangle',.025);else if(kind==='gun')this.tone(80,.045,'sawtooth',.05);else if(kind==='enemy-gun')this.tone(58,.06,'sawtooth',.025);else if(kind==='enemy-missile')this.weapon('launcher');else if(kind==='missile')this.tone(330,.3,'sawtooth',.07);else if(kind==='explosion'&&this.enabled)this.destruction.boom(x,power);else if(kind==='flare')this.tone(1200,.2,'triangle',.06);else if(kind==='warning')this.tone(720,.2,'square',.025);else if(kind==='board')this.tone(440,.3,'triangle',.05);}
  snapshot(){let level=0;if(this.analyser&&this.ctx.state==='running'){const data=new Float32Array(this.analyser.fftSize);this.analyser.getFloatTimeDomainData(data);level=Math.sqrt(data.reduce((a,n)=>a+n*n,0)/data.length);}return{destruction:this.destruction.snapshot(),enabled:this.enabled,started:this.started,playing:this.started&&!this.paused&&this.enabled,track:this.track,theme:this.themeName||null,themeDuration:this.themeBuffer?.duration||0,volume:this.volume,context:this.ctx?.state||'not-started',scheduledNotes:this.notes,reactions:this.reactions||0,deathYells:this.deathYells||0,lastReaction:this.lastReaction||null,level};}
 }

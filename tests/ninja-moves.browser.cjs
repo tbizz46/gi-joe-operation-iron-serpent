@@ -1,0 +1,52 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+  const p=await browser.newPage({viewport:{width:1366,height:900}});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(process.env.GAME_URL||'http://localhost:3000',{timeout:90000});
+  await p.waitForFunction(()=>window.gameSnapshot?.().assetsReady,null,{timeout:100000});
+  const snap=()=>p.evaluate(()=>gameSnapshot());
+  const mission=async id=>{
+   await p.click('#campaign');
+   await p.click('[data-mission="'+id+'"]');
+   await p.click('[data-mode=solo]');
+   await p.click('#squad-deploy');
+   await p.click('#story-skip');
+  };
+  await mission(11);
+  assert.equal(await p.textContent('[data-key=f]'),'SWORD');
+  assert.equal(await p.textContent('[data-key=v]'),'STAR');
+  await p.keyboard.press('v');
+  await p.waitForFunction(()=>gameSnapshot().stars.some(s=>!s.enemy));
+  await p.waitForFunction(()=>gameSnapshot().melee.counts.hits>0);
+  await p.keyboard.down('f');
+  await p.waitForFunction(()=>gameSnapshot().melee.active?.kind==='sword');
+  await p.keyboard.up('f');
+  const dojo=await snap();
+  assert.equal(dojo.shots,0);assert.equal(dojo.grenades,3);
+  console.log('PASS dojo star hit, sword and no gunfire');
+  await mission(10);
+  assert.equal(await p.textContent('[data-key=f]'),'PUNCH');
+  const rect=await p.locator('#game').boundingBox();
+  await p.mouse.move(rect.x+rect.width*.70,rect.y+rect.height*.70);
+  const before=await snap();
+  assert(before.mouseSteering);
+  await p.keyboard.press('Space');
+  await p.waitForFunction(()=>gameSnapshot().flipTime>0);
+  await p.mouse.move(2,2);
+  await p.waitForFunction(()=>!gameSnapshot().flipTime);
+  const after=await snap();
+  assert(after.x>before.x+200&&after.y===after.ground);
+  await p.keyboard.down('ArrowLeft');
+  await p.keyboard.press('Space');
+  await p.waitForFunction(()=>gameSnapshot().flipTime>0);
+  await p.keyboard.up('ArrowLeft');
+  await p.waitForFunction(()=>!gameSnapshot().flipTime);
+  assert((await snap()).x<after.x-200);
+  assert.deepEqual(errors,[]);
+  console.log('PASS Crimson Tower mouse flip, arrow flip and landing');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

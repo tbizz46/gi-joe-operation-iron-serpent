@@ -15,8 +15,9 @@ export function startRoll(entity,dx,dy){
 function jumpStep(entity,dt){
  entity.vy+=1750*dt;entity.y=Math.min(entity.ground,entity.y+entity.vy*dt);
  if(entity.y===entity.ground)entity.vy=0;
+ if(entity.flipTime)entity.flipTime=entity.y===entity.ground?0:Math.max(0,entity.flipTime-dt);
 }
-export function movePlayer(s,keys,dt,{jump=false,roll=false}={}){
+export function movePlayer(s,keys,dt,{jump=false,roll=false,width=s.worldWidth}={}){
  const oldX=s.x,oldGround=s.ground;
  s.rollCooldown=Math.max(0,(s.rollCooldown||0)-dt);
  let {dx,dy}=travelInput(keys);
@@ -27,13 +28,24 @@ export function movePlayer(s,keys,dt,{jump=false,roll=false}={}){
  s.duck=keys.has('c')&&grounded&&!isRolling(s);
  let rolled=false,jumped=false;
  if(roll&&grounded&&!isRolling(s)&&s.rollCooldown<=0){if(!dx&&!dy)dx=s.dir;const n=Math.hypot(dx,dy);startRoll(s,dx/n,dy/n);rolled=true;}
- const rolling=isRolling(s),speed=rolling?620:s.melee?105:s.duck?130:310;
+ const rolling=isRolling(s);
+ if(jump&&grounded&&!s.duck&&!rolling){
+  s.vy=-690;jumped=true;
+  const magnitude=Math.hypot(dx,dy);
+  if(magnitude&&!s.melee&&!s.specialTime){
+   // Lock the launch vector through landing, even if the mouse crosses
+   // the actor or auto-facing acquires a target behind the player.
+   s.flipDX=dx/magnitude;s.flipDY=dy/magnitude;
+   s.flipTime=s.flipDuration=-2*s.vy/1750;
+  }
+ }
+ if(s.flipTime){dx=s.flipDX;dy=s.flipDY;}
+ const speed=rolling?620:s.flipTime?410:s.melee?105:s.duck?130:310;
  if(rolling){dx=s.rollDX;dy=s.rollDY;}else if(dx)s.dir=Math.sign(dx);
  if(dx)s.moveDir=Math.sign(dx);
- s.x=clamp(s.x+dx*speed*dt,100,s.worldWidth?s.worldWidth-100:s.stage===3?3360:s.stage===1?3230:1700);
+ s.x=clamp(s.x+dx*speed*dt,100,width?width-100:s.stage===3?3360:s.stage===1?3230:1700);
  s.ground=clamp(s.ground+dy*speed*.75*dt,FLOOR_MIN,FLOOR_MAX);
  s.y+=s.ground-oldGround;
- if(jump&&grounded&&!s.duck&&!rolling){s.vy=-690;jumped=true;}
  jumpStep(s,dt);
  s.invulnerable=rolling&&ROLL_DURATION-s.rollTime<.38;
  s.rollTime=Math.max(0,(s.rollTime||0)-dt);
@@ -44,6 +56,11 @@ export function moveSquad(s,dt,rivals=null){
  for(const [i,mate] of s.squad.entries()){
   if(mate.hp===0||mate.death||mate.dead)continue;
   const oldX=mate.x,oldGround=mate.ground;
+  if(mate.flipTime){
+   // A change of leader during a flip must not teleport the outgoing Joe.
+   movePlayer(mate,new Set(),dt,{width:s.worldWidth});
+   continue;
+  }
   mate.rollCooldown=Math.max(0,(mate.rollCooldown||0)-dt);
   if(s.stage===DOJO&&mate.melee){
    mate.duck=false;mate.jumpDelay=mate.rollDelay=-1;mate.rollTime=0;

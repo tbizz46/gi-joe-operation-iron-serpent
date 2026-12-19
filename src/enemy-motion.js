@@ -39,7 +39,9 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  if(enemy.scriptedMotion){enemy.run=enemy.rush?1:.2;enemy.air=Math.max(0,enemy.ground-enemy.y);return {running:!!enemy.rush,jumping:enemy.air>1,flipping:false};}
  const dojo=enemy.dojoGuard||enemy.power==='shadow';
  if(dojo&&enemy.melee){
-  // An attack plants the feet. Defer a scheduled flip until recovery.
+  // Keep the acrobatics clock running through the longer sword moves.
+  // A due flip begins on the first free frame after the feet unplant.
+  if(enemy.jumpTimer!=null)enemy.jumpTimer=Math.max(0,enemy.jumpTimer-dt);
   settleFighter(enemy,dt);
   return {running:false,jumping:false,flipping:false};
  }

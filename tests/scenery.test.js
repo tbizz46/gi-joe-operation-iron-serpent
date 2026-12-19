@@ -49,3 +49,16 @@ test('leaves bend with a runner, stay still for airborne actors and fade near cr
  assert.equal(marker(x,bush.lane+10),1);
  assert.equal(marker(x,500),1);
 });
+
+test('tower cases follow the floor and both near layers frame the playfield',()=>{
+ const tower=layout(10);
+ assert(tower.every(p=>p.depth>0));
+ for(const prop of tower.filter(p=>p.depth===1)){
+  const foot=projectPoint(prop.x,prop.lane,prop.lane,495);
+  assert.equal(sceneryX(prop,495),foot.x);
+  assert.equal(prop.y,foot.y);
+  assert(foot.y>440);
+ }
+ assert(tower.some(p=>p.depth===1&&p.lane>690&&p.w>=182));
+ for(const depth of [2,3])assert(tower.filter(p=>p.depth===depth).length>=5);
+});

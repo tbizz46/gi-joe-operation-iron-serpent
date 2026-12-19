@@ -1,3 +1,4 @@
+import {drawHeldWeapon} from './dojo-weapon-art.js';
 import {GUARD_GAP} from './dojo-contact.js';
 import {fallingPose} from './death-motion.js';
 import {ROLL_DURATION} from './movement.js';
@@ -277,8 +278,9 @@ export function paintRig(c,rig,height,a,unarmed){
  c.translate(hip.x,hip.y);c.rotate(tuck*.72+angle);c.transform(1,0,-lean*(1-tuck),1,0,0);
  if(a.punchArt){
   const {image,x,y,scale}=a.punchArt;
-  c.scale(scale,scale);
-  c.drawImage(image,-x,-y);
+  c.drawImage(image,-x*scale,-y*scale,image.width*scale,image.height*scale);
+  c.translate(a.punchArt.reach-11,a.punchArt.handY);
+  drawHeldWeapon(c,a.melee);
   c.restore();
   return;
  }

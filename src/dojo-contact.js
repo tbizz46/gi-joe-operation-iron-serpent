@@ -3,7 +3,7 @@ import {projectPoint} from './depth.js';
 // In world pixels, measured between the two planted stances. At this
 // separation a punch reaches the guard and a kick can extend past it.
 export const GUARD_GAP=126;
-export const DOJO_REACH={punch:134,kick:146};
+export const DOJO_REACH={punch:134,kick:146,sword:192};
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const visible=a=>a.hp>0&&!a.dead&&!a.death&&!a.hidden&&!a.reserve&&!(a.smokeTime>0);
 const feet=a=>projectPoint(a.x,a.y,a.ground).y;

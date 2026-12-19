@@ -1,8 +1,8 @@
 // Campaign records and secondary objectives, independent of the renderer.
 export const levels = {
-  recruit: {incoming:.58, health:.82, points: .8},
-  veteran: {incoming:.93, health:1, points:1},
-  elite: {incoming:1.08, health:1.18, points:1.5}
+  recruit: {incoming:.58, health:.86, points: .8},
+  veteran: {incoming:.93, health:1.05, points:1},
+  elite: {incoming:1.08, health:1.24, points:1.5}
 };
 export const assignments = {
   11:['Claim dojo seals','collect'],

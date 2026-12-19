@@ -66,7 +66,7 @@ export function soloEnemies(enemies){
  });
 }
 export function soloReady(s,i){
- return !!soloMoves[i]&&s.solo&&isAlive(s)&&!s.combo&&!convoyTransition(s)&&!s.hidden&&!s.smokeTime&&!s.specialTime&&(!s.melee||i===2)&&!isRolling(s)&&!s.rushTime&&
+ return !!soloMoves[i]&&s.solo&&isAlive(s)&&!s.combo&&!s.flipTime&&!convoyTransition(s)&&!s.hidden&&!s.smokeTime&&!s.specialTime&&(!s.melee||i===2)&&!isRolling(s)&&!s.rushTime&&
   !s.soloCooldowns[i]&&(i===1||s.mounted||s.y>=s.ground-.5);
 }
 export function useSoloMove(s,i,{launch=()=>{}}={}){

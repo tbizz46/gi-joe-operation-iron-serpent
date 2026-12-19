@@ -17,7 +17,7 @@ const assert=require('node:assert/strict');
   const s=await p.evaluate(()=>gameSnapshot());
   assert.equal(s.hero,'sarge');
   assert.deepEqual(s.crew.map(a=>a.hp),[125,125,125]);
-  assert.equal(s.bosses.find(a=>a.power==='bludd').hp,1200);
+  assert.equal(s.bosses.find(a=>a.power==='bludd').hp,1260);
   await p.keyboard.press('q');
   await p.keyboard.down('d');
   await p.keyboard.down('j');
