@@ -1,3 +1,4 @@
+import {recoilPose} from './recoil.js';
 import {vehicleCrewReady,drawCabinCrew} from './vehicle-crew.js';
 import {projectPoint,projectGround,depthOrder} from './depth.js';
 import {assetURL} from './asset-url.js';
@@ -57,8 +58,8 @@ export function drawSiegeProjectiles(ctx,enc,camera=0,ground=false){
 }
 export function drawAirBattle(ctx,enc,time,crew=[]){
  const c=enc.craft,r=enc.rattler,layers=[];
- layers.push({lane:r.lane??650,order:2,draw:()=>{const p=projectPoint(r.x,r.y,r.lane??650);ctx.save();ctx.translate(p.x,p.y);ctx.scale(-(r.dir||-1)*p.scale,p.scale);drawRattler(ctx,0,0,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});if(r.muzzleTime>0)drawFlame(ctx,-218,53,-1,'minigun',time);ctx.restore();}});
- layers.push({lane:c.lane??650,order:2,draw:()=>{const p=projectPoint(c.x,c.y,c.lane??650),floor=projectPoint(c.x,c.lane??650,c.lane??650);ctx.save();ctx.globalAlpha=c.deathAlpha??1;ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(floor.x,floor.y,160*p.scale,18*p.scale,0,0,Math.PI*2);ctx.fill();ctx.translate(p.x,p.y);ctx.scale((c.dir||1)*p.scale,p.scale);drawCraft(ctx,0,0,{loaded:true,width:430,time,tilt:c.vy/285*.07+(c.crashAngle||0),flash:c.damage>0,crew});if(c.protection>0){ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,200,75,0,0,Math.PI*2);ctx.stroke();}if(c.gunCooldown>.025)drawFlame(ctx,205,90,1,'minigun',time);if(c.missileCooldown>1.0||c.salvoFlash>0)drawFlame(ctx,-110,30,1,'launcher',time);ctx.restore();}});
+ layers.push({lane:r.lane??650,order:2,draw:()=>{const p=projectPoint(r.x,r.y,r.lane??650);ctx.save();ctx.translate(p.x,p.y);ctx.scale(-(r.dir||-1)*p.scale,p.scale);ctx.translate(5*recoilPose(r).kick,0);drawRattler(ctx,0,0,{width:460,time,hp:r.hp/r.max,hit:r.hitTime>.075,tilt:Math.cos(enc.time*.9)*.055});if(r.muzzleTime>0)drawFlame(ctx,-218,53,-1,'minigun',time);ctx.restore();}});
+ layers.push({lane:c.lane??650,order:2,draw:()=>{const p=projectPoint(c.x,c.y,c.lane??650),floor=projectPoint(c.x,c.lane??650,c.lane??650);ctx.save();ctx.globalAlpha=c.deathAlpha??1;ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(floor.x,floor.y,160*p.scale,18*p.scale,0,0,Math.PI*2);ctx.fill();ctx.translate(p.x,p.y);ctx.scale((c.dir||1)*p.scale,p.scale);ctx.translate(-5*recoilPose(c).kick,0);drawCraft(ctx,0,0,{loaded:true,width:430,time,tilt:c.vy/285*.07+(c.crashAngle||0),flash:c.damage>0,crew});if(c.protection>0){ctx.strokeStyle='rgba(180,250,54,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,200,75,0,0,Math.PI*2);ctx.stroke();}if(c.gunCooldown>.025)drawFlame(ctx,205,90,1,'minigun',time);if(c.missileCooldown>1.0||c.salvoFlash>0)drawFlame(ctx,-110,30,1,'launcher',time);ctx.restore();}});
  for(const p of enc.projectiles)layers.push({lane:p.lane??650,order:3,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[p],effects:[]},0,true)});
  for(const e of enc.effects)layers.push({lane:e.ground??650,order:4,draw:()=>drawSiegeProjectiles(ctx,{projectiles:[],effects:[e]},0,true)});
  for(const e of enc.comics||[])layers.push({lane:e.ground??650,order:5,draw:()=>drawComicImpacts(ctx,[e])});

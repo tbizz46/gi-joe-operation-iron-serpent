@@ -1,3 +1,4 @@
+import {RECOIL_TIME} from './recoil.js';
 import {depthScale,viewBounds,projectPoint} from './depth.js';
 import {advanceProjectile} from './projectiles.js';
 export const AIRFIELD_X=3000,RATTLER_WORLD_X=3520,CRAFT_MAX_HP=220,RATTLER_MAX_HP=6800;
@@ -42,8 +43,15 @@ export function approachPose(time){
  return {x:RATTLER_WORLD_X,lane,y:lane-165};
 }
 const screenY=p=>projectPoint(p.x,p.y,p.lane).y;
-function event(enc,type,x,y,ground=null){enc.events.push({type,x,y,ground});}
-function blast(enc,x,y,size=50,color='orange',ground=null){enc.effects.push({x,y,size,color,ground,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y,ground);}
+function event(enc,type,x,y,ground=null,size){
+ if(type==='gun'||type==='enemy-gun'){
+  const aircraft=type==='gun'?enc.craft:enc.rattler;
+  aircraft.recoilTime=RECOIL_TIME;
+  aircraft.firingWeapon='heavy';
+ }
+ enc.events.push({type,x,y,ground,size});
+}
+function blast(enc,x,y,size=50,color='orange',ground=null){enc.effects.push({x,y,size,color,ground,life:.55,max:.55});event(enc,size>=40?'explosion':'impact',x,y,ground,size);}
 function moveProjectiles(enc,dt,ground=false){
  for(const p of enc.projectiles){
   advanceProjectile(p,dt);p.age+=dt;
@@ -62,6 +70,7 @@ function moveProjectiles(enc,dt,ground=false){
  for(const effect of enc.effects)effect.life-=dt;enc.effects=enc.effects.filter(e=>e.life>0);
 }
 export function updateGroundSiege(enc,player,dt){
+ enc.rattler.recoilTime=Math.max(0,(enc.rattler.recoilTime||0)-dt);
  enc.time+=dt;
  if(player.x>2380){
   const {x,y,lane}=approachPose(enc.time);
@@ -81,7 +90,7 @@ export function updateGroundSiege(enc,player,dt){
  let damage=0;
  if(!player.invulnerable&&player.damage<=0){
   const height=player.duck?78:player.rollTime>0?62:135;
-  for(const p of enc.projectiles)if(p.team==='enemy'&&Math.abs(p.lane-player.ground)<30&&Math.abs(p.x-player.x)<28&&p.y>player.y-height&&p.y<player.y-5){damage=p.damage;p.life=0;blast(enc,p.x,p.y,30,'orange',p.lane);break;}
+  for(const p of enc.projectiles)if(p.team==='enemy'&&Math.abs(p.lane-player.ground)<30&&Math.abs(p.x-player.x)<28&&p.y>player.y-height&&p.y<player.y-5){damage=p.damage;p.life=0;blast(enc,p.x,p.y,p.kind==='missile'?50:30,'orange',p.lane);break;}
  }
  return damage;
 }
@@ -98,7 +107,7 @@ export function useFlightMove(enc,i){
  c.cooldowns[i]=flightMoves[i].cooldown;
  if(i===0)c.overdrive=3;
  if(i===1){
-  for(const p of enc.projectiles)if(p.team==='enemy')blast(enc,p.x,p.y,22,'orange',p.lane);
+  for(const p of enc.projectiles)if(p.team==='enemy')blast(enc,p.x,p.y,p.kind==='missile'?40:22,'orange',p.lane);
   enc.projectiles=enc.projectiles.filter(p=>p.team!=='enemy');
   c.protection=Math.max(c.protection,1);
   event(enc,'flare',c.x,c.y,c.lane);
@@ -116,6 +125,7 @@ export function useFlightMove(enc,i){
 }
 export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=false}={}){
  enc.time+=dt;const c=enc.craft,r=enc.rattler;
+ for(const a of [c,r])a.recoilTime=Math.max(0,(a.recoilTime||0)-dt);
  if(enc.phase==='victory'){
   enc.destroyTime+=dt;if(Math.floor(enc.destroyTime*10)!==Math.floor((enc.destroyTime-dt)*10))blast(enc,r.x+Math.sin(enc.destroyTime*19)*140,r.y+Math.sin(enc.destroyTime*11)*65,65,'orange',r.lane);
   for(const e of enc.effects)e.life-=dt;enc.effects=enc.effects.filter(e=>e.life>0);return;
@@ -142,7 +152,7 @@ export function updateAirBattle(enc,keys,dt,{fire=false,missile=false,flares=fal
  if(missile&&c.missileCooldown<=0){launchRocket(enc);c.missileCooldown=1.1;}
  if(flares&&c.flareCooldown<=0){
   c.flareCooldown=3;c.protection=Math.max(c.protection,.45);c.flaresUsed++;
-  for(const p of enc.projectiles)if(p.team==='enemy'&&p.kind==='missile'){if(distance(p,c)<520){p.life=0;blast(enc,p.x,p.y,20,'orange',p.lane);}}
+  for(const p of enc.projectiles)if(p.team==='enemy'&&p.kind==='missile'){if(distance(p,c)<520){p.life=0;blast(enc,p.x,p.y,40,'orange',p.lane);}}
   for(let i=0;i<8;i++)enc.effects.push({x:c.x-110-i*15,y:c.y+Math.sin(i*2)*45,ground:c.lane,size:18,color:'lime',life:.8,max:.8});r.lockTime=0;event(enc,'flare',c.x,c.y);
  }
  r.phase=r.hp/r.max>.65?'STRAFING':r.hp/r.max>.3?'MISSILE SWARM':'AFTERBURNER';

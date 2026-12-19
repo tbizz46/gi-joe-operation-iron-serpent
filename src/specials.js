@@ -114,7 +114,10 @@ export function updateBossSpecial(enemy,state,dt,hooks){
    for(let i=-1;i<=1;i++)volley(i*30,100,twin?10:13);
   }
   if(enemy.power==='shadow'){enemy.x=Math.max(160,Math.min(state.worldWidth-150,warning.x));enemy.ground=warning.lane;enemy.y=enemy.ground;enemy.vy=0;enemy.flipTime=0;if(Math.abs(state.x-enemy.x)<150&&Math.abs(state.ground-warning.lane)<45)hooks.hurt(17);}
-  if(enemy.power==='bludd'||enemy.power==='destro')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*140,ground:warning.lane,y:warning.lane,life:.65+Math.abs(i)*.2,max:.85,damage:enemy.power==='bludd'?13:16,radius:95,enemy:true});
+  if(enemy.power==='bludd'||enemy.power==='destro'){
+   registerShot(enemy,'launcher');
+   for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*140,ground:warning.lane,y:warning.lane,life:.65+Math.abs(i)*.2,max:.85,damage:enemy.power==='bludd'?13:16,radius:95,enemy:true});
+  }
   if(enemy.power==='zartan'){enemy.cloak=2.7;for(let i=-1;i<=1;i++)volley(i*34,90,8);}
   if(enemy.power==='firefly')for(let i=-1;i<=1;i++)state.charges.push({x:warning.x+i*135,ground:warning.lane+i*35,y:warning.lane+i*35,life:1.35,max:1.35,damage:20,radius:100,enemy:true});
   if(enemy.power==='baroness'){const b=volley(0,104,24);if(b)b.vx=dir*1600;}

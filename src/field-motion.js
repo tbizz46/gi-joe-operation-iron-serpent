@@ -65,12 +65,12 @@ export function fieldPose(a,height=characterHeight(a)){
  const brace=clamp((a.braceTime||0)*5);
  const breathe=Math.sin((a.clock||0)*1.45)*(1-run)*(1-brace)*1.5;
  const hip={
-  x:-8+20*lunge-8*frontKick-5*low-3*load-1.8*kick+stride*1.8*Math.sin(phase*2*Math.PI),
-  y:-109+6*lunge+stride*(2+6*bounce*pace)+low*57+landing*15+air*6+breathe+3.6*load-.8*kick
+  x:-8+20*lunge-8*frontKick-5*low-4*load-3.1*kick+stride*1.8*Math.sin(phase*2*Math.PI),
+  y:-109+6*lunge+stride*(2+6*bounce*pace)+low*57+landing*15+air*6+breathe+5.3*load-1.1*kick
  };
  hip.x=mix(hip.x,-40,tuck);
  hip.y=mix(hip.y,-55,tuck);
- const lean=.114+.068*stride+.04*brace+.09*low+.05*landing-.068*kick+.19*lunge-.24*frontKick;
+ const lean=.114+.068*stride+.04*brace+.09*low+.05*landing-.091*kick+.19*lunge-.24*frontKick;
  const legs=[1,-1].map(side=>{
   const step=stepAt((phase+(side<0?.5:0))%1,along,pace,unit);
   const lead=a.motion?.switchLead?side<0:side>0;
