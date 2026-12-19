@@ -11,6 +11,9 @@ export const contact = {
 export function activateSpecial(state,actor,hooks){
  const def=hero(actor.hero),loadout=state.loadouts[def.id];if(!loadout||actor.hp===0||actor.death||loadout.specialCooldown>0||actor.hidden)return false;
  loadout.specialCooldown=def.cooldown;loadout.specialUses++;actor.specialTime=SPECIAL_DURATION;
+ // Keep the blade and its afterimages pointed along the dash even
+ // when the strike removes the target and auto-facing turns around.
+ if(def.id==='snake')actor.dashFacing=actor.dir;
  actor.specialPending=true;
  return true;
 }
@@ -48,7 +51,7 @@ export function advanceSpecial(state,actor,dt,hooks){
   }
   case 'snake':
    damage(near,270);
-   actor.x=Math.min(state.worldWidth-130,Math.max(100,actor.x+actor.dir*300));
+   actor.x=Math.min(state.worldWidth-130,Math.max(100,actor.x+(actor.dashFacing??actor.dir)*300));
    guard(2);break;
   case 'roadblock':
    for(let i=-2;i<=2;i++)hooks.shot(actor.x+actor.dir*50,actor.y-100+i*20,actor.dir,false,60,actor.ground+i*20);

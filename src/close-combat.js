@@ -7,6 +7,7 @@ export const MELEE={
  kick:{duration:.66,impact:.35,range:160,damage:64,enemyDamage:16,cooldown:.78}};
 export function startMelee(actor,kind='punch',{enemy=false}={}){
  if(actor.smokeTime>0||!MELEE[kind]||actor.melee||actor.meleeCooldown>0||actor.hidden||actor.vehicle||actor.mounted||actor.hp<=0||actor.death||actor.rollTime>0||actor.flipTime>0||actor.flight||actor.rush)return false;
+ actor.swordDrawn=kind==='sword';
  const move=MELEE[kind];actor.melee={kind,time:0,impact:move.impact,duration:move.duration,enemy,resolved:false};actor.meleeCooldown=enemy?(actor.sprite===21?.95:actor.sprite===22?1.35:1.1):move.cooldown;
  actor.meleeCounts??={punch:0,kick:0,hits:0};actor.meleeCounts[kind]=(actor.meleeCounts[kind]||0)+1;return true;
 }

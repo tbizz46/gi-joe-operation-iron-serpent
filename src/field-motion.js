@@ -1,3 +1,5 @@
+import {swordPose} from './sword-motion.js';
+import {paintSword} from './sword-art.js';
 import {drawHeldWeapon} from './dojo-weapon-art.js';
 import {GUARD_GAP} from './dojo-contact.js';
 import {fallingPose} from './death-motion.js';
@@ -60,7 +62,8 @@ export function fieldPose(a,height=characterHeight(a)){
  // extension to the same instant the simulation applies contact.
  const melee=a.melee;
  const impact=melee?.impact??melee?.duration*.5;
- const strike=melee?ease(Math.min(melee.time/impact,
+ const sword=melee?.kind==='sword'?swordPose(melee):null;
+ const strike=melee&&!sword?ease(Math.min(melee.time/impact,
    (melee.duration-melee.time)/(melee.duration-impact))):0;
  const reach=(melee?.contact?.distance??GUARD_GAP)/unit;
  const offset=(melee?.contact?.offset??0)/unit;
@@ -73,7 +76,7 @@ export function fieldPose(a,height=characterHeight(a)){
  // The shoulders catch up after the pelvis. During a run the armoured
  // chest counters the swinging thigh instead of bouncing as a single block.
  const beat=(a.motion?.beat??0)*Math.PI*2/3;
- const guard=(1-run)*(1-low)*(1-air)*(1-tuck)*(1-strike)*(1-brace);
+ const guard=(1-Math.abs(sword?.weight??0))*(1-run)*(1-low)*(1-air)*(1-tuck)*(1-strike)*(1-brace);
  const shift=guard*(Math.sin(beat)*6+Math.sin(beat*2+.4)*1.45);
  const inhale=guard*Math.sin(beat*.75);
  const drive=stride*Math.sin((phase-.08)*Math.PI*2);
@@ -99,9 +102,15 @@ export function fieldPose(a,height=characterHeight(a)){
   hip.y+=13*Math.sin(Math.PI*hit)**2+offset*lunge*.34;
   tilt+=away*.245+Math.atan2(offset*.66,reach)*lunge;
  }
+ if(sword){
+  const drive=Math.max(0,sword.weight);
+  hip.x+=12*sword.weight+drive*18;
+  hip.y+=4+8*drive+offset*drive*.25;
+  tilt+=Math.atan2(offset*.75,reach)*drive;
+ }
  hip.x=mix(hip.x,-40,tuck);
  hip.y=mix(hip.y,-55,tuck);
- const lean=.097+.09*stride+.055*brace+.11*low+.09*landing-.091*kick+(a.dojoStance?.035:.19)*lunge-.24*frontKick
+ const lean=.097+(sword?sword.turn*.17-.075:0)+.09*stride+.055*brace+.11*low+.09*landing-.091*kick+(a.dojoStance?.035:.19)*lunge-.24*frontKick
    +.043*stop-.024*drive+.035*guard*Math.sin(beat-.9)-.014*inhale;
  const legs=[1,-1].map(side=>{
   const step=stepAt((phase+(side<0?.5:0))%1,along,pace,unit);
@@ -163,7 +172,7 @@ export function fieldPose(a,height=characterHeight(a)){
    leg.pitch=mix(leg.pitch,.28-.34*step,up);
   }
  }
- const pose={hip,legs,lean,tuck,spin,angle:tilt};
+ const pose={hip,legs,lean,tuck,spin,angle:tilt,sword};
  return a.death?fallingPose(pose,a.death,a.dir||1):pose;
 }
 
@@ -266,7 +275,7 @@ export function paintLeg(c,rig,i,{start,knee,ankle,pitch},unit=1){
  limb(c,art.thigh,art.hip,art.knee,start,knee,unit);
 }
 export function paintRig(c,rig,height,a,unarmed){
- const {hip,lean,legs,spin,tuck,angle}=a.bodyPose??fieldPose(a,height);
+ const {hip,lean,legs,spin,tuck,angle,sword}=a.bodyPose??fieldPose(a,height);
  c.save();c.scale(height/240,height/240);
  if(spin){
   // The tucked shoulders have a larger rolling radius than the shins.
@@ -276,6 +285,11 @@ export function paintRig(c,rig,height,a,unarmed){
  if(rig.cape&&!a.death)paintCape(c,rig,hip,a);
  legs.forEach((leg,i)=>paintLeg(c,rig,i,leg));
  c.translate(hip.x,hip.y);c.rotate(tuck*.72+angle);c.transform(1,0,-lean*(1-tuck),1,0,0);
+ if(sword&&a.swordArt){
+  paintSword(c,a.swordArt,sword);
+  c.restore();
+  return;
+ }
  if(a.punchArt){
   const {image,x,y,scale}=a.punchArt;
   c.drawImage(image,-x*scale,-y*scale,image.width*scale,image.height*scale);

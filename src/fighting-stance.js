@@ -124,6 +124,22 @@ export function drawFooting(c,x,y,h,dir,a,articulated=true){
  return pose;
 }
 
+// Tint the assembled fighter once. Filtering each sleeve, joint, blade
+// highlight and hilt wrap separately makes simultaneous cuts expensive.
+let tintLayer;
+function paintTinted(c,rig,height,a){
+ if(!tintLayer){
+  const canvas=document.createElement('canvas');
+  canvas.width=672;canvas.height=448;
+  tintLayer=canvas.getContext('2d');
+  tintLayer.translate(336,396);
+ }
+ tintLayer.clearRect(-336,-396,672,448);
+ paintRig(tintLayer,rig,240,a,true);
+ c.scale(height/240,height/240);
+ c.drawImage(tintLayer.canvas,-336,-396);
+}
+
 export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){
  const profile=profiles.get(a.hero??(unarmed?'dojo':a.sprite));
  if(!profile?.rig||(!unarmed&&profile.im!==im)||!a.death&&a.aim&&!a.aim.level)return false;
@@ -138,7 +154,8 @@ export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){
  if(flash)c.globalAlpha*=.5;
  if(unarmed&&!a.death&&a.hitTime>.31)c.filter='brightness(1.55)';
  else if(unarmed&&a.dojoGuard)c.filter='brightness(.65) sepia(1) hue-rotate(160deg) saturate(2)';
- paintRig(c,profile.rig,height,a,unarmed);
+ if(unarmed&&!a.death&&(a.dojoGuard||a.hitTime>.31))paintTinted(c,profile.rig,height,a);
+ else paintRig(c,profile.rig,height,a,unarmed);
  c.restore();
  return true;
 }

@@ -9,7 +9,7 @@ import {registerFighter,weaponSocket,drawFieldPose} from './fighting-stance.js';
 import {soloEnemies,soloMoves,soloName,combos,soloReady,useSoloMove,tickSolo} from './solo.js';
 import {crosses} from './special-art.js';
 import {lineUpDojo,separateDojo} from './dojo-contact.js';
-import {DOJO,ninja,bladeAttack,bladeKit,combatKey,vanished,disappear,tickSmoke} from './ninja.js';
+import {DOJO,ninja,bladeAttack,bladeGuard,bladeKit,combatKey,vanished,disappear,tickSmoke} from './ninja.js';
 import {dojoReady,drawFighter,drawSmoke,drawDojo} from './dojo-art.js';
 import {drawVehicleSpecial,specialArtReady} from './special-art.js';
 import {HERO_HP} from './squad-life.js';
@@ -613,7 +613,7 @@ function drawGroundActor(member,c){const s=state;
   const lean=member.dir*((e.run>.03?.09:.12)+.009*Math.sin(time*3));
   ctx.transform(1,0,-lean,1,lean*point.y,0);
  }
- if(s.stage===DOJO||bladeAttack(e)){drawFighter(ctx,e,member.sprite,x,point.y,height,member.dir);ctx.restore();return;}
+ if(s.stage===DOJO||bladeAttack(e)||bladeGuard(e)){drawFighter(ctx,e,member.sprite,x,point.y,height,member.dir);ctx.restore();return;}
  // The wheels stay planted as the suspension rocks back under the gun.
  const vehicleKick=(e.vehicle||e.mounted)?recoilPose(e).kick:0;
  if(vehicleKick&&!e.chariot){

@@ -1,3 +1,4 @@
+import {drawFighter} from './dojo-art.js';
 import {inkFrame} from './ink.js';
 import {recoilPose,RECOIL_TIME} from './recoil.js';
 import {assetURL} from './asset-url.js';
@@ -66,6 +67,22 @@ export function drawSpecialPose(c,x,y,height,dir,a){
  if(!poses)return false;
  const t=SPECIAL_DURATION-a.specialTime,p=t/SPECIAL_DURATION,n=frameAt(id,t);
  const impact=contact[id],q=Math.max(0,(t-impact)/(SPECIAL_DURATION-impact));
+ if(id==='snake'){
+  // The dash moves the actor on the contact tick. Leave fading copies
+  // of the extended pose in the space crossed on that tick.
+  dir=a.dashFacing??dir;
+  const move={kind:'sword',time:t,impact,duration:SPECIAL_DURATION};
+  const fighter={...a,ground:a.worldGround??a.ground,melee:move};
+  if(q>0&&q<.32){
+   const echo={...fighter,melee:{...move,time:impact}};
+   for(let i=3;i>0;i--){
+    c.save();c.globalAlpha*=(1-q/.32)*.4/i;
+    drawFighter(c,echo,2,x-dir*i*85,y,height,dir,false);c.restore();
+   }
+  }
+  drawFighter(c,fighter,2,x,y,height,dir,false);
+  return true;
+ }
  c.save();c.translate(x,y);c.scale(dir*height/160,height/160);
  const lift=id==='jinx'?44*Math.sin(p*Math.PI):0;
  const stride=id==='beachhead'?35*Math.sin(p*Math.PI):0;
@@ -78,9 +95,6 @@ export function drawSpecialPose(c,x,y,height,dir,a){
   for(let i=2;i>0;i--)if(n>=i)pose(n-i,-i*11,4*i,.24/i);
   arc(c,0,-lift-76,118,-48,p*7,'#ff483a99');
  }
- if(id==='snake'&&q>0&&q<.42){
-  for(let i=3;i>0;i--)pose(2,-i*68*(1-q),0,.34/i);
- }
  if(id==='roadblock'&&q>0&&t<.79){
   // The suppression burst is animated at twelve discharges per second.
   const {kick}=recoilPose({firingWeapon:'heavy',recoilTime:RECOIL_TIME-(t-impact)%(1/12)});
@@ -92,7 +106,7 @@ export function drawSpecialPose(c,x,y,height,dir,a){
  if(q>0)switch(id){
   case 'gungho':dust(c,q);break;
   case 'doc':c.translate(0,-70);crosses(c,q);break;
-  case 'snake':case 'beachhead':if(q<.45)arc(c,60,-90,110,65,-.9+q*4,'#f5fbffcc');break;
+  case 'beachhead':if(q<.45)arc(c,60,-90,110,65,-.9+q*4,'#f5fbffcc');break;
   case 'roadblock':if(n===2)arc(c,85,-169,37,14,-.58,'#ffdc62');break;
   case 'shipwreck':c.fillStyle='#374454';c.strokeStyle='#ffd05f';c.lineWidth=3;
    c.beginPath();c.arc(46+190*q,-76*(1-q)-100*Math.sin(q*Math.PI),10,0,Math.PI*2);c.fill();c.stroke();break;
@@ -101,7 +115,7 @@ export function drawSpecialPose(c,x,y,height,dir,a){
 }
 
 const heights={
- duke:[1,1,1.1,1],snake:[1,.96,.85,.74],roadblock:[1,1,1,.81],
+ duke:[1,1,1.1,1],roadblock:[1,1,1,.81],
  jinx:[1,1,1,1,1,1,1,1,1,1,1,1,1,.92,.86,.76],
  flint:[.72,.96,1,.94],ladyjaye:[1,1,.94,.9],gungho:[.94,1.12,.63,.98],
  doc:[.7,.7,.73,.72],sarge:[.89,1.1,1,.95],beachhead:[.69,.78,.76,.69]

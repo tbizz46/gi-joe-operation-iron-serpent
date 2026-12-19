@@ -5,6 +5,8 @@ import {figureCells} from './sprite-cells.js';
 import {assetURL} from './asset-url.js';
 import {projectPoint} from './depth.js';
 import {instructor} from './instructor.js';
+import {bladeGuard} from './ninja.js';
+import {swordArt} from './sword-art.js';
 import {guardFrame} from './melee-art.js';
 const sheet=new Image();
 sheet.src=assetURL('dojo-fighter.webp');
@@ -60,20 +62,22 @@ function punchTorso(frame){
  upperBodies.set(frame,art);
  return art;
 }
-export function drawFighter(c,a,sprite,x,y,h,dir){
+export function drawFighter(c,a,sprite,x,y,h,dir,shadow=true){
  const floor=projectPoint(a.x,a.ground,a.ground).y;
  const fighter={...a,dojoStance:true,ground:floor};
  if(!a.death){
   if(a.hitTime>0)fighter.hitPhase=1-a.hitTime/HIT_DURATION;
-  if(a.melee&&a.melee.kind!=='kick'){
+  const frameAt=n=>sprite===34?instructor.fight[n]:a.hero?guardFrame(sprite,n):poses[n];
+  if(bladeGuard(a))fighter.melee={kind:'sword',time:0};
+  if(fighter.melee?.kind==='sword'){
+   fighter.swordArt=swordArt(a.hero?sprite:'dojo',punchTorso(frameAt(a.hero?0:1)),punchTorso(frameAt(2)));
+  }else if(a.melee&&a.melee.kind!=='kick'){
    const {time,impact,duration}=a.melee;
    const reach=Math.min(time/impact,(duration-time)/(duration-impact));
-   // Maintain a bent elbow and stable hilt throughout the sword cut.
-   const frame=a.melee.kind==='sword'?1:reach>.72?2:reach>.24?1:0;
-   if(frame)fighter.punchArt=punchTorso(sprite===34?instructor.fight[frame]:
-    a.hero?guardFrame(sprite,frame):poses[frame]);
+   const frame=reach>.72?2:reach>.24?1:0;
+   if(frame)fighter.punchArt=punchTorso(frameAt(frame));
   }
-  fighter.bodyPose=drawFooting(c,x,y,h,dir,fighter);
+  if(shadow)fighter.bodyPose=drawFooting(c,x,y,h,dir,fighter);
  }
  drawFieldPose(c,null,x,y,h,dir,fighter,false,true);
 }

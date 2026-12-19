@@ -1,6 +1,11 @@
 export const DOJO=11;
 export const ninja=a=>a.hero==='snake'||a.hero==='jinx';
 export const bladeAttack=a=>a.melee?.kind==='sword'||a.melee?.kind==='star';
+// Stay in guard through the brief recovery between consecutive cuts.
+// The pose never locks input or delays a switch back to the rifle.
+export const bladeGuard=a=>a.swordDrawn&&a.meleeCooldown>0&&!a.melee&&!a.death&&
+ !a.air&&!a.flipTime&&!a.rollTime&&!a.mounted&&!a.duck&&!a.specialTime&&
+ !a.muzzleTime&&!a.recoilTime&&!a.reviving&&!(a.run>.1);
 export const bladeKit=(stage,a)=>!a.mounted&&(stage===DOJO||ninja(a));
 export function combatKey(stage,actor,key){
  if(bladeKit(stage,actor))return key==='f'?'sword':'star';
