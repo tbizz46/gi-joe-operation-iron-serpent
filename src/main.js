@@ -25,6 +25,7 @@ import {beginDeath,tickDeath} from './death-motion.js';
 import {meleeArtReady,meleeArtStatus,guardFrame} from './melee-art.js';
 import {drawWorldBullet,drawWorldPickup,drawWorldBomb,drawWorldParticle,drawWorldCharge} from './world-render.js';
 import {advanceProjectile} from './projectiles.js';
+import {addScenery,loadScenery,makeScenery} from './scenery.js';
 import {drawWorldBackground} from './world-background.js';
 import {depthScale,characterHeight,projectPoint,projectGround,depthOrder,viewBounds} from './depth.js';
 import {prepareEncounters,updateEncounters,encounterSnapshot} from './encounters.js';
@@ -57,7 +58,7 @@ const canvas=$('game'),ctx=canvas.getContext('2d');
 ctx.imageSmoothingQuality='high';
 const W=1440,H=800,G=650,keys=new Set();
 canvas.width=W;canvas.height=H;
-const images={},backgroundLoads=[];let assetError=null;
+const images={},backgroundLoads=[loadScenery().catch(()=>console.warn('Foreground art unavailable'))];let assetError=null;
 for(const [key,src] of Object.entries({dojo:'dojo',bg:'deck',inside:'command-deck',jungle:'jungle-airfield',swamp:'swamp',desert:'desert',mountain:'mountain',crimson:'crimson-tower',cobrala:'cobra-la-world'})) {const im=new Image();backgroundLoads.push(new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(new Error('Could not load '+src));}));im.src=assetURL(src+'.png');images[key]=im;}
 for(let i=0;i<24;i++)images['a'+i]=new Image();
 const characterArtworkReady=loadOriginalArtwork().then(actors=>actors.forEach((art,i)=>{images['a'+i]=art;}));
@@ -94,6 +95,7 @@ function setStage(stage,{airborne=false}={}){
  for(const member of [s,...s.squad]){member.smokeTime=0;member.smokeCooldown=0;member.specialTime=0;member.specialPending=false;}
  pendingMelee=null;meleeBuffer=0;s.melee=null;s.meleeCooldown=0;s.death=null;s.convoy=null;s.mounted=false;s.vehicle=false;s.smokeClouds=[];s.stage=stage;s.worldWidth=mission.width;s.dir=1;s.x=560;s.y=G;s.ground=G;s.vy=0;s.rollTime=0;s.rollCooldown=0;s.duck=false;s.air=0;s.invulnerable=false;s.hidden=false;s.transition=0;s.battleCall=false;s.camera=0;s.shots=[];s.bombs=[];
  s.combo=null;s.soloCooldowns=soloMoves.map(()=>0);pendingSpecials=[];s.rushTime=0;s.recoveryTime=0;
+ s.scenery=makeScenery(stage,mission.bg,mission.width);
  s.enemies=createEnemies(stage);
  if(s.solo)s.enemies=soloEnemies(s.enemies);
  s.encounters=prepareEncounters(s.enemies,stage,s.worldWidth,s.solo?2:4);s.comicImpacts=[];s.impactSerial=0;s.hitCount=0;s.drops=[];s.charges=[];s.comebackCooldown=0;s.rally=0;s.cloak=0;s.recon=0;s.shield=0;s.poison=0;
@@ -450,6 +452,7 @@ if(s.stage===3){
 }
 const layers=cast.map(member=>({lane:member.entity.ground,order:2,draw:()=>drawGroundActor(member,c)}));
 
+addScenery(ctx,layers,s.scenery,s,cast,MISSIONS[s.stage].bg,time);
 for(const cloud of s.smokeClouds)layers.push({lane:cloud.ground,order:5,draw:()=>drawSmoke(ctx,cloud,c)});
 for(const p of s.op.points)layers.push({lane:p.ground,order:1,draw:()=>fieldMarker(ctx,s,p,time)});
 for(const enemy of s.enemies)if(enemy.chariot&&!enemy.reserve&&enemy.hp>0)layers.push({lane:enemy.ground,order:0,draw:()=>drawHoverGroundWash(ctx,enemy,c,time)});
