@@ -25,9 +25,9 @@
  .controls{align-items:start;flex-wrap:wrap}.controls>div{gap:5px;font-size:10px}.controls i{margin:0 2px}
 }
 @media(max-width:760px){
- .game.playing{aspect-ratio:auto;height:calc((100vw - 22px)*.75 + 88px);padding-bottom:88px}
- .game.playing .vignette{bottom:88px}
- .game.playing .touch{height:88px;bottom:0;left:0;right:0;padding:6px 10px;align-items:center;z-index:2;background:#0b140d;border-top:1px solid #496037}
+
+
+ .game.playing .touch{bottom:0;left:0;right:0;padding:6px 10px;align-items:center;z-index:2;background:#0b140d;border-top:1px solid #496037}
 }
 
 .audio-control{display:flex;align-items:center;gap:10px}.volume-control{display:flex;flex-direction:column;gap:5px;font:600 10px Barlow;letter-spacing:1px;color:#9ea98e}.volume-control input{width:70px;accent-color:var(--lime);height:9px;cursor:pointer}
@@ -40,7 +40,7 @@
 @media(max-width:760px){
  .audio-control{gap:0}.intro-actions{gap:6px}.intro-actions .primary{font-size:18px;padding:10px 15px}.intro-actions .primary span{padding-left:8px}.secondary{font-size:16px;padding:10px 12px}.intro p{margin:13px 0}
  .boss{width:172px;right:12px;bottom:95px;font-size:11px}.boarding-prompt{display:none}.jungle:not(.airborne) .board-key{display:block;grid-column:1 / 4;grid-row:3;font-size:13px;background:var(--lime);color:#14200e}.board-key:disabled{background:#26321c;color:#66765b;border-color:#475738}
- .game.playing.jungle:not(.airborne){height:calc((100vw - 22px)*.75 + 126px);padding-bottom:126px}.game.playing.jungle:not(.airborne) .touch{height:126px}.game.playing.jungle:not(.airborne) .vignette{bottom:126px}.game.playing.jungle:not(.airborne) .ammo{bottom:131px}.game.playing.jungle:not(.airborne) .boss{bottom:133px}
+
  .airborne [data-key="c"],.airborne [data-key=" "],.airborne .board-key{display:none!important}.airborne .action-pad [data-key="Shift"]{grid-column:1/3;grid-row:1}.airborne .action-pad [data-key="k"]{grid-column:1/3;grid-row:2}
  .mission-list button{padding:11px;gap:12px}.mission-list button>span{font-size:18px}.mission-list button small{font-size:10px}.mission-list button>b{font-size:29px}
 }
@@ -76,11 +76,33 @@ header nav{gap:18px}header nav button{font-size:19px}.field-kit{border:1px solid
 
 /* Ground combos and depth-flight controls. */
 @media(max-width:760px){
- .game.playing{height:calc((100vw - 22px)*.75 + 126px);padding-bottom:126px}.game.playing .touch{height:126px}.game.playing .vignette{bottom:126px}.game.playing .ammo{bottom:131px}.game.playing .boss{bottom:133px}
+ .game.playing{
+  --pad-height:126px;--readouts:86px;
+  aspect-ratio:auto;
+  height:calc(100vw / 1.8 + var(--pad-height) + var(--readouts));
+  padding-bottom:calc(var(--pad-height) + var(--readouts));
+  background:#091522;
+ }
+ .game.playing.jungle:not(.airborne),.game.playing.convoy:not(.driving){--pad-height:164px}
+ .game.playing.airborne,.game.playing.driving{--pad-height:90px}
+ .game.playing .touch{height:var(--pad-height)}
+ .game.playing .vignette{bottom:calc(var(--pad-height) + var(--readouts))}
+ .game.playing .ammo,.game.playing .boss,.game.playing .evasion{
+  top:calc(100vw / 1.8 + 6px);bottom:auto;
+  width:30%;min-width:0;line-height:1.1;
+ }
+ .game.playing .ammo{left:2%;font-size:12px}
+ .game.playing .boss{right:2%}
+ .game.playing .evasion{left:35%;text-align:center}
+ .game.playing #radio{
+  top:auto;bottom:calc(var(--pad-height) + 4px);left:2%;right:2%;max-width:none;
+  font-size:10px;line-height:1.2;padding:4px 8px;background:#112539;
+ }
+ .game.playing #combat #pause{top:66px;right:6px}
  .action-pad [data-key="f"]{grid-column:1;grid-row:3}.action-pad [data-key="v"]{grid-column:2;grid-row:3}.action-pad [data-key="j"]{grid-row:1/4}
- .game.playing.jungle:not(.airborne),.game.playing.convoy:not(.driving){height:calc((100vw - 22px)*.75 + 164px);padding-bottom:164px}.game.playing.jungle:not(.airborne) .touch,.game.playing.convoy:not(.driving) .touch{height:164px}.game.playing.jungle:not(.airborne) .vignette,.game.playing.convoy:not(.driving) .vignette{bottom:164px}.game.playing.jungle:not(.airborne) .ammo,.game.playing.convoy:not(.driving) .ammo{bottom:169px}.game.playing.jungle:not(.airborne) .boss,.game.playing.convoy:not(.driving) .boss{bottom:171px}
+
  .jungle:not(.airborne) .board-key,.convoy:not(.driving) .board-key{display:block;grid-column:1/4;grid-row:4;font-size:12px;background:var(--lime);color:#14200e}
- .game.playing.airborne,.game.playing.driving{height:calc((100vw - 22px)*.75 + 90px);padding-bottom:90px}.game.playing.airborne .touch,.game.playing.driving .touch{height:90px}.game.playing.airborne .vignette,.game.playing.driving .vignette{bottom:90px}.game.playing.airborne .ammo,.game.playing.driving .ammo{bottom:95px}.game.playing.airborne .boss,.game.playing.driving .boss{bottom:97px}
+
  .airborne [data-key="f"],.airborne [data-key="v"],.driving [data-key="f"],.driving [data-key="v"]{display:none!important}.airborne [data-key="c"],.airborne [data-key=" "]{display:block!important}.airborne .action-pad [data-key="c"]{grid-column:1;grid-row:1}.airborne .action-pad [data-key=" "]{grid-column:1;grid-row:2}.airborne .action-pad [data-key="Shift"]{grid-column:2;grid-row:1}.airborne .action-pad [data-key="k"]{grid-column:2;grid-row:2}.airborne .action-pad [data-key="j"],.driving .action-pad [data-key="j"]{grid-column:3;grid-row:1/3}
 }
 
@@ -96,8 +118,16 @@ body{background:radial-gradient(ellipse at 50% 20%,#172b38,#070e17 72%);min-heig
 header{background:#08121cf5;border-color:#283b48;height:78px;padding:0 4vw}
 .brand .slashes{color:#ed533b;font-size:48px}.brand strong{font-size:33px}.brand small{color:#a3b6c3;font-size:12px;letter-spacing:3px}
 nav{gap:clamp(12px,2vw,38px)}nav button{color:#d8e3ea}nav .active{background:none;color:var(--lime);transform:none}
-main{max-width:1640px;padding:1.4vw 3vw 0}
-.game{border:1px solid #405263;box-shadow:0 18px 80px #0006;aspect-ratio:1.8}
+/* Full-bleed arena. Keep the game canvas and its input rectangle identical. */
+main{max-width:none;padding:0}
+main > :is(.field-kit,#solo-actions,footer,.subfooter){margin-inline:clamp(8px,2vw,36px)}
+.game{border:0;box-shadow:0 18px 80px #0006;aspect-ratio:1.8}
+@media(min-width:761px) and (min-aspect-ratio:9/5){
+ .game.playing:not(.story-active){height:max(100dvh,42vw);width:100%}
+ .game.playing:not(.story-active) canvas{position:absolute;bottom:0;left:0;height:auto}
+ /* Flight uses the entire sky, including the upper edge. */
+ .game.playing.airborne:not(.story-active) canvas{width:180dvh;max-width:100%;inset:0;margin:auto}
+}
 .game:not(.playing) :is(.hud,.vignette),.game:not(.playing)~:is(.field-kit,footer,.subfooter){display:none}
 .game:not(.playing) #intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-left:6%;container-type:inline-size;pointer-events:none}
 #intro .mast,#intro .byline{display:flex;align-items:center;font:700 1.24cqw 'Barlow Condensed',sans-serif;letter-spacing:.21em;color:#ced8da;gap:1cqw}
@@ -134,7 +164,7 @@ main{max-width:1640px;padding:1.4vw 3vw 0}
 #break-panel small{color:#ffbc48;letter-spacing:.2em}#break-panel :is(button,a){display:inline-block;font-size:clamp(13px,1.2vw,20px);padding:12px;margin:3px}
 @media(max-width:950px){header{height:auto;min-height:64px;padding:10px 2%;flex-wrap:wrap;gap:10px}nav{gap:10px}.brand small{display:none}nav button{font-size:14px}.brand strong{font-size:25px}.brand .slashes{font-size:32px}}
 @media(max-width:760px){
- main{padding:10px}.game:not(.playing){aspect-ratio:4/4.7}
+ .game:not(.playing){aspect-ratio:4/4.7}
  .game:not(.playing) canvas{position:absolute;inset:0;width:100%;height:65%;object-fit:cover;object-position:right top}
  .game:not(.playing) #intro{justify-content:flex-end;padding:0 5% 6%;background:linear-gradient(transparent 25%,#061320ed 60%,#061320)}
  #intro h1{font-size:14cqw;margin:1cqw 0 5cqw}#intro h1 small{font-size:4cqw}#intro h1 em{font-size:11cqw}

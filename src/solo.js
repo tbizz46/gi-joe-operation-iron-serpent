@@ -1,3 +1,5 @@
+import {DOJO} from './ninja.js';
+import {GUARD_GAP} from './dojo-contact.js';
 import {startRoll,isRolling} from './movement.js';
 import {HERO_HP,isAlive} from './squad-life.js';
 import {startMelee,tickMelee} from './close-combat.js';
@@ -102,12 +104,13 @@ function startBeat(s){
 function advanceCombo(s,dt,hit,swing){
  const c=s.combo,final=c.step===c.pattern.length-1;
  // Short, committed forward steps. Avoid sliding through a nearby opponent.
+ const dojo=s.stage===DOJO;
  const blocked=s.enemies.some(e=>e.hp>0&&!e.reserve&&!e.smokeTime&&Math.abs(e.ground-s.ground)<48&&
-  Math.abs(e.y-s.y)<125&&(e.x-s.x)*c.dir>=-28&&(e.x-s.x)*c.dir<78);
+  Math.abs(e.y-s.y)<125&&(e.x-s.x)*c.dir>=-28&&(e.x-s.x)*c.dir<(dojo?GUARD_GAP+5:78));
  if(!blocked&&!s.melee?.resolved){
   s.x=Math.max(100,Math.min(s.worldWidth-100,s.x+c.dir*dt*310));
  }
- tickMelee(s,dt*c.rate,s.enemies,{swing,hit:(e,damage,x,y,dir)=>{
+ tickMelee(s,dt*c.rate,s.enemies,{dojo,swing,hit:(e,damage,x,y,dir)=>{
   e.stun=Math.max(e.stun||0,final?1.65:.62);
   return hit(e,Math.round(damage*(final?2.4:1.25)*1.7/c.rate),x,y,dir);
  }});
@@ -122,7 +125,7 @@ export function tickSolo(s,dt,hit,swing){
  s.recoveryTime=Math.max(0,(s.recoveryTime||0)-dt);
  if(!s.rushTime)return;
  for(const e of s.enemies){
-  if(e.hp<=0||e.reserve||e.smokeTime||s.rushHits.has(e)||Math.abs(e.x-s.x)>(s.mounted?185:98)||Math.abs(e.ground-s.ground)>62||e.ground-e.y>120)continue;
+  if(e.hp<=0||e.reserve||e.smokeTime||s.rushHits.has(e)||Math.abs(e.x-s.x)>(s.mounted?185:s.stage===DOJO?GUARD_GAP+6:98)||Math.abs(e.ground-s.ground)>62||e.ground-e.y>120)continue;
   s.rushHits.add(e);e.stun=Math.max(e.stun||0,1.4);
   hit(e,s.mounted?240:165,e.x,e.y-65);
  }

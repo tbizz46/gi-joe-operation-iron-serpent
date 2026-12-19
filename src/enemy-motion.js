@@ -1,3 +1,4 @@
+import {GUARD_GAP} from './dojo-contact.js';
 import {updateGlider} from './cobra-forces.js';
 import {syncTransport} from './vehicle-rigs.js';
 import {advanceRunningGear} from './vehicle-wheels.js';
@@ -36,6 +37,12 @@ export function settleFighter(enemy,dt){
 export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
  if(enemy.glider)return updateGlider(enemy,player,dt,worldWidth);
  if(enemy.scriptedMotion){enemy.run=enemy.rush?1:.2;enemy.air=Math.max(0,enemy.ground-enemy.y);return {running:!!enemy.rush,jumping:enemy.air>1,flipping:false};}
+ const dojo=enemy.dojoGuard||enemy.power==='shadow';
+ if(dojo&&enemy.melee){
+  // An attack plants the feet. Defer a scheduled flip until recovery.
+  settleFighter(enemy,dt);
+  return {running:false,jumping:false,flipping:false};
+ }
  const oldX=enemy.x,oldGround=enemy.ground??enemy.y;
  enemy.ground??=enemy.y;enemy.vy??=0;enemy.motionCounts??={run:0,jump:0,flip:0};
  const p=enemy.dojoGuard?{speed:210,jump:580,interval:3.8,range:78}:ENEMY_MOTION[enemy.sprite]||ENEMY_MOTION[5],stunned=enemy.stun>0||!!enemy.melee;
@@ -57,9 +64,9 @@ export function updateEnemyMotion(enemy,player,dt,worldWidth=3360){
    enemy.motionCounts[flip?'flip':'jump']++;enemy.moveName=flip?'FLIP':'JUMP';
   }
   if(!stunned){
-   const desired=clamp(player.x+(enemy.attackSide??-facing)*p.range,Math.max(140,arenaLeft),Math.min(worldWidth-140,arenaRight)),dx=desired-enemy.x;
-   const running=Math.abs(dx)>(enemy.entering?3:35),flip=enemy.flipTime>0;
-   if(running||flip){const direction=flip?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(flip?185:p.speed*(enemy.entering?1.6:1))*dt,enemy.entering?-2000:arenaLeft,enemy.entering?worldWidth+2000:arenaRight);enemy.motionCounts.run++;}
+   const desired=clamp(player.x+(dojo?-facing*GUARD_GAP:(enemy.attackSide??-facing)*p.range),Math.max(140,arenaLeft),Math.min(worldWidth-140,arenaRight)),dx=desired-enemy.x;
+   const running=Math.abs(dx)>(enemy.entering?3:dojo?4:35),flip=enemy.flipTime>0;
+   if(running||flip){const direction=flip&&!dojo?facing:Math.sign(dx);enemy.x=clamp(enemy.x+direction*(dojo?Math.min(Math.abs(dx),p.speed*dt):(flip?185:p.speed*(enemy.entering?1.6:1))*dt),enemy.entering?-2000:arenaLeft,enemy.entering?worldWidth+2000:arenaRight);enemy.motionCounts.run++;}
    enemy.ground=clamp(enemy.ground+clamp(player.ground-enemy.ground,-p.speed*.55*dt,p.speed*.55*dt),500,745);
   }
   enemy.y+=enemy.ground-oldGround;advanceJump(enemy,dt,oldX);

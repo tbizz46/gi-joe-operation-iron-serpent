@@ -13,7 +13,7 @@ export function drawRocket(ctx,rocket,camera=0){const point=projectPoint(rocket.
 export function drawComicImpacts(ctx,impacts,camera=0){if(!ready)return;for(const impact of impacts){
  if(impact.kind==='explosion'&&hasCombustion())continue;
  const progress=1-impact.life/impact.max,p=impact.ground==null?{x:impact.x-camera,y:impact.y,scale:1}:projectPoint(impact.x,impact.y,impact.ground,camera);
- const size=(impact.kind==='explosion'?160:120)*(1+Math.sin(Math.min(1,progress*4)*Math.PI)*.18);
+ const size=(impact.dojo?58:impact.kind==='explosion'?160:120)*(1+Math.sin(Math.min(1,progress*4)*Math.PI)*.18);
  ctx.save();ctx.translate(p.x,p.y-progress*24*p.scale);ctx.scale(p.scale,p.scale);ctx.rotate(impact.angle);ctx.globalAlpha=Math.min(1,impact.life/.16);ctx.drawImage(art[impact.frame],-size/2,-size/2,size,size);
- ctx.font=`900 italic ${impact.kind==='explosion'?32:30}px "Barlow Condensed"`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#141118';ctx.strokeText(impact.word,0,-size*.12);ctx.fillStyle=impact.kind==='metal'?'#e9ffff':'#fff25c';ctx.fillText(impact.word,0,-size*.12);ctx.restore();
+ ctx.font=`900 italic ${impact.dojo?20:impact.kind==='explosion'?32:30}px "Barlow Condensed"`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#141118';ctx.strokeText(impact.word,0,-size*.12);ctx.fillStyle=impact.kind==='metal'?'#e9ffff':'#fff25c';ctx.fillText(impact.word,0,-size*.12);ctx.restore();
  }}

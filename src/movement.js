@@ -1,3 +1,4 @@
+import {GUARD_GAP} from './dojo-contact.js';
 import {travelInput} from './steering.js';
 import {DOJO} from './ninja.js';
 import { advanceMotion } from './motion-state.js';
@@ -53,12 +54,12 @@ export function moveSquad(s,dt,rivals=null){
   const rolling=isRolling(mate);
   if(rolling){mate.x+=mate.rollDX*620*dt;mate.ground+=mate.rollDY*620*.75*dt;}
   const rival=Array.isArray(rivals)?rivals[i]:rivals;
-  const engage=rival&&rival.hp>0&&!rival.smokeTime&&!mate.smokeTime&&Math.abs(s.x-rival.x)<370&&!rolling;
+  const engage=rival&&rival.hp>0&&!rival.smokeTime&&!mate.smokeTime&&(s.stage===DOJO||Math.abs(s.x-rival.x)<370)&&!rolling;
   if(engage){
-   const flank=rival.x+(i===0?-105:105);
+   const flank=rival.x+(s.stage===DOJO?Math.sign(mate.x-rival.x)*GUARD_GAP:i===0?-105:105);
    mate.x+=clamp(flank-mate.x,-265*dt,265*dt);
   }else mate.x+=(s.x-(i+1)*100-mate.x)*Math.min(1,dt*(rolling?4:9));
-  mate.ground=clamp(mate.ground+((engage?rival.ground+(i===0?-16:16):s.ground+(i===0?14:-14))-mate.ground)*Math.min(1,dt*8),FLOOR_MIN,FLOOR_MAX);
+  mate.ground=clamp(mate.ground+((engage?rival.ground+(s.stage===DOJO?0:i===0?-16:16):s.ground+(i===0?14:-14))-mate.ground)*Math.min(1,dt*8),FLOOR_MIN,FLOOR_MAX);
   // Bound regrouping speed when a ninja vanishes or vehicles are parked
   // far apart. A sudden target change must not slide a Joe across the room.
   if((s.convoy?.deployed||s.stage===DOJO)&&!rolling){

@@ -1,3 +1,4 @@
+import {GUARD_GAP} from './dojo-contact.js';
 import {fallingPose} from './death-motion.js';
 import {ROLL_DURATION} from './movement.js';
 import {STRIDE} from './motion-state.js';
@@ -60,6 +61,8 @@ export function fieldPose(a,height=characterHeight(a)){
  const impact=melee?.impact??melee?.duration*.5;
  const strike=melee?ease(Math.min(melee.time/impact,
    (melee.duration-melee.time)/(melee.duration-impact))):0;
+ const reach=(melee?.contact?.distance??GUARD_GAP)/unit;
+ const offset=(melee?.contact?.offset??0)/unit;
  const frontKick=melee?.kind==='kick'?strike:0;
  const lunge=strike-frontKick;
  const landing=Math.sin((a.landing||0)*Math.PI);
@@ -80,15 +83,24 @@ export function fieldPose(a,height=characterHeight(a)){
   y:-115+stop*8+7*lunge+stride*(8+5.5*bounce*pace)+low*63+landing*18+air*12
     +guard*(2-2.7*Math.cos(beat*2-.42))-2*inhale+5.3*load-1.1*kick
  };
+ // On impact the head and shoulders snap away first. Weight then
+ // drops into the knees and settles, keeping the support boot planted.
+ const hit=a.dojoStance&&!a.death?(a.hitPhase??1):1;
+ const recoil=ease((hit-.04)/.19)*(1-ease((hit-.23)/.77));
+ const away=recoil*(a.dir||1)*(a.hitDirection||1);
+ let tilt=angle;
  if(a.dojoStance){
   // Sink into a guard. Drive off the rear leg for punches and shift
   // weight over the supporting foot before unfolding the kicking knee.
   hip.y+=(1-air)*(1-low)*(8+4*lunge-10*frontKick);
-  hip.x+=5*lunge-12*frontKick;
+  const extension=a.punchArt?Math.max(-14,Math.min(21,reach-28-a.punchArt.reach)):10;
+  hip.x+=(extension-20)*lunge+12*away;
+  hip.y+=13*Math.sin(Math.PI*hit)**2+offset*lunge*.34;
+  tilt+=away*.245+Math.atan2(offset*.66,reach)*lunge;
  }
  hip.x=mix(hip.x,-40,tuck);
  hip.y=mix(hip.y,-55,tuck);
- const lean=.097+.09*stride+.055*brace+.11*low+.09*landing-.091*kick+.19*lunge-.24*frontKick
+ const lean=.097+.09*stride+.055*brace+.11*low+.09*landing-.091*kick+(a.dojoStance?.035:.19)*lunge-.24*frontKick
    +.043*stop-.024*drive+.035*guard*Math.sin(beat-.9)-.014*inhale;
  const legs=[1,-1].map(side=>{
   const step=stepAt((phase+(side<0?.5:0))%1,along,pace,unit);
@@ -118,8 +130,9 @@ export function fieldPose(a,height=characterHeight(a)){
    lift=mix(lift,47,chamber)+27*frontKick;
    pitch=mix(pitch,-1.2,frontKick);
    if(a.dojoStance){
-    x-=20*frontKick;
-    lift+=18*frontKick;
+    // The tip of the raised boot meets the opponent's torso.
+    x+=(reach-43-106)*ease((frontKick-.4)/.6);
+    lift+=(18-offset)*frontKick;
    }
   }else if(frontKick&&!a.dojoStance){
    x=mix(x,-42,frontKick);
@@ -149,7 +162,7 @@ export function fieldPose(a,height=characterHeight(a)){
    leg.pitch=mix(leg.pitch,.28-.34*step,up);
   }
  }
- const pose={hip,legs,lean,tuck,spin,angle};
+ const pose={hip,legs,lean,tuck,spin,angle:tilt};
  return a.death?fallingPose(pose,a.death,a.dir||1):pose;
 }
 

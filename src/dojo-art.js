@@ -1,3 +1,4 @@
+import {HIT_DURATION} from './combat-feedback.js';
 import {inkFrame} from './ink.js';
 import {drawFieldPose,registerFighter,drawFooting} from './fighting-stance.js';
 import {figureCells} from './sprite-cells.js';
@@ -48,7 +49,12 @@ function punchTorso(frame){
   if(i-left>width){width=i-left;x=(i+left)/2;}
   left=i+1;
  }
- const art={image,x,y,scale:125/y};
+ // Register the leading glove on each painted torso. The figures
+ // have different arm lengths and the ninja has a trailing scarf.
+ const data=c.getImageData(0,0,w,y).data;
+ let tip=0;
+ for(let k=3;k<data.length;k+=4)if(data[k]>128)tip=Math.max(tip,(k>>2)%w);
+ const art={image,x,y,scale:125/y,reach:(tip-x)*125/y};
  upperBodies.set(frame,art);
  return art;
 }
@@ -56,7 +62,7 @@ export function drawFighter(c,a,sprite,x,y,h,dir){
  const floor=projectPoint(a.x,a.ground,a.ground).y;
  const fighter={...a,dojoStance:true,ground:floor};
  if(!a.death){
-  fighter.bodyPose=drawFooting(c,x,y,h,dir,fighter);
+  if(a.hitTime>0)fighter.hitPhase=1-a.hitTime/HIT_DURATION;
   if(a.melee?.kind==='punch'){
    const {time,impact,duration}=a.melee;
    const reach=Math.min(time/impact,(duration-time)/(duration-impact));
@@ -64,6 +70,7 @@ export function drawFighter(c,a,sprite,x,y,h,dir){
    if(frame)fighter.punchArt=punchTorso(sprite===34?instructor.fight[frame]:
     a.hero?guardFrame(sprite,frame):poses[frame]);
   }
+  fighter.bodyPose=drawFooting(c,x,y,h,dir,fighter);
  }
  drawFieldPose(c,null,x,y,h,dir,fighter,false,true);
 }

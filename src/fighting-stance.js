@@ -136,7 +136,7 @@ export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){
  }
  c.translate(x,y);c.scale(dir,1);
  if(flash)c.globalAlpha*=.5;
- if(unarmed&&!a.death&&a.hitTime>.14)c.filter='brightness(2)';
+ if(unarmed&&!a.death&&a.hitTime>.31)c.filter='brightness(1.55)';
  else if(unarmed&&a.dojoGuard)c.filter='brightness(.65) sepia(1) hue-rotate(160deg) saturate(2)';
  paintRig(c,profile.rig,height,a,unarmed);
  c.restore();
