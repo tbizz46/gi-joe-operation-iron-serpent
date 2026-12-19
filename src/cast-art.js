@@ -1,3 +1,4 @@
+import {inkFrame} from './ink.js';
 import {assetURL} from './asset-url.js';
 import {figureCells} from './sprite-cells.js';
 
@@ -39,7 +40,7 @@ export async function loadCastArt() {
       }
       ids.forEach((id, i) => {
         if (id < 20 || id > 23) registerStance(sprites[i]);
-        cast['a' + id] = sprites[i];
+        cast['a' + id] = inkFrame(sprites[i]);
       });
     } catch (error) {
       // Missing optional art must never prevent squad deployment.

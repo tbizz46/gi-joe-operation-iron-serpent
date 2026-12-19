@@ -1,3 +1,4 @@
+import {inkFrame} from './ink.js';
 import {widths} from './vehicle-scale.js';
 import {registerHull} from './destruction-art.js';
 import {recoilPose} from './recoil.js';
@@ -6,7 +7,7 @@ import {cleanSprite} from './expanded-art.js';
 import {projectPoint} from './depth.js';
 import {drawFlame} from './combat-fx.js';
 const frames=[];let ready=false;
-export const airRaidArtReady=new Promise((resolve,reject)=>{const im=new Image();im.onerror=()=>reject(new Error('Could not load cobra-gliders.png'));im.onload=()=>{for(let i=0;i<4;i++){const x=Math.round(i%2*im.width/2),y=Math.round(Math.floor(i/2)*im.height/2),right=Math.round((i%2+1)*im.width/2),bottom=Math.round((Math.floor(i/2)+1)*im.height/2);frames.push(cleanSprite(im,x,y,right-x,bottom-y));}registerHull('glider',frames[0]);ready=true;resolve();};im.src=assetURL('cobra-gliders.png');});
+export const airRaidArtReady=new Promise((resolve,reject)=>{const im=new Image();im.onerror=()=>reject(new Error('Could not load cobra-gliders.png'));im.onload=()=>{for(let i=0;i<4;i++){const x=Math.round(i%2*im.width/2),y=Math.round(Math.floor(i/2)*im.height/2),right=Math.round((i%2+1)*im.width/2),bottom=Math.round((Math.floor(i/2)+1)*im.height/2);frames.push(inkFrame(cleanSprite(im,x,y,right-x,bottom-y)));}registerHull('glider',frames[0]);ready=true;resolve();};im.src=assetURL('cobra-gliders.png');});
 export const airRaidArtStatus=()=>({ready});
 export function drawGlider(c,e,camera,time){
  if(!ready)return;const p=projectPoint(e.x,e.y-55,e.ground,camera),im=frames[Math.floor((e.flightClock||time)*2)%4],w=widths.glider*p.scale,h=w*im.height/im.width;

@@ -65,10 +65,20 @@ export function fieldPose(a,height=characterHeight(a)){
  const landing=Math.sin((a.landing||0)*Math.PI);
  const bounce=Math.cos((phase-.16)*4*Math.PI);
  const brace=clamp((a.braceTime||0)*5);
- const breathe=Math.sin((a.clock||0)*1.45)*(1-run)*(1-brace)*1.5;
+ // Transfer weight from the rear foot to the ball of the forward foot.
+ // The shoulders catch up after the pelvis. During a run the armoured
+ // chest counters the swinging thigh instead of bouncing as a single block.
+ const beat=(a.motion?.beat??0)*Math.PI*2/3;
+ const guard=(1-run)*(1-low)*(1-air)*(1-tuck)*(1-strike)*(1-brace);
+ const shift=guard*(Math.sin(beat)*6+Math.sin(beat*2+.4)*1.45);
+ const inhale=guard*Math.sin(beat*.75);
+ const drive=stride*Math.sin((phase-.08)*Math.PI*2);
+ // Sink into the plant on a hard stop, then let the shoulders settle.
+ const stop=Math.sin((a.motion?.braking||0)*Math.PI)*(1-air)*(1-low)*(1-strike);
  const hip={
-  x:-8+20*lunge-8*frontKick-5*low-4*load-3.1*kick+stride*1.8*Math.sin(phase*2*Math.PI),
-  y:-109+6*lunge+stride*(2+6*bounce*pace)+low*57+landing*15+air*6+breathe+5.3*load-1.1*kick
+  x:-9+shift+stop*5*(1-2*retreat)+20*lunge-8*frontKick-5*low-4*load-3.1*kick+drive*3,
+  y:-115+stop*8+7*lunge+stride*(8+5.5*bounce*pace)+low*63+landing*18+air*12
+    +guard*(2-2.7*Math.cos(beat*2-.42))-2*inhale+5.3*load-1.1*kick
  };
  if(a.dojoStance){
   // Sink into a guard. Drive off the rear leg for punches and shift
@@ -78,18 +88,19 @@ export function fieldPose(a,height=characterHeight(a)){
  }
  hip.x=mix(hip.x,-40,tuck);
  hip.y=mix(hip.y,-55,tuck);
- const lean=.114+.068*stride+.04*brace+.09*low+.05*landing-.091*kick+.19*lunge-.24*frontKick;
+ const lean=.097+.09*stride+.055*brace+.11*low+.09*landing-.091*kick+.19*lunge-.24*frontKick
+   +.043*stop-.024*drive+.035*guard*Math.sin(beat-.9)-.014*inhale;
  const legs=[1,-1].map(side=>{
   const step=stepAt((phase+(side<0?.5:0))%1,along,pace,unit);
   const lead=a.motion?.switchLead?side<0:side>0;
   const start={x:hip.x+mix(lead?14:-14,side*8,run),y:hip.y};
-  const idle=lead?51:-67;
+  const idle=lead?43:-67;
   // Strafe with a wider base. Retreating uses a lower heel recovery.
   const spread=side*(1-along)*39;
   let x=mix(idle,step.x-5+spread,run);
   let lift=run*step.lift*(1-.43*retreat),pitch=run*step.pitch*(1-.67*retreat);
   // Keep the forward foot under the knee in a low guard.
-  x=mix(x,(lead?51:-83)+run*step.x*.35,low);
+  x=mix(x,(lead?43:-83)+run*step.x*.35,low);
   lift=lift*(1-.85*low)+(lead?0:11*low);pitch=mix(pitch,lead?0:.84,low);
   x=mix(x,lead?mix(24,49,fall):mix(-73,-48,fall),air);
   lift=mix(lift,lead?mix(32,4,fall):mix(25,40,fall),air);
@@ -181,10 +192,25 @@ export function makeRig(im,id,guard){
  const guardX=({duke:-10,scarlett:-9,snake:-12,roadblock:-12,flint:-12,ladyjaye:-13,
    gungho:-7,beachhead:-14,shipwreck:-9,stalker:-13,doc:-4,jinx:-13,sarge:-15})[id];
  const unarmed=guard&&torso(guard,guardX,127);
+ // Find the boot shaft and floor in each illustration. Rear boots
+ // are foreshortened in a three-quarter guard and have a different
+ // ankle and heel from the lead boot. Keep both original silhouettes.
+ const pixels=im.getContext('2d').getImageData(0,0,im.width,im.height).data;
  const legs=[[fx,fy,fa,1],[nx,ny,na,-1]].map(([x,y,foot,side])=>{
-  const hip={x:cx+side*14,y:cy},knee={x,y},ankle={x:foot,y:220};
+  const hip={x:cx+side*14,y:cy},knee={x,y};
   const split=id===21?5:cx;
   const left=side>0?split:-w/2,right=side>0?w/2:split;
+  let sole=0,total=0,weight=0;
+  for(let row=Math.floor(scale*208);row<im.height;row++){
+   for(let col=Math.max(0,Math.floor((left+w/2)*scale));col<Math.min(im.width,(right+w/2)*scale);col++){
+    if(pixels[4*(row*im.width+col)+3]<150)continue;
+    sole=row;
+    const px=col/scale-w/2;
+    if(row<scale*216&&Math.abs(px-foot)<24){total+=px;weight++;}
+   }
+  }
+  const ax=weight?total/weight:foot,ay=sole?sole/scale-18:220;
+  const ankle={x:ax,y:ay};
   const narrow=id===21||id===16;
   const radius=narrow?10:17;
   const thigh=part(left,cy-10,right,y+18,c=>{
@@ -193,14 +219,16 @@ export function makeRig(im,id,guard){
    c.lineTo(Math.min(right,x+radius+4),y);c.lineTo(Math.max(left,x-radius-4),y);c.closePath();
    c.moveTo(x+radius,y);c.arc(x,y,radius,0,Math.PI*2);
   },im,trim[id]);
-  const shin=part(left,y-14,right,224,c=>{
+  const shin=part(left,y-14,right,ay+7,c=>{
    const r=narrow?11:22;
-   polygon(c,[[x-r,y-2],[x+r,y-2],[foot+r,211],[foot-r,211]]);
-   c.moveTo(foot+12,211);c.arc(foot,211,12,0,Math.PI*2);
+   polygon(c,[[x-r,y-2],[x+r,y-2],[ax+r*.76,ay-6],[ax-r*.76,ay-6]]);
+   c.moveTo(ax+12,ay-6);c.arc(ax,ay-6,12,0,Math.PI*2);
    c.moveTo(x+14,y);c.arc(x,y,14,0,Math.PI*2);
   },im,trim[id]);
-  const boot=side>0&&part(left,205,right,240,c=>{
-   polygon(c,[[foot-12,205],[foot+11,205],[foot+15,214],[right,224],[right,240],[left,240],[left,220]]);
+  const boot=part(left,ay-13,right,240,c=>{
+   c.moveTo(left,ay+1);c.lineTo(ax-12,ay-5);
+   c.quadraticCurveTo(ax,ay-21,ax+12,ay-5);
+   c.lineTo(right,ay+1);c.lineTo(right,240);c.lineTo(left,240);c.closePath();
   },im,trim[id]);
   return {hip,knee,ankle,thigh,shin,boot};
  });
@@ -219,12 +247,12 @@ function limb(c,part,from,to,start,end,unit){
 export function paintLeg(c,rig,i,{start,knee,ankle,pitch},unit=1){
  const art=rig.legs[i];
  c.save();c.translate(ankle.x,ankle.y);c.rotate(pitch);c.scale(unit,unit);
- place(c,rig.legs[0].boot,rig.legs[0].ankle);c.restore();
+ place(c,art.boot,art.ankle);c.restore();
  limb(c,art.shin,art.knee,art.ankle,knee,ankle,unit);
  limb(c,art.thigh,art.hip,art.knee,start,knee,unit);
 }
 export function paintRig(c,rig,height,a,unarmed){
- const {hip,lean,legs,spin,tuck,angle}=a.dojoPose??fieldPose(a,height);
+ const {hip,lean,legs,spin,tuck,angle}=a.bodyPose??fieldPose(a,height);
  c.save();c.scale(height/240,height/240);
  if(spin){
   // The tucked shoulders have a larger rolling radius than the shins.

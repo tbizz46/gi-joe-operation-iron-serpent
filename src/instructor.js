@@ -1,3 +1,4 @@
+import {inkFrame} from './ink.js';
 import {assetURL} from './asset-url.js';
 import {figureCells} from './sprite-cells.js';
 import {registerRunFrames} from './run-atlas.js';
@@ -8,7 +9,7 @@ const art = new Image();
 art.src = assetURL('instructor.webp');
 export const instructor = {};
 export const instructorReady = art.decode().then(() => {
- const cells=figureCells(art,4,4,true);
+ const cells=figureCells(art,4,4,true).map(inkFrame);
  registerRunFrames(34,cells.slice(0,4));
  Object.assign(instructor,{
   special:cells.slice(4,8),fight:cells.slice(8,12),

@@ -1,3 +1,4 @@
+import {inkFrame} from './ink.js';
 import {drawMount} from './mount-art.js';
 import {widths} from './vehicle-scale.js';
 import {registerHull} from './destruction-art.js';
@@ -17,7 +18,7 @@ const load=file=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=
 export const expansionArtReady=Promise.all([load('expansion-vehicles.png'),load('air-chariot.png'),load('story-panels.png'),load('assault-vehicles.png'),vehicleCrewReady,hoverArtReady]).then(([vehicles,chariot,panels,assault])=>{
  const edges=[0,526,1133,1638,vehicles.width];for(let n=0;n<4;n++){const x=edges[n],right=edges[n+1];art.vehicles[n]=cleanSprite(vehicles,x,0,right-x,vehicles.height);}
  const extraEdges=[0,.325,.656,1].map(v=>Math.round(v*assault.width));for(let i=0;i<3;i++)art.vehicles[4+i]=cleanSprite(assault,extraEdges[i],0,extraEdges[i+1]-extraEdges[i],assault.height);
- art.chariot=cleanSprite(chariot,0,0,chariot.width,chariot.height);art.panels=panels;
+ art.chariot=inkFrame(cleanSprite(chariot,0,0,chariot.width,chariot.height));art.panels=panels;
  for(const [type,def] of Object.entries(VEHICLES))if(def.art!=null)registerHull(type,art.vehicles[def.art]);
  registerHull('chariot',art.chariot);
  art.ready=true;

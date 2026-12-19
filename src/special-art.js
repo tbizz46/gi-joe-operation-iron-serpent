@@ -1,3 +1,4 @@
+import {inkFrame} from './ink.js';
 import {recoilPose,RECOIL_TIME} from './recoil.js';
 import {assetURL} from './asset-url.js';
 import {figureCells} from './sprite-cells.js';
@@ -14,7 +15,7 @@ async function loadSheet(n){
  const image=new Image();
  image.src=assetURL('special-'+n+'.webp');
  await image.decode();
- return figureCells(image,4,4,true);
+ return figureCells(image,4,4,true).map(inkFrame);
 }
 export const specialArtReady=Promise.all([...[0,1,2,3].map(loadSheet),instructorReady]).then(sheets=>{
  rows.forEach((ids,i)=>ids.forEach((id,j)=>{frames[id]=sheets[i].slice(j*4,j*4+4);}));

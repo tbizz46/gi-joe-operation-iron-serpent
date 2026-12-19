@@ -1,14 +1,14 @@
-import {drawFieldPose,registerFighter} from './fighting-stance.js';
+import {inkFrame} from './ink.js';
+import {drawFieldPose,registerFighter,drawFooting} from './fighting-stance.js';
 import {figureCells} from './sprite-cells.js';
 import {assetURL} from './asset-url.js';
 import {projectPoint} from './depth.js';
 import {instructor} from './instructor.js';
 import {guardFrame} from './melee-art.js';
-import {fieldPose} from './field-motion.js';
 const sheet=new Image();
 sheet.src=assetURL('dojo-fighter.webp');
 let poses;
-export const dojoReady=sheet.decode().then(()=>{poses=figureCells(sheet,4,4,true);registerFighter(poses[0],'dojo');});
+export const dojoReady=sheet.decode().then(()=>{poses=figureCells(sheet,4,4,true).map(inkFrame);registerFighter(poses[0],'dojo');});
 export function drawSmoke(c,cloud,camera){
  const {x,y,scale}=projectPoint(cloud.x,cloud.ground,cloud.ground,camera);
  const t=cloud.age/.85;
@@ -52,23 +52,11 @@ function punchTorso(frame){
  upperBodies.set(frame,art);
  return art;
 }
-function shadow(c,x,y,w,h,opacity){
- c.save();c.translate(x,y);c.scale(w,h);
- const g=c.createRadialGradient(0,0,.18,0,0,1);
- g.addColorStop(0,'#160907');g.addColorStop(1,'#16090700');
- c.globalAlpha*=opacity;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
-}
 export function drawFighter(c,a,sprite,x,y,h,dir){
  const floor=projectPoint(a.x,a.ground,a.ground).y;
  const fighter={...a,dojoStance:true,ground:floor};
- const pose=fighter.dojoPose=fieldPose(fighter,h);
  if(!a.death){
-  const elevation=Math.max(0,floor-y),weight=1/(1+elevation/72);
-  shadow(c,x,floor,99-22*weight,14,.23+.32*weight);
-  if(!pose.spin)for(const leg of pose.legs){
-   const lift=elevation+(-18-leg.ankle.y)*h/240;
-   if(lift<22)shadow(c,x+dir*(leg.ankle.x+7)*h/240,floor,28,6,.85*(1-lift/22));
-  }
+  fighter.bodyPose=drawFooting(c,x,y,h,dir,fighter);
   if(a.melee?.kind==='punch'){
    const {time,impact,duration}=a.melee;
    const reach=Math.min(time/impact,(duration-time)/(duration-impact));

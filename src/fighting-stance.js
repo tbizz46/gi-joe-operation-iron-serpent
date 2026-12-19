@@ -1,5 +1,5 @@
 import {drawFallGround} from './death-motion.js';
-import {makeRig,paintRig,paintLeg,fieldSocket} from './field-motion.js';
+import {makeRig,paintRig,paintLeg,fieldSocket,fieldPose} from './field-motion.js';
 import {triangle} from './target-pose.js';
 import {HERO_HEIGHT} from './depth.js';
 
@@ -98,6 +98,30 @@ export function drawReadyPose(c,im,height,motion){
 export function drawBoardingLeg(c,hero,side,leg){
  const rig=profiles.get(hero)?.rig;
  if(rig)paintLeg(c,rig,side,leg,HERO_HEIGHT/240);
+}
+
+function shadow(c,x,y,w,h,opacity){
+ c.save();c.translate(x,y);c.scale(w,h);
+ const g=c.createRadialGradient(0,0,.18,0,0,1);
+ g.addColorStop(0,'#100e16');g.addColorStop(1,'#100e1600');
+ c.globalAlpha*=opacity;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+}
+
+// Use the same sampled joints for the shadow and the body. Fade contact
+// under each sole as it leaves the floor, keeping a softer cast shadow.
+export function drawFooting(c,x,y,h,dir,a,articulated=true){
+ const floor=a.ground??(y+(a.air||0)),unit=h/240;
+ const elevation=Math.max(0,floor-y)/unit,weight=1/(1+elevation/96);
+ const pose=articulated?fieldPose(a,h):null;
+ const center=pose&&!pose.spin?pose.hip.x:0;
+ shadow(c,x+dir*center*unit,floor,(125-22*weight)*unit,17*unit,.18+.28*weight);
+ if(pose&&!pose.spin)for(const {ankle} of pose.legs){
+  const lift=Math.max(0,elevation-18-ankle.y);
+  if(lift>=29)continue;
+  const toe=ankle.x>center?9:2;
+  shadow(c,x+dir*(ankle.x+toe)*unit,floor,35*unit,6*unit,.83*(1-lift/29));
+ }
+ return pose;
 }
 
 export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){

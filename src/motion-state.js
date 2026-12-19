@@ -10,10 +10,17 @@ export function advanceMotion(entity,distance,dt,ground=650,dx=distance){
   if(entity.air>1&&air===0)entity.landing=1;
   entity.air=air;entity.landing=Math.max(0,(entity.landing||0)-dt*6);
   const m=entity.motion??={phase:0,along:1,crouch:0,pace:0,retreat:0};
+  // Keep the breathing cycle with the operative through camera cuts,
+  // pauses and changes of leader. Offset the cast so formations don't bob in sync.
+  m.beat=((m.beat??(entity.x||0)*.009)+dt)%12;
   m.crouch=step(m.crouch,entity.duck?1:0,dt*9);
   if(air>1||entity.rollTime)return;
   // When coming to rest, keep the leading leg in front.
-  if(!moving&&entity.run===1)m.switchLead=m.along>.5&&m.phase>.29&&m.phase<.79;
+  if(!moving&&entity.run===1){
+    m.switchLead=m.along>.5&&m.phase>.29&&m.phase<.79;
+    m.braking=m.pace;
+  }
+  m.braking=moving?0:Math.max(0,(m.braking||0)-dt*3.6);
   entity.run=step(entity.run||0,moving?1:0,dt*8);
   if(moving&&!entity.mounted){
     const facing=Math.sign((entity.aim?.x??entity.x)-entity.x)||entity.dir||1;
