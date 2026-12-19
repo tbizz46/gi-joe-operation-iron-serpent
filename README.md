@@ -64,7 +64,7 @@ Defeated enemies leave visible pickups for 55 seconds. Any grounded squad member
 | C (hold) | Duck / dive in flight |
 | Shift / L | Roll / vehicle boost / aircraft flares |
 | K / right click | Grenade / vehicle rockets / aircraft missile |
-| E | Board the Tomahawk or ground vehicles when nearby |
+| E | Board the Tomahawk or board and exit ground vehicles |
 | 1 / 2 / 3 | Switch operative on foot or when driving |
 | Q / R / T | Squad specials, or signature move / Rush Roll / Second Wind in Solo |
 | X | Solo combo on foot or Triple Salvo aboard a vehicle |
@@ -85,7 +85,7 @@ Press a button on a standard browser gamepad to connect. Use the left stick or D
 | RT / R2, RB / R1 | Fire, grenade or missile |
 | A / Cross, B / Circle | Jump, roll or boost |
 | X / Square, Y / Triangle | Punch, kick |
-| LT / L2, LB / L1 | Duck, board or hold to revive |
+| LT / L2, LB / L1 | Duck, board or exit, or hold to revive |
 | D-pad up, left, right, down | Q, R, T and Solo X specials |
 | Left stick click, right stick click | Smoke, cycle guns |
 | Right stick sideways | Change facing target |
@@ -146,7 +146,9 @@ Theme files selected in Soundtrack stay in the individual browser's IndexedDB. N
 
 The main title and browser title read “Terence Boyce’s G.I. Joe: Operation Iron Serpent.” The title screen and footer identify it as a fan-made game and say “Codex assisted.” Each chapter opens with an illustrated cutscene: a fictional president issues mission orders, Cobra Commander and Serpentor plan their conquest, and Golobulus introduces Cobra-La. Next/Back and Enter/Space advance dialogue; Skip or Escape starts combat. The epilogue follows Serpentor’s defeat. Combat freezes during cutscenes.
 
-At the parked convoy press E: the leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. The final sky-gate assault replaces the RAM with an A.W.E. Striker. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Burst Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields H.I.S.S. tanks, Stinger rocket jeeps, Ferret ATVs and A.S.P. cannon pods.
+Press **E**, tap **EXIT**, or press **LB / L1** while driving to dismount with all surviving Joes. They climb down the MOBAT, step out of the VAMP or A.W.E. Striker, or swing a leg back over the RAM. Vehicles stay parked with their remaining armor. Return to a squad vehicle and use the same control to board again. Near a fallen teammate, holding LB / L1 takes priority for revival.
+
+At the motor pool, press E to board. The leader boards the VAMP, support one boards the MOBAT, and support two boards the RAM. Each has its own armor, speed and gun. The final sky-gate assault replaces the RAM with an A.W.E. Striker. All three fight, and each operative keeps their vehicle when switching control. J fires cannons, K fires rockets with a real reload, and Shift boosts. Character specials adapt to driving: Duke Rally Overdrive, Scarlett Burst Salvo, Snake Eyes EMP Dash, Roadblock Cannon Storm, Flint Breaching Salvo, Lady Jaye Armor Piercer, Gung-Ho Concussion Burst, Beach Head Stealth Drive, Shipwreck Depth Mines, Stalker Target Scan, Doc Field Repair and Jinx Missile Deflect. On-foot specials remain intact. Cobra fields H.I.S.S. tanks, Stinger rocket jeeps, Ferret ATVs and A.S.P. cannon pods.
 
 Local synthesized voice clips call “YO JOE!”, “COOBRAAAA!” and “COOOBRAAA-LALALALALA!” at mission starts and enemy encounters. These clips are generated with eSpeak NG and chorus processing, and play even when the browser has no speech voices installed. Narration uses browser speech synthesis where available; readable dialogue always remains. Soundtrack has a voice toggle and a battle-cry test. Master mute stops voices as well as music/effects. No official actor recordings are bundled.
 

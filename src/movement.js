@@ -52,6 +52,16 @@ export function moveSquad(s,dt,rivals=null){
    mate.x+=clamp(flank-mate.x,-265*dt,265*dt);
   }else mate.x+=(s.x-(i+1)*100-mate.x)*Math.min(1,dt*(rolling?4:9));
   mate.ground=clamp(mate.ground+((engage?rival.ground+(i===0?-16:16):s.ground+(i===0?14:-14))-mate.ground)*Math.min(1,dt*8),FLOOR_MIN,FLOOR_MAX);
+  // Parking bays can be hundreds of pixels apart. Keep the squad at
+  // a running pace as they return to their usual on-foot spacing.
+  if(s.convoy?.deployed&&!rolling){
+   const dx=mate.x-oldX,dy=mate.ground-oldGround;
+   const distance=Math.hypot(dx,dy);
+   if(distance>420*dt){
+    mate.x=oldX+dx*420*dt/distance;
+    mate.ground=oldGround+dy*420*dt/distance;
+   }
+  }
   mate.y+=mate.ground-oldGround;
   if(Math.abs(mate.x-oldX)>dt*12){mate.dir=s.dir;mate.moveDir=Math.sign(mate.x-oldX);}
   mate.duck=s.duck&&!rolling&&mate.y>=mate.ground-.5;

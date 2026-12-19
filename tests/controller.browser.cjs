@@ -78,6 +78,11 @@ const assert=require('node:assert/strict');
   await wait(()=>!gameSnapshot().music.enabled&&!gameSnapshot().music.destruction.burning);
   await page.keyboard.press('m');
   console.log('PASS reconnect, vehicle boarding, rocket, crash, fire and audio suspend / mute', (await snap()).music.destruction);
+  await tap(4);
+  await wait(()=>gameSnapshot().convoy?.phase==='exiting');
+  await wait(()=>gameSnapshot().convoy?.phase==='parked');
+  assert((await snap()).convoy.members.every(m=>!m.mounted));
+  console.log('PASS controller dismount');
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mountPose,mounts} from '../src/mount-motion.js';
-import {assignVehicles,boardConvoy,updateConvoyBoarding} from '../src/ground-vehicles.js';
+import {assignVehicles,boardConvoy,canBoardConvoy,exitConvoy,updateConvoyBoarding} from '../src/ground-vehicles.js';
 import {exchangeLeader} from '../src/squad-life.js';
+import {moveSquad} from '../src/movement.js';
 import {motorPool} from '../src/vehicle-scale.js';
+import {markFallen,reviveOperative} from '../src/field-medicine.js';
 
 function crew(stage=7,ids=['duke','scarlett','snake']){
  const [s,...squad]=ids.map((hero,i)=>({hero,x:560-i*100,ground:650,y:650,hp:125,air:0}));
@@ -84,4 +86,96 @@ test('solo and squad boarding advance with elapsed game time and release control
   assert.equal(c.entries,undefined);
   assert([s,...s.squad].every(a=>a.mounted&&a.vehicle));
  }
+});
+
+test('dismounts run from seat to step to ground, in either facing, with no mid-exit toggles',()=>{
+ for(const stage of [7,9])for(const dir of [-1,1]){
+  const s=crew(stage),c=s.convoy;
+  assert(!exitConvoy(s));
+  boardConvoy(s);updateConvoyBoarding(s,c.duration);
+  s.camera=1300;
+  const actors=[s,...s.squad];
+  actors.forEach((a,i)=>{
+   a.x+=1500;a.dir=dir;a.wheelTravel=400+i;
+   s.loadouts[a.hero].vehicleHP=94+i;
+  });
+  assert(exitConvoy(s));
+  assert(!exitConvoy(s)&&!boardConvoy(s));
+  assert(s.invulnerable);
+  const spots=structuredClone(c.spots);
+  assert.equal(c.crewAboard,3);
+  updateConvoyBoarding(s,.8);
+  const paused=structuredClone(c);
+  updateConvoyBoarding(s,0);
+  assert.deepEqual(c,paused);
+  for(const [i,a] of actors.entries()){
+   const entry=c.entries[a.hero];
+   assert(entry.progress>0&&entry.progress<1);
+   assert.equal(a.dir,dir);
+   assert.equal(a.x,spots[i].x);
+   assert.equal(Math.sign(a.x-entry.entryX),dir);
+  }
+  updateConvoyBoarding(s,c.duration);
+  assert.equal(c.phase,'parked');
+  assert.equal(c.crewAboard,0);
+  assert(!s.invulnerable&&canBoardConvoy(s));
+  assert(actors.every(a=>!a.vehicle&&!a.mounted&&a.y===a.ground));
+  s.x+=1000;
+  assert(!boardConvoy(s));
+  s.x-=1000;
+  assert(exchangeLeader(s,1));
+  assert(boardConvoy(s));
+  updateConvoyBoarding(s,c.duration);
+  assert.equal(s.camera,1300);
+  for(const a of actors){
+   const {bay,vehicleHP}=s.loadouts[a.hero];
+   assert.equal(a.x,spots[bay].x);
+   assert.equal(a.ground,spots[bay].lane);
+   assert.equal(a.dir,dir);
+   assert.equal(a.wheelTravel,400+bay);
+   assert.equal(vehicleHP,94+bay);
+  }
+  assert.deepEqual(c.spots,spots);
+  assert.equal(motorPool[0].x,602);
+ }
+});
+
+test('solo can leave and reboard the jeep at the edge of a locked arena',()=>{
+ const s=crew(7,['jinx']),c=s.convoy;
+ boardConvoy(s);updateConvoyBoarding(s,c.duration);
+ s.camera=800;s.encounters={lock:{left:800}};s.x=1003;s.dir=1;
+ c.boostTime=.5;c.boostCooldown=2;c.missileCooldown=.9;
+ for(let i=0;i<2;i++){
+  assert(exitConvoy(s));updateConvoyBoarding(s,c.duration);
+  assert.equal(s.x,900);assert.equal(c.boostTime,0);
+  assert(boardConvoy(s));updateConvoyBoarding(s,c.duration);
+  assert.equal(s.x,1003);assert.equal(s.camera,800);
+  assert.equal(c.missileCooldown,.9);assert.equal(c.boostCooldown,2);
+ }
+});
+
+test('only survivors dismount, and rescuing a destroyed tank pilot restores the tank at the rescue',()=>{
+ const s=crew(),c=s.convoy;
+ boardConvoy(s);updateConvoyBoarding(s,c.duration);
+ const a=s.squad[0];
+ Object.assign(a,{hp:0,dead:true,mounted:false,vehicle:false,x:765});
+ s.loadouts[a.hero].vehicleHP=0;markFallen(a);
+ assert(exitConvoy(s));
+ assert(!c.entries[a.hero]);assert.equal(c.crewAboard,2);
+ updateConvoyBoarding(s,c.duration);
+ assert(reviveOperative(a,s));
+ assert.equal(s.loadouts[a.hero].vehicleHP,100);
+ assert(boardConvoy(s));updateConvoyBoarding(s,c.duration);
+ assert.equal(a.x,765);assert(a.mounted);
+});
+
+test('dismounted teammates run back to formation without snapping across the screen',()=>{
+ const s=crew(),c=s.convoy;
+ boardConvoy(s);updateConvoyBoarding(s,c.duration);
+ exitConvoy(s);updateConvoyBoarding(s,c.duration);
+ const a=s.squad[0],{x,ground}=a;
+ moveSquad(s,1/60);
+ assert(Math.hypot(a.x-x,a.ground-ground)<=7.01);
+ for(let i=0;i<120;i++)moveSquad(s,1/60);
+ assert(Math.abs(a.x-(s.x-100))<1);
 });

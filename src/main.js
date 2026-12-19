@@ -1,4 +1,4 @@
-import {widths,parkedWidth,parkedY,motorPool,hullHeights} from './vehicle-scale.js';
+import {widths,parkedWidth,parkedY,hullHeights} from './vehicle-scale.js';
 import {controller,highlight,moveHighlight} from './controller.js';
 import {ignite,advanceBlasts} from './destruction.js';
 import {addDestruction,loadCombustion} from './destruction-art.js';
@@ -36,7 +36,7 @@ import {drawWorldBackground} from './world-background.js';
 import {depthScale,characterHeight,projectPoint,projectGround,depthOrder,viewBounds} from './depth.js';
 import {prepareEncounters,updateEncounters,encounterSnapshot} from './encounters.js';
 import {BattleVoices,storyLines,BATTLE_CRIES} from './story.js';
-import {VEHICLES,VEHICLE_SPECIALS,assignVehicles,canBoardConvoy,boardConvoy,updateConvoyBoarding,driveConvoy,vehicleShot,activateVehicleSpecial} from './ground-vehicles.js';
+import {VEHICLES,VEHICLE_SPECIALS,assignVehicles,canBoardConvoy,boardConvoy,exitConvoy,convoyTransition,vehicleSpot,updateConvoyBoarding,driveConvoy,vehicleShot,activateVehicleSpecial} from './ground-vehicles.js';
 import {expansionArtReady,expansionArtStatus,drawLandVehicle,drawTowRig,drawChariot,drawStoryPanel,drawHoverGroundWash} from './expansion-art.js';
 import {assetURL} from './asset-url.js';
 import {updateEnemyMotion} from './enemy-motion.js';
@@ -116,7 +116,7 @@ function setStage(stage,{airborne=false}={}){
  if(stage===3){s.hp=Math.min(HERO_HP,s.hp+40);s.grenades=3;if(airborne){s.hidden=true;s.squad.forEach(mate=>{mate.hidden=true;});}}
  const game=document.querySelector('.game');game.classList.toggle('convoy',!!mission.convoy);game.classList.toggle('jungle',stage===3);game.classList.toggle('airborne',airborne);
  $('stage').textContent=`STAGE ${mission.number}`;$('zone').textContent=mission.name;$('location').textContent=mission.location;$('location-number').textContent=mission.number;$('objective').textContent=mission.objective;$('boss').style.display=stage===1?'none':'block';
- $('boarding-prompt').classList.add('hidden');$('board-touch').disabled=true;$('pause').textContent='Ⅱ';setTouchMode(airborne);
+ $('boarding-prompt').classList.remove('compact');$('boarding-prompt').classList.add('hidden');$('board-touch').disabled=true;$('pause').textContent='Ⅱ';setTouchMode(airborne);
  gameAudio.setTrack(airborne?'air':mission.music);
  if(stage===1)radio('SCARLETT: WASD to move. C to duck. Shift to roll.');
  if(stage===2)radio('COMMAND: Major Bludd is guarding the command center.');
@@ -140,12 +140,14 @@ function retryMission(){const stage=state?.stage||1,airborne=mode==='lost'&&stag
 function setTouchMode(air){
  document.querySelector('.game').classList.toggle('airborne',air);document.querySelector('.game').classList.toggle('driving',!!state?.mounted&&!air);
  const roll=document.querySelector('[data-key="Shift"]'),missile=document.querySelector('[data-key="k"]');
- const drive=!!state?.mounted&&!air;document.querySelector('[data-key="c"]').textContent=air?'DIVE':'DUCK';document.querySelector('[data-key=" "]').textContent=air?'CLIMB':'JUMP';roll.textContent=air?'FLARES':drive?'BOOST':'ROLL';roll.setAttribute('aria-label',air?'Deploy flares':drive?'Vehicle boost':'Combat roll');missile.textContent=air?'MISSILE':drive?'ROCKET':'K';missile.setAttribute('aria-label',air?'Fire missile':drive?'Fire vehicle rocket':'Grenade');$('board-touch').setAttribute('aria-label',state?.convoy?'Board your land vehicles':'Board Tomahawk');
+ const drive=!!state?.mounted&&!air;document.querySelector('[data-key="c"]').textContent=air?'DIVE':'DUCK';document.querySelector('[data-key=" "]').textContent=air?'CLIMB':'JUMP';roll.textContent=air?'FLARES':drive?'BOOST':'ROLL';roll.setAttribute('aria-label',air?'Deploy flares':drive?'Vehicle boost':'Combat roll');missile.textContent=air?'MISSILE':drive?'ROCKET':'K';missile.setAttribute('aria-label',air?'Fire missile':drive?'Fire vehicle rocket':'Grenade');
+ $('board-touch').textContent=drive?'EXIT':'BOARD [E]';
+ $('board-touch').setAttribute('aria-label',drive?'Exit ground vehicles':state?.convoy?'Board your land vehicles':'Board Tomahawk');
  const dojo=state?.stage===DOJO;
  const fire=document.querySelector('[data-key="j"]');
  fire.textContent=dojo?'PUNCH':'FIRE';fire.setAttribute('aria-label',dojo?'Punch':'Fire');
  if(dojo){missile.textContent='KICK';missile.setAttribute('aria-label','Kick');}
- $('controls-copy').innerHTML=dojo?'<kbd>J / F</kbd> PUNCH · <kbd>K / V</kbd> KICK · <kbd>N</kbd> NINJA SMOKE · <kbd>SHIFT</kbd> ROLL':air?'<kbd>WASD</kbd> FLY IN DEPTH <i>/</i> <kbd>SPACE / C</kbd> CLIMB / DIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> MISSILES <i>/</i> <kbd>SHIFT</kbd> FLARES':drive?'<kbd>WASD</kbd> DRIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> ROCKETS <i>/</i> <kbd>SHIFT</kbd> BOOST':(state?.solo?'':'<kbd>H</kbd> HOLD TO REVIVE <i>/</i> ')+'<kbd>WASD</kbd> MOVE <i>/</i> <kbd>SPACE</kbd> JUMP <i>/</i> <kbd>C</kbd> DUCK <i>/</i> <kbd>SHIFT</kbd> ROLL <i>/</i> <kbd>J</kbd> FIRE <i>/</i> <kbd>K</kbd> GRENADE';
+ $('controls-copy').innerHTML=dojo?'<kbd>J / F</kbd> PUNCH · <kbd>K / V</kbd> KICK · <kbd>N</kbd> NINJA SMOKE · <kbd>SHIFT</kbd> ROLL':air?'<kbd>WASD</kbd> FLY IN DEPTH <i>/</i> <kbd>SPACE / C</kbd> CLIMB / DIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> MISSILES <i>/</i> <kbd>SHIFT</kbd> FLARES':drive?'<kbd>WASD</kbd> DRIVE <i>/</i> <kbd>J</kbd> CANNONS <i>/</i> <kbd>K</kbd> ROCKETS <i>/</i> <kbd>SHIFT</kbd> BOOST <i>/</i> <kbd>E</kbd> EXIT':(state?.convoy?'<kbd>E</kbd> BOARD <i>/</i> ':'')+(state?.solo?'':'<kbd>H</kbd> HOLD TO REVIVE <i>/</i> ')+'<kbd>WASD</kbd> MOVE <i>/</i> <kbd>SPACE</kbd> JUMP <i>/</i> <kbd>C</kbd> DUCK <i>/</i> <kbd>SHIFT</kbd> ROLL <i>/</i> <kbd>J</kbd> FIRE <i>/</i> <kbd>K</kbd> GRENADE';
 }
 function updateHud(){
  if(!state)return;const s=state,enc=s.encounter,air=enc&&['launching','flight','victory','defeat'].includes(enc.phase);
@@ -162,12 +164,35 @@ function updateHud(){
   write('ops-score',(s.elapsed<o.until&&o.chain>1?o.chain+' CHAIN   ':'')+s.score.toLocaleString()+' PTS');
  }
  updateSpecialUI(air);
- const rescue=reviveTarget(s),canRescue=mode==='playing'&&!air&&s.convoy?.phase!=='boarding'&&!!rescue;const rb=$('revive-touch');rb.disabled=!canRescue;rb.textContent=rescue?'HOLD TO REVIVE '+hero(rescue.hero).name.toUpperCase():'MOVE NEAR A FALLEN TEAMMATE';rb.classList.toggle('hidden',!s.squad.some(a=>!isAlive(a)&&a.rescue)||!!air);$('revive-status').textContent=canRescue?(s.reviving?'REVIVING '+hero(rescue.hero).name.toUpperCase()+' · '+Math.round(rescue.rescue.progress/2*100)+'%':'HOLD H NEAR '+hero(rescue.hero).name.toUpperCase()+' TO REVIVE'):s.squad.some(a=>!isAlive(a))?'FALLEN TEAMMATE · FIND THEIR RESCUE BEACON':'';
- if(s.convoy){const c=s.convoy,boardable=canBoardConvoy(s);$('boarding-prompt').classList.toggle('hidden',!boardable);$('board-touch').disabled=!boardable;$('boarding-prompt').innerHTML='<kbd>E</kbd> BOARD '+[...new Set(currentCrew().filter(id=>s.loadouts[id].vehicleType).map(id=>VEHICLES[s.loadouts[id].vehicleType].name))].join(' / ')+' <small>'+livingCrew(s).map(a=>hero(a.hero).name.toUpperCase()).join(' + ')+'</small>';if(c.phase==='boarding'){
-  $('objective').textContent='BOARDING VEHICLES · CREW '+c.crewAboard+'/'+livingCrew(s).length;
-  $('stance').textContent='BOARDING';$('roll-status').textContent='CREW '+c.crewAboard+'/'+livingCrew(s).length;
-  $('roll-meter').style.width=(100*c.timer/c.duration)+'%';
- }else if(s.mounted){$('objective').textContent=s.stage===9?MISSIONS[9].objective:'DESTROY COBRA’S ARMORED CONVOY';$('grenades').textContent=c.missileCooldown>0?'ROCKETS '+c.missileCooldown.toFixed(1)+'s':'K · ROCKETS READY';$('stance').textContent='DRIVING '+vehicle.name;$('roll-status').textContent=c.boostCooldown>0?'BOOST '+c.boostCooldown.toFixed(1)+'s':'SHIFT · BOOST READY';$('roll-meter').style.width=(1-c.boostCooldown/3)*100+'%';}}
+ const rescue=reviveTarget(s),canRescue=mode==='playing'&&!air&&!convoyTransition(s)&&!!rescue;const rb=$('revive-touch');rb.disabled=!canRescue;rb.textContent=rescue?'HOLD TO REVIVE '+hero(rescue.hero).name.toUpperCase():'MOVE NEAR A FALLEN TEAMMATE';rb.classList.toggle('hidden',!s.squad.some(a=>!isAlive(a)&&a.rescue)||!!air);$('revive-status').textContent=canRescue?(s.reviving?'REVIVING '+hero(rescue.hero).name.toUpperCase()+' · '+Math.round(rescue.rescue.progress/2*100)+'%':'HOLD H NEAR '+hero(rescue.hero).name.toUpperCase()+' TO REVIVE'):s.squad.some(a=>!isAlive(a))?'FALLEN TEAMMATE · FIND THEIR RESCUE BEACON':'';
+ if(s.convoy){
+  const c=s.convoy,crew=livingCrew(s),driving=c.phase==='driving';
+  const prompt=$('boarding-prompt'),available=driving||canBoardConvoy(s);
+  prompt.classList.toggle('hidden',!available);
+  prompt.classList.toggle('compact',!!c.deployed);
+  $('board-touch').disabled=!available;
+  if(available){
+   const names=crew.map(a=>hero(a.hero).name.toUpperCase()).join(' + ');
+   const action=driving?'EXIT':c.deployed?'BOARD':'BOARD '+crew.map(a=>VEHICLES[s.loadouts[a.hero].vehicleType].name).join(' / ');
+   const label='<kbd>E</kbd> '+action+' <small>'+names+'</small>';
+   if(prompt.innerHTML!==label)prompt.innerHTML=label;
+  }
+  if(convoyTransition(s)){
+   const exiting=c.phase==='exiting',count=exiting?crew.length-c.crewAboard:c.crewAboard;
+   const verb=exiting?'EXITING':'BOARDING';
+   $('objective').textContent=verb+' VEHICLES · CREW '+count+'/'+crew.length;
+   $('stance').textContent=verb;
+   $('roll-status').textContent='CREW '+count+'/'+crew.length;
+   $('roll-meter').style.width=(100*c.timer/c.duration)+'%';
+  }else if(c.deployed){
+   $('objective').textContent=s.stage===9?MISSIONS[9].objective:'DESTROY COBRA’S ARMORED CONVOY';
+   if(driving){
+    $('stance').textContent='DRIVING '+vehicle.name;
+    $('roll-status').textContent=c.boostCooldown>0?'BOOST '+c.boostCooldown.toFixed(1)+'s':'SHIFT · BOOST READY';
+    $('roll-meter').style.width=(1-c.boostCooldown/3)*100+'%';
+   }
+  }
+ }
  $('grenades').textContent=s.stage===DOJO?'J PUNCH · K KICK':air?(enc.craft.missileCooldown>0?`MISSILES ${enc.craft.missileCooldown.toFixed(1)}s`:'MISSILES READY'):s.mounted?(s.convoy.missileCooldown>0?`ROCKETS ${s.convoy.missileCooldown.toFixed(1)}s`:'K · ROCKETS READY'):s.grenades+' GRENADES';
  if(s.stage!==3&&s.stage!==1){const threats=s.enemies.filter(e=>s.stage===DOJO|| (s.stage===7?e.vehicle:e.boss)),alive=threats.filter(e=>e.hp>0);$('boss-name').textContent=s.stage===DOJO?(alive.length?'DOJO · '+alive.length+' REMAINING':'DOJO CLEAR'):s.stage===7?'COBRA ARMORED CONVOY · '+alive.length+' REMAINING':alive.map(e=>e.name).join(' + ')||'COMMANDERS NEUTRALIZED';$('boss-health').style.width=(threats.reduce((a,e)=>a+Math.max(0,e.hp),0)/Math.max(1,threats.reduce((a,e)=>a+e.max,0))*100)+'%';}
  if(s.stage===3){
@@ -333,8 +358,23 @@ function update(dt){
  advanceShake(s,dt);
  tickSmoke(s,dt);
  s.elapsed+=dt;
- if(s.convoy?.phase==='boarding'){pendingSpecials=[];updateConvoyBoarding(s,dt);if(s.mounted&&s.convoy.phase==='driving'){setTouchMode(false);radio(s.solo?'VAMP · J high cannon · K low rocket · X triple salvo':'ALL CREW MOUNTED · WASD drive · J cannons · K rockets · Shift boost · Q/R/T vehicle specials');voices.cry('joe',s.elapsed);}pendingJump=false;pendingRoll=false;pendingGrenade=false;pendingBoard=false;updateHud();return;}
- if(s.convoy?.phase==='parked'&&pendingBoard&&!s.combo&&!s.rushTime){boardConvoy(s);pendingBoard=false;return;}
+ if(s.convoy&&pendingBoard&&!s.combo&&!s.rushTime&&!convoyTransition(s)){
+  if(s.mounted)exitConvoy(s);
+  else boardConvoy(s);
+  pendingBoard=false;
+ }
+ if(convoyTransition(s)){
+  pendingSpecials=[];pendingSwitch=-1;pendingMelee=null;meleeBuffer=0;
+  pendingJump=pendingRoll=pendingGrenade=pendingBoard=false;
+  if(updateConvoyBoarding(s,dt)){
+   setTouchMode(false);
+   if(s.mounted){
+    radio(s.solo?'VAMP · J high cannon · K low rocket · X triple salvo · E exit':'ALL CREW MOUNTED · WASD drive · J cannons · K rockets · Shift boost · E exit');
+    voices.cry('joe',s.elapsed);
+   }else radio('ON FOOT · Return to a parked vehicle and press E to board.');
+  }
+  updateHud();return;
+ }
  if(!s.battleCall&&s.enemies.some(e=>e.hp>0&&Math.abs(e.x-s.x)<850)){s.battleCall=true;const side=s.stage===8?'cobrala':'cobra';radio(BATTLE_CRIES[side]);voices.cry(side,s.elapsed);}
  for(const loadout of Object.values(s.loadouts))loadout.specialCooldown=Math.max(0,loadout.specialCooldown-dt);
  for(const key of ['comebackCooldown','rally','cloak','recon','shield','poison'])s[key]=Math.max(0,(s[key]||0)-dt);
@@ -461,9 +501,9 @@ function drawGroundActor(member,c){const s=state;
  const e=member.entity,point=projectPoint(e.x,e.y,e.ground,c),x=point.x;if(e.hidden||vanished(e))return;const cull=e.vehicleType==='asp'?650:320;if(x<-cull||x>W+cull)return;
  const scale=depthScale(e.ground),height=e.chariot?(e.hover||75)+232:e.vehicle?(hullHeights[e.vehicleType]??characterHeight(e)):characterHeight(e);
  if(member.enemy&&e.death&&(e.vehicle||e.glider))return;
- if(s.convoy?.phase==='boarding'&&e.hero&&!e.death&&!e.mounted){
+ if(convoyTransition(s)&&s.convoy.entries[e.hero]&&!e.mounted){
   const mount=s.convoy.entries[e.hero].progress;
-  if(mount>0)drawLandVehicle(ctx,x,point.y,{type:s.loadouts[e.hero].vehicleType,crewHero:e.hero,mount,time,scale});
+  if(mount>0)drawLandVehicle(ctx,x,point.y,{type:s.loadouts[e.hero].vehicleType,crewHero:e.hero,mount,time,scale,dir:e.dir,wheelTravel:e.wheelTravel||0});
   else{
    ctx.save();ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,point.y,40,6,0,0,Math.PI*2);ctx.fill();ctx.restore();
    drawFieldPose(ctx,null,x,point.y,height,member.dir,e,false,true);
@@ -484,7 +524,7 @@ function drawGroundActor(member,c){const s=state;
   const shear=member.dir*vehicleKick*.043;
   ctx.transform(1,0,shear,1,-point.y*shear,0);
  }
- if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,launcher:e.firingWeapon==='launcher',flash:e.hitTime>.16,label:s.convoy?.phase==='boarding'?'':hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.glider)drawGlider(ctx,e,c,time);else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType==='asp')drawTowRig(ctx,x,point.y,{scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0,active:!e.death});else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.death?false:e.operator||null,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:widths.hiss*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
+ if(e.mounted)drawLandVehicle(ctx,x,point.y,{scale,type:s.loadouts[e.hero].vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.hero,muzzle:e.muzzleTime>0,launcher:e.firingWeapon==='launcher',flash:e.hitTime>.16,label:convoyTransition(s)?'':hero(e.hero).name.toUpperCase()+' · '+VEHICLES[s.loadouts[e.hero].vehicleType].name});else if(e.glider)drawGlider(ctx,e,c,time);else if(e.chariot)drawChariot(ctx,e,c,time);else if(e.vehicleType==='asp')drawTowRig(ctx,x,point.y,{scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,muzzle:e.muzzleTime>0,active:!e.death});else if(e.vehicleType&&e.vehicleType!=='hiss')drawLandVehicle(ctx,x,point.y,{scale,type:e.vehicleType,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:e.run>.03,crewHero:e.death?false:e.operator||null,muzzle:e.muzzleTime>0});else if(e.vehicle)drawHiss(ctx,x,point.y,{width:widths.hiss*scale,dir:member.dir,time,wheelTravel:e.wheelTravel||0,moving:(e.run||0)>.03});else actor(member.sprite,x,point.y,height,member.dir,0,member.flash,{...e,worldGround:e.ground,ground:projectGround(e.ground),depthScale:scale});ctx.restore();
  if(e.mounted&&e.specialTime>0&&!e.death)drawVehicleSpecial(ctx,e,x,point.y,scale);
  if(e.rush||e.tentacleTime>0)drawOrganicAttack(ctx,e,c);
  if(e.warning){const warning=projectPoint(e.warning.x,e.warning.lane,e.warning.lane,c);ctx.strokeStyle='#ff6754';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.strokeRect(warning.x-110*warning.scale,warning.y-30*warning.scale,220*warning.scale,60*warning.scale);ctx.setLineDash([]);ctx.fillStyle='#ffab8c';ctx.font='800 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText(e.warning.name,warning.x,warning.y-45*warning.scale);}
@@ -538,10 +578,13 @@ const cast=[{sprite:hero(s.hero).sprite,entity:s,dir:s.dir,flash:s.damage>.05},.
 
 
 if(s.convoy&&s.convoy.phase!=='driving'){
- for(const a of livingCrew(s)){
-  if(a.mounted||s.convoy.entries?.[a.hero]?.progress>0)continue;
-  const {bay,vehicleType}=s.loadouts[a.hero],spot=motorPool[bay];
-  drawLandVehicle(ctx,spot.x-c,projectGround(spot.lane),{type:vehicleType,time,crewHero:false,label:s.convoy.phase==='boarding'?'':hero(a.hero).name.toUpperCase()+' · E TO BOARD'});
+ for(const a of [s,...s.squad]){
+  const {vehicleType,vehicleHP,bay}=s.loadouts[a.hero];
+  if(a.mounted||s.convoy.entries?.[a.hero]?.progress>0||vehicleHP<=0)continue;
+  if(!isAlive(a)&&!s.convoy.spots?.[bay])continue;
+  const spot=vehicleSpot(s,a);
+  const label=convoyTransition(s)||!isAlive(a)?'':hero(a.hero).name.toUpperCase()+' · E TO BOARD';
+  drawLandVehicle(ctx,spot.x-c,projectGround(spot.lane),{type:vehicleType,time,crewHero:false,dir:spot.dir,wheelTravel:spot.wheelTravel,label});
  }
 }
 if(s.stage===3){
@@ -596,7 +639,7 @@ function refreshPadGuide(){
   menu?'D-pad  Navigate    ·    A  Select    ·    B  Back':
   state?.stage===DOJO?'X  Punch    ·    Y  Kick    ·    B  Roll    ·    LS click  Smoke':
   air?'RT  Cannons    ·    RB  Missiles    ·    A / LT  Climb / Dive    ·    B  Flares':
-  state?.mounted?'RT  Cannons    ·    RB  Rockets    ·    B  Boost    ·    D-pad  Specials':
+  state?.mounted?'RT  Cannons    ·    RB  Rockets    ·    B  Boost    ·    LB  Exit / Revive    ·    D-pad  Specials':
   'RT  Fire    ·    RB  Grenade    ·    A  Jump    ·    LT  Duck    ·    B  Roll    ·    LB  Board / Revive    ·    D-pad  Specials';
  if($('pad-guide').textContent!==guide)$('pad-guide').textContent=guide;
  $('pad-audio').hidden=!(gameAudio.enabled&&gameAudio.started&&!gameAudio.paused&&gameAudio.ctx?.state==='suspended');
@@ -650,7 +693,7 @@ function closeCampaign(){$('campaign-modal').classList.add('hidden');if(campaign
 $('campaign-close').onclick=closeCampaign;
 for(const button of document.querySelectorAll('[data-mission]'))button.onclick=()=>chooseSquad(Number(button.dataset.mission));
 function action(key){
- if(mode!=='playing')return;
+ if(mode!=='playing'||convoyTransition(state))return;
  if(['1','2','3'].includes(key))pendingSwitch=Number(key)-1;
  const slot=specialKeys.indexOf(key.toUpperCase());
  if(slot>=0&&(slot<3||state.solo))pendingSpecials.push(slot);
@@ -738,6 +781,7 @@ const pad=controller({
    if(alive.length)pendingSwitch=alive[state.padLeader++%alive.length].i+1;
    return;
   }
+  if(key==='e'&&state?.convoy&&reviveTarget(state))return;
   action(key);
  }
 });
@@ -817,7 +861,7 @@ function refreshSquadUI(){
 }
 function updateSoloUI(air){
  const s=state,h=hero(s.hero),dojo=s.stage===DOJO,flight=s.encounter?.phase==='flight';
- const loading=s.convoy?.phase==='boarding'||s.encounter?.phase==='boarding';
+ const loading=convoyTransition(s)||s.encounter?.phase==='boarding';
  for(const [i,b] of [...$('solo-actions').children].entries()){
   let name,detail,cd,duration,blocked=loading;
   if(air){
@@ -850,7 +894,7 @@ function updateSpecialUI(air){
  const ids=currentCrew();
  if(state.solo)updateSoloUI(air);
  else for(const [i,b]of [...$('special-controls').querySelectorAll('[data-special]')].entries()){
- const a=[state,...state.squad][i],h=hero(ids[i]),l=state.loadouts[h.id],cooldown=l.specialCooldown;const slot=b.closest('.special-slot');slot.classList.toggle('fallen',!isAlive(a));slot.querySelector('.operative-health').textContent=isAlive(a)?Math.ceil(a.hp??HERO_HP)+' HP':'DOWN';slot.querySelector('[data-lead]').disabled=!isAlive(a);const text=`${['Q','R','T'][i]} · ${h.special.toUpperCase()}`;b.firstChild.textContent=text;if(state.mounted)b.firstChild.textContent=`${['Q','R','T'][i]} · ${VEHICLE_SPECIALS[h.id]}`;b.querySelector('small').textContent=air?'ON FOOT ONLY':cooldown>0?`${cooldown.toFixed(1)}s`:comebackReady(state)?'COMEBACK':'READY';b.disabled=mode!=='playing'||air||cooldown>0||!isAlive(a);
+ const a=[state,...state.squad][i],h=hero(ids[i]),l=state.loadouts[h.id],cooldown=l.specialCooldown;const slot=b.closest('.special-slot');slot.classList.toggle('fallen',!isAlive(a));slot.querySelector('.operative-health').textContent=isAlive(a)?Math.ceil(a.hp??HERO_HP)+' HP':'DOWN';slot.querySelector('[data-lead]').disabled=convoyTransition(state)||!isAlive(a);const text=`${['Q','R','T'][i]} · ${h.special.toUpperCase()}`;b.firstChild.textContent=text;if(state.mounted)b.firstChild.textContent=`${['Q','R','T'][i]} · ${VEHICLE_SPECIALS[h.id]}`;b.querySelector('small').textContent=air?'ON FOOT ONLY':cooldown>0?`${cooldown.toFixed(1)}s`:comebackReady(state)?'COMEBACK':'READY';b.disabled=mode!=='playing'||air||convoyTransition(state)||cooldown>0||!isAlive(a);
  }
  const dojo=state.stage===DOJO;
  if(dojo&&!state.solo)for(const [i,b] of [...document.querySelectorAll('[data-special]')].entries()){
@@ -861,7 +905,7 @@ function updateSpecialUI(air){
  }
  const button=$('smoke-action');
  button.classList.toggle('hidden',!ninja(state)||!!air||!!state.mounted);
- button.disabled=state.smokeCooldown>0||!!state.combo;
+ button.disabled=convoyTransition(state)||state.smokeCooldown>0||!!state.combo;
  button.textContent='N · SMOKE'+(state.smokeCooldown>0?' '+state.smokeCooldown.toFixed(1)+'s':'');
  $('cycle-weapon').classList.toggle('hidden',dojo);
  $('pickup-status').classList.toggle('hidden',dojo);

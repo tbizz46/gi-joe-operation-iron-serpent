@@ -7,6 +7,14 @@ export function reviveOperative(a,s){
  if(isAlive(a)||!a.rescue||!isAlive(s))return false;const {x,ground}=a.rescue;
  Object.assign(a,{hp:REVIVE_HP,dead:false,death:null,hidden:false,rescue:null,x,y:ground,ground,vy:0,air:0,damage:1.5,invulnerable:false,poison:0,poisonClock:0,rollTime:0,rollCooldown:0,rollDelay:-1,jumpDelay:-1,duck:false,aim:null,flipTime:0,melee:null,meleeCooldown:0,run:0,motion:null,landing:0,hitTime:0,muzzleTime:0,braceTime:0,recoilTime:0});
  if(s.mounted&&s.convoy?.phase==='driving'){a.mounted=true;a.vehicle=true;const l=s.loadouts[a.hero];l.vehicleHP=Math.max(100,l.vehicleHP||0);}else{a.mounted=false;a.vehicle=false;}
+ // A survivor can also revive the pilot of a wreck after dismounting.
+ if(s.convoy?.phase==='parked'&&s.convoy.deployed){
+  const l=s.loadouts[a.hero];
+  if(l.vehicleHP<=0){
+   l.vehicleHP=100;
+   s.convoy.spots[l.bay]={x,lane:ground,dir:a.dir||1,wheelTravel:0};
+  }
+ }
  s.revives=(s.revives||0)+1;return true;
 }
 const actionKeys=['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','c','j','k','f','v','Shift','l'];

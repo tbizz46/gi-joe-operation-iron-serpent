@@ -41,7 +41,7 @@ export function award(s,base){
 }
 export function capture(s,dt){
   const o=s.op;
-  if(s.hidden||s.hp<=0||s.death||s.air>5||s.convoy&&!s.mounted)return false;
+  if(s.hidden||s.hp<=0||s.death||s.air>5||s.convoy&&!s.convoy.deployed&&!s.mounted)return false;
   for(const p of o.points){
     if(p.progress>=1)continue;
     if(Math.abs(p.x-s.x)>68||Math.abs(p.ground-s.ground)>34){p.progress=0;continue;}

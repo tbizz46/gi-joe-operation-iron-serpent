@@ -40,7 +40,39 @@ const assert=require('node:assert/strict');
    await page.keyboard.down('d');
    await page.waitForFunction(x=>gameSnapshot().x>x+15,s.x);
    await page.keyboard.up('d');
-   console.log('PASS',solo?'Touch solo':'Keyboard squad',types.join(' / '),'boarding and driving');
+   if(solo){
+    assert.equal(await page.textContent('#board-touch'),'EXIT');
+    await page.tap('#board-touch');
+   }else if(stage===9)await page.click('#boarding-prompt');
+   else await page.keyboard.press('e');
+   await page.waitForFunction(()=>gameSnapshot().convoy?.phase==='exiting');
+   await page.waitForFunction(()=>gameSnapshot().convoy?.entries?.duke?.progress<.7);
+   if(!solo){
+    await page.keyboard.press('p');
+    const frozen=await snapshot();
+    assert.equal(frozen.mode,'paused');
+    await page.waitForTimeout(230);
+    assert.deepEqual((await snapshot()).convoy,frozen.convoy);
+    await page.keyboard.press('p');
+    await page.keyboard.press('e'); // extra tap cannot reverse a partial exit
+   }
+   await page.waitForFunction(()=>gameSnapshot().convoy?.phase==='parked');
+   const foot=await snapshot();
+   assert(foot.convoy.members.every(m=>!m.mounted));
+   assert.equal(foot.convoy.crewAboard,0);
+   assert(foot.convoy.spots[0].x>s.x+14);
+   await page.keyboard.down('d');
+   await page.waitForFunction(x=>gameSnapshot().x>x+20,foot.x);
+   await page.keyboard.up('d');
+   assert.deepEqual((await snapshot()).convoy.spots,foot.convoy.spots);
+   if(solo)await page.tap('#board-touch');
+   else await page.keyboard.press('e');
+   await page.waitForFunction(()=>gameSnapshot().convoy?.phase==='driving');
+   const reboard=await snapshot();
+   assert(reboard.convoy.members.every(m=>m.mounted));
+   assert.deepEqual(reboard.convoy.members.map(m=>m.type),types);
+   assert.equal(reboard.x,foot.convoy.spots[0].x);
+   console.log('PASS',solo?'Touch solo':'Desktop squad',types.join(' / '),'board, drive, exit, walk, reboard');
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}

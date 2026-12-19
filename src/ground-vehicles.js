@@ -19,49 +19,116 @@ export const VEHICLES={
 export const VEHICLE_SPECIALS={sarge:'ARMOR LOCK',duke:'RALLY OVERDRIVE',scarlett:'BURST SALVO',snake:'EMP DASH',roadblock:'CANNON STORM',flint:'BREACHING SALVO',ladyjaye:'ARMOR PIERCER',gungho:'CONCUSSION BURST',beachhead:'STEALTH DRIVE',shipwreck:'DEPTH MINES',stalker:'TARGET SCAN',doc:'FIELD REPAIR',jinx:'MISSILE DEFLECT'};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function assignVehicles(state){[state,...state.squad].forEach((a,i)=>{const l=state.loadouts[a.hero];l.vehicleType=(state.stage===9?['vamp','mobat','awe']:['vamp','mobat','ram'])[i];l.vehicleHP=VEHICLES[l.vehicleType].max;l.bay=i;});state.convoy={phase:'parked',timer:0,crewAboard:0,missileCooldown:0,boostCooldown:0};}
-export function canBoardConvoy(s){return s.convoy?.phase==='parked'&&Math.abs(s.x-motorPool[0].x)<265&&Math.abs(s.ground-650)<110&&s.air<5;}
+export function convoyTransition(s){
+ return s.convoy?.phase==='boarding'||s.convoy?.phase==='exiting';
+}
+export function vehicleSpot(s,a){
+ const {bay}=s.loadouts[a.hero];
+ return s.convoy.spots?.[bay]??motorPool[bay];
+}
+export function canBoardConvoy(s){
+ const c=s.convoy;
+ if(c?.phase!=='parked'||s.air>=5)return false;
+ const nearby=p=>Math.abs(s.x-p.x)<265&&Math.abs(s.ground-p.lane)<110;
+ return c.deployed?livingCrew(s).some(a=>nearby(vehicleSpot(s,a))):nearby(motorPool[0]);
+}
 export function boardConvoy(s){
  if(!canBoardConvoy(s))return false;
- const c=s.convoy;
- c.phase='boarding';c.timer=0;c.entries={};c.duration=0;
- c.startCamera=s.camera||0;s.invulnerable=true;
- for(const a of livingCrew(s)){
-  const {vehicleType,bay}=s.loadouts[a.hero],spot=motorPool[bay],plan=mounts[vehicleType];
-  const entryX=spot.x+plan.keys[0][1]+6;
-  const distance=Math.hypot(entryX-a.x,spot.lane-a.ground);
-  const approach=Math.max(plan.approach,Math.min(1.65,distance/395));
-  c.entries[a.hero]={x:a.x,lane:a.ground,entryX,approach,progress:0};
-  c.duration=Math.max(c.duration,approach+plan.duration+.14);
-  a.aim=null;a.melee=null;a.duck=false;a.specialTime=0;a.specialPending=false;
-  a.rollTime=0;a.flipTime=0;a.smokeTime=0;a.muzzleTime=0;a.vy=0;
- }
+ startTransition(s,false);
  return true;
 }
+export function exitConvoy(s){
+ if(s.convoy?.phase!=='driving'||!s.mounted)return false;
+ startTransition(s,true);
+ return true;
+}
+function startTransition(s,exiting){
+ const c=s.convoy,crew=livingCrew(s);
+ Object.assign(c,{phase:exiting?'exiting':'boarding',timer:0,entries:{},duration:0,
+  startCamera:s.camera||0,boostTime:0,crewAboard:exiting?crew.length:0});
+ s.invulnerable=true;
+ if(exiting){
+  c.parkCamera=c.startCamera;
+  c.spots??=[];
+ }
+ for(const a of crew){
+  const {vehicleType,bay}=s.loadouts[a.hero],plan=mounts[vehicleType];
+  if(exiting)c.spots[bay]={x:a.x,lane:a.ground,dir:a.dir||1,wheelTravel:a.wheelTravel||0};
+  const spot=vehicleSpot(s,a),dir=spot.dir||1;
+  const entryX=spot.x+dir*(plan.keys[0][1]+6);
+  if(exiting){
+   const delay=crew.length===1?0:[.08,0,.27][bay];
+   const descent=plan.duration*(vehicleType==='ram' ? .97 : .91);
+   const clearX=clamp(entryX-dir*62,c.startCamera+100,c.startCamera+1340);
+   const clearLane=clamp(spot.lane+26,520,735);
+   c.entries[a.hero]={entryX,clearX,clearLane,delay,descent,progress:1};
+   c.duration=Math.max(c.duration,delay+descent+.42);
+  }else{
+   const distance=Math.hypot(entryX-a.x,spot.lane-a.ground);
+   const approach=Math.max(c.deployed ? .32 : plan.approach,Math.min(1.65,distance/395));
+   c.entries[a.hero]={x:a.x,lane:a.ground,entryX,approach,progress:0};
+   c.duration=Math.max(c.duration,approach+plan.duration+.14);
+  }
+  Object.assign(a,{aim:null,melee:null,duck:false,specialTime:0,specialPending:false,
+   rollTime:0,flipTime:0,smokeTime:0,muzzleTime:0,vy:0,rollDelay:-1,jumpDelay:-1,
+   recoilTime:0,braceTime:0,landing:0,motion:null,run:0,air:0});
+ }
+}
+function stepClear(a,entry,spot,t,dt){
+ const u=smooth((t-.06)/.32);
+ const x=entry.entryX+(entry.clearX-entry.entryX)*u;
+ const lane=spot.lane+(entry.clearLane-spot.lane)*u;
+ const dx=x-a.x,dy=lane-a.ground;
+ a.x=x;a.y=a.ground=lane;
+ advanceMotion(a,Math.hypot(dx,dy),dt,lane,dx);
+ a.landing=.62*(1-smooth(t/.15));
+}
 export function updateConvoyBoarding(s,dt){
- const c=s.convoy;if(c.phase!=='boarding')return false;
+ if(!convoyTransition(s))return false;
+ const c=s.convoy,exiting=c.phase==='exiting';
  c.timer=Math.min(c.duration,c.timer+dt);
- s.camera=c.startCamera*(1-smooth(c.timer/.36));
+ if(!exiting){
+  const camera=s.encounters?.lock?.left??c.parkCamera??0;
+  s.camera=c.startCamera+(camera-c.startCamera)*smooth(c.timer/.36);
+ }
  c.crewAboard=0;
  for(const a of livingCrew(s)){
-  const {vehicleType,bay}=s.loadouts[a.hero],spot=motorPool[bay];
-  const entry=c.entries[a.hero],plan=mounts[vehicleType];
-  entry.progress=clamp01((c.timer-entry.approach)/plan.duration);
-  const ox=a.x,og=a.ground;
-  if(entry.progress===0){
-   const t=smooth(c.timer/entry.approach);
-   a.x=entry.x+(entry.entryX-entry.x)*t;
-   a.ground=entry.lane+(spot.lane-entry.lane)*t;
-   a.y=a.ground;a.dir=t<.98&&entry.x>entry.entryX?-1:1;
-   advanceMotion(a,Math.hypot(a.x-ox,a.ground-og),dt,a.ground,a.x-ox);
+  const spot=vehicleSpot(s,a),dir=spot.dir||1;
+  const entry=c.entries[a.hero],plan=mounts[s.loadouts[a.hero].vehicleType];
+  if(exiting){
+   // Ease the weight off the seat, then descend faster toward the step.
+   // The same planted boots and masking thresholds work in both directions.
+   const u=clamp01((c.timer-entry.delay)/entry.descent);
+   const last=entry.progress;
+   entry.progress=u===1?0:1-u+.075*Math.sin(Math.PI*u);
+   if(u===1){
+    if(last>0){
+     a.mounted=a.vehicle=false;
+     a.x=entry.entryX;a.ground=a.y=spot.lane;
+    }
+    stepClear(a,entry,spot,c.timer-entry.delay-entry.descent,dt);
+    continue;
+   }
   }else{
-   // The mounting rig uses pixels relative to this vehicle's wheel line.
-   a.x=spot.x;a.y=a.ground=spot.lane;a.dir=1;a.run=0;a.air=0;
-   a.mounted=a.vehicle=entry.progress===1;
-   if(a.mounted)c.crewAboard++;
+   entry.progress=clamp01((c.timer-entry.approach)/plan.duration);
+   if(entry.progress===0){
+    const ox=a.x,og=a.ground,t=smooth(c.timer/entry.approach);
+    a.x=entry.x+(entry.entryX-entry.x)*t;
+    a.ground=entry.lane+(spot.lane-entry.lane)*t;
+    a.y=a.ground;a.dir=t<.98?Math.sign(entry.entryX-entry.x)||dir:dir;
+    advanceMotion(a,Math.hypot(a.x-ox,a.ground-og),dt,a.ground,a.x-ox);
+    continue;
+   }
   }
+  // The mounting rig uses pixels relative to this vehicle's wheel line.
+  a.x=spot.x;a.y=a.ground=spot.lane;a.dir=dir;a.run=0;a.air=0;
+  a.wheelTravel=spot.wheelTravel||0;
+  a.mounted=a.vehicle=entry.progress===1;
+  if(exiting||a.mounted)c.crewAboard++;
  }
  if(c.timer<c.duration)return false;
- c.phase='driving';s.invulnerable=false;delete c.entries;
+ c.phase=exiting?'parked':'driving';c.deployed=true;
+ s.invulnerable=false;delete c.entries;
  return true;
 }
 export function driveConvoy(s,keys,dt,{boost=false}={}){

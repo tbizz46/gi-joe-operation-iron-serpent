@@ -14,3 +14,8 @@ test('ground-vehicle ambushes wait for the squad to board',()=>{const s=fixture(
 for(const sprite of [21,22])test(`${sprite===21?'Pythona':'Nemesis Enforcer'} runs, jumps and flips with the shared actor motion`,()=>{const s=fixture(8),e=s.enemies.find(e=>e.sprite===sprite);s.x=2200;let air=false;for(let i=0;i<1600;i++){updateEnemyMotion(e,s,1/120,s.worldWidth);air||=e.air>0;}assert(air);assert(e.motionCounts.run>0&&e.motionCounts.jump>0&&e.motionCounts.flip>0);assert(e.x>=120&&e.x<=s.worldWidth-120);});
 
 test('hugging either camera boundary cannot strand reinforcements outside the arena',()=>{for(const edge of ['left','right']){const s=fixture(8);s.x=2400;s.camera=1800;updateEncounters(s,.01);s.x=edge==='left'?1910:3130;for(let i=0;i<1300;i++)for(const e of s.encounters.active)updateEnemyMotion(e,s,1/60,s.worldWidth);for(const e of s.encounters.active){assert(!e.entering);assert(e.x>=s.encounters.lock.left+85&&e.x<=s.encounters.lock.right-85);}}});
+test('advancing on foot after dismounting still triggers the next convoy wave',()=>{
+ const s=fixture(7);
+ s.convoy={phase:'parked',deployed:true};s.mounted=false;
+ assert.equal(updateEncounters(s,.1),'ambush');
+});

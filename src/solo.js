@@ -1,7 +1,7 @@
 import {startRoll,isRolling} from './movement.js';
 import {HERO_HP,isAlive} from './squad-life.js';
 import {startMelee,tickMelee} from './close-combat.js';
-import {VEHICLES,vehicleShot} from './ground-vehicles.js';
+import {VEHICLES,vehicleShot,convoyTransition} from './ground-vehicles.js';
 
 export const soloMoves=[
  {name:'Rush roll',mounted:'Ram',detail:'Roll through enemies, damaging and stunning each one once.',cooldown:6},
@@ -64,7 +64,7 @@ export function soloEnemies(enemies){
  });
 }
 export function soloReady(s,i){
- return !!soloMoves[i]&&s.solo&&isAlive(s)&&!s.combo&&s.convoy?.phase!=='boarding'&&!s.hidden&&!s.smokeTime&&!s.specialTime&&(!s.melee||i===2)&&!isRolling(s)&&!s.rushTime&&
+ return !!soloMoves[i]&&s.solo&&isAlive(s)&&!s.combo&&!convoyTransition(s)&&!s.hidden&&!s.smokeTime&&!s.specialTime&&(!s.melee||i===2)&&!isRolling(s)&&!s.rushTime&&
   !s.soloCooldowns[i]&&(i===1||s.mounted||s.y>=s.ground-.5);
 }
 export function useSoloMove(s,i,{launch=()=>{}}={}){
