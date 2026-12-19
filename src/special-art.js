@@ -1,3 +1,4 @@
+import {recoilPose,RECOIL_TIME} from './recoil.js';
 import {assetURL} from './asset-url.js';
 import {figureCells} from './sprite-cells.js';
 import {contact,SPECIAL_DURATION} from './specials.js';
@@ -78,6 +79,11 @@ export function drawSpecialPose(c,x,y,height,dir,a){
  }
  if(id==='snake'&&q>0&&q<.42){
   for(let i=3;i>0;i--)pose(2,-i*68*(1-q),0,.34/i);
+ }
+ if(id==='roadblock'&&q>0&&t<.79){
+  // The suppression burst is animated at twelve discharges per second.
+  const {kick}=recoilPose({firingWeapon:'heavy',recoilTime:RECOIL_TIME-(t-impact)%(1/12)});
+  c.transform(1,0,.073*kick,1,0,0);
  }
  pose(n);
  if(id==='jinx')arc(c,0,-lift-80,126,26,p*7,'#fff6cab0');

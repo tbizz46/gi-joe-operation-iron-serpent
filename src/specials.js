@@ -1,3 +1,4 @@
+import {gunMuzzle,registerShot} from './combat-feedback.js';
 import {updateCobraLaBoss} from './cobra-la-combat.js';
 import {HERO_HP,livingCrew} from './squad-life.js';
 import {hero} from './roster.js';
@@ -93,10 +94,15 @@ export function updateBossSpecial(enemy,state,dt,hooks){
   const dir=state.x<enemy.x?-1:1;
   // Parallel volleys originate on the attacker's lanes. The warning only
   // stores a target position for ground effects and movement abilities.
+  let volleyOrigin;
   function volley(offset,height,damage){
    const lane=enemy.ground+offset;
    if(lane<500||lane>745)return null;
-   hooks.shot(enemy.x,enemy.y-height+offset,dir,true,damage,lane);
+   if(!volleyOrigin){
+    registerShot(enemy,enemy.vehicle?'minigun':'rifle');
+    volleyOrigin=enemy.vehicle?{x:enemy.x,y:enemy.y-height}:gunMuzzle({...enemy,dir},'rifle',height);
+   }
+   hooks.shot(volleyOrigin.x,volleyOrigin.y+offset,dir,true,damage,lane);
    return state.shots.at(-1);
   }
   if(enemy.power==='tomax'||enemy.power==='xamot'){

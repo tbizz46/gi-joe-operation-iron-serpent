@@ -1,11 +1,14 @@
 import {ROLL_DURATION} from './movement.js';
 import {STRIDE} from './motion-state.js';
-import {HERO_HEIGHT} from './depth.js';
+import {characterHeight} from './depth.js';
+import {cobraJoints,hem,trim,polygon,paintCape} from './cobra-rig.js';
+import {recoilPose} from './recoil.js';
 
 // Local coordinates in the painted, 240-unit tall standing silhouettes.
 // Pelvis x/y, near knee x/y, near ankle x, far knee x/y, far ankle x.
 // The different builds and equipment need individual joint placements.
 const joints={
+ ...cobraJoints,
  duke:      [-12,119,-40,163,-62, 29,159, 27],
  scarlett:  [-12,119,-35,159,-57, 24,161, 30],
  snake:     [-13,120,-39,165,-62, 34,163, 33],
@@ -23,11 +26,11 @@ const joints={
 const mix=(x,y,t)=>x+(y-x)*t;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>clamp(x)**2*(3-2*clamp(x));
-const unit=HERO_HEIGHT/240;
+
 
 // A foot is stationary in world space during contact. The returning foot
 // sweeps behind the hips, folds under the body, then reaches for the floor.
-function stepAt(phase,along,pace){
+function stepAt(phase,along,pace,unit){
  const contact=.38;
  const width=STRIDE/unit*(.55+.45*pace)*(.22+.78*along);
  if(phase<contact)return {x:width*(contact/2-phase),lift:0,pitch:0};
@@ -40,26 +43,36 @@ function stepAt(phase,along,pace){
  return {x:width*reach,lift:lift*(.35+.65*pace),pitch:lift*(1.38-t)/45};
 }
 
-export function fieldPose(a){
+export function fieldPose(a,height=characterHeight(a)){
+ const unit=height/240;
+ const {kick,load,angle}=recoilPose(a);
  const {phase=0,along=1,pace=1,retreat=0,crouch=a.duck?1:0}=a.motion??{};
  const air=ease((a.air||0)/56),fall=clamp(((a.vy||0)+520)/1040);
  const low=ease(crouch),run=ease(a.run||0),stride=run*(1-air);
- const progress=a.rollTime?clamp(1-a.rollTime/ROLL_DURATION):0;
+ const progress=a.flipTime?clamp(1-a.flipTime/(a.flipDuration||.8)):a.rollTime?clamp(1-a.rollTime/ROLL_DURATION):0;
  const tuck=ease(Math.min(progress,1-progress)/.23);
  const spin=clamp((progress-.11)/.78)*Math.PI*2;
+ // Armed enemies close with the rifle or a front kick. Time full
+ // extension to the same instant the simulation applies contact.
+ const melee=a.melee;
+ const impact=melee?.impact??melee?.duration*.5;
+ const strike=melee?ease(Math.min(melee.time/impact,
+   (melee.duration-melee.time)/(melee.duration-impact))):0;
+ const frontKick=melee?.kind==='kick'?strike:0;
+ const lunge=strike-frontKick;
  const landing=Math.sin((a.landing||0)*Math.PI);
  const bounce=Math.cos((phase-.16)*4*Math.PI);
  const brace=clamp((a.braceTime||0)*5);
  const breathe=Math.sin((a.clock||0)*1.45)*(1-run)*(1-brace)*1.5;
  const hip={
-  x:-8-5*low+stride*1.8*Math.sin(phase*2*Math.PI),
-  y:-109+stride*(2+6*bounce*pace)+low*57+landing*15+air*6+breathe
+  x:-8+20*lunge-8*frontKick-5*low-3*load-1.8*kick+stride*1.8*Math.sin(phase*2*Math.PI),
+  y:-109+6*lunge+stride*(2+6*bounce*pace)+low*57+landing*15+air*6+breathe+3.6*load-.8*kick
  };
  hip.x=mix(hip.x,-40,tuck);
  hip.y=mix(hip.y,-55,tuck);
- const lean=.114+.068*stride+.04*brace+.09*low+.05*landing;
+ const lean=.114+.068*stride+.04*brace+.09*low+.05*landing-.068*kick+.19*lunge-.24*frontKick;
  const legs=[1,-1].map(side=>{
-  const step=stepAt((phase+(side<0?.5:0))%1,along,pace);
+  const step=stepAt((phase+(side<0?.5:0))%1,along,pace,unit);
   const lead=a.motion?.switchLead?side<0:side>0;
   const start={x:hip.x+mix(lead?14:-14,side*8,run),y:hip.y};
   const idle=lead?51:-67;
@@ -73,6 +86,14 @@ export function fieldPose(a){
   x=mix(x,lead?mix(24,49,fall):mix(-73,-48,fall),air);
   lift=mix(lift,lead?mix(32,4,fall):mix(25,40,fall),air);
   pitch=mix(pitch,lead?.22:1.03,air);
+  if(lead&&frontKick){
+   const chamber=ease(frontKick*2.5);
+   x=mix(mix(x,26,chamber),106,ease((frontKick-.4)/.6));
+   lift=mix(lift,47,chamber)+27*frontKick;
+   pitch=mix(pitch,-1.2,frontKick);
+  }else if(frontKick){
+   x=mix(x,-42,frontKick);
+  }
   const ankle={x:mix(x,lead?0:-29,tuck),y:mix(-18-lift,lead?-27:-24,tuck)};
   pitch=mix(pitch,lead?.06:.44,tuck);
   // Two-link inverse kinematics, positive bend points towards the enemy.
@@ -83,13 +104,19 @@ export function fieldPose(a){
   const knee={x:start.x+dx*.5+dy*normal,y:Math.min(-17,start.y+dy*.5-dx*normal)};
   return {start,knee,ankle,pitch};
  });
- return {hip,legs,lean,tuck,spin};
+ return {hip,legs,lean,tuck,spin,angle};
 }
 
 export function fieldSocket(id,a,tip){
  const [,belt]=joints[id];
- const {hip,lean}=fieldPose(a);
- return {reach:(hip.x+tip.x+lean*(belt-tip.y))*unit,rise:(belt-tip.y-hip.y)*unit};
+ const {hip,lean,angle}=fieldPose(a),unit=characterHeight(a)/240;
+ // Apply the exact belt pivot and shoulder lean used by paintRig.
+ const dy=tip.y-belt,dx=tip.x-lean*dy;
+ const cos=Math.cos(angle),sin=Math.sin(angle);
+ const reach=(hip.x+dx*cos-dy*sin)*unit;
+ const rise=-(hip.y+dx*sin+dy*cos)*unit;
+ const carry=(hip.x+(20-lean*dy)*cos-dy*sin)*unit;
+ return {reach,rise,angle,carry,carryRise:rise+(reach-carry)*Math.tan(angle)};
 }
 
 // Cache overlapping pieces once, at source resolution. Rounded cuts keep
@@ -98,41 +125,51 @@ export function makeRig(im,id,guard){
  if(!joints[id])return;
  const [cx,cy,nx,ny,na,fx,fy,fa]=joints[id];
  const scale=im.height/240,w=im.width/scale;
- function part(left,top,right,bottom,mask,source=im){
+ function part(left,top,right,bottom,mask,source=im,outline){
   const canvas=document.createElement('canvas');
   canvas.width=Math.ceil((right-left)*scale);canvas.height=Math.ceil((bottom-top)*scale);
   const c=canvas.getContext('2d');
   c.scale(scale,scale);c.translate(-left,-top);
+  if(outline){c.beginPath();polygon(c,outline);c.clip();}
   c.beginPath();mask(c);c.clip();
   const width=source.width*240/source.height;
   c.drawImage(source,-width/2,0,width,240);
   return {canvas,left,top,width:canvas.width/scale,height:canvas.height/scale};
  }
- const torso=(source,cx,cy)=>part(-120,0,120,cy+14,c=>{
+ const torso=(source,cx,cy)=>part(-120,0,120,hem[id]?196:cy+14,c=>{
+  if(hem[id])return polygon(c,[[-120,0],...hem[id],[120,0]]);
   c.moveTo(-120,0);c.lineTo(120,0);c.lineTo(120,cy-7);
   c.lineTo(cx+28,cy-7);c.quadraticCurveTo(cx,cy+28,cx-30,cy-7);c.lineTo(-120,cy-7);
  },source);
  const body=torso(im,cx,cy);
+ const cape=id===19&&part(-90,37,-9,225,c=>polygon(c,[[-90,37],[-41,37],[-14,103],[-38,151],[-48,192],[-48,222],[-90,222]]));
  const guardX=({duke:-10,scarlett:-9,snake:-12,roadblock:-12,flint:-12,ladyjaye:-13,
    gungho:-7,beachhead:-14,shipwreck:-9,stalker:-13,doc:-4,jinx:-13,sarge:-15})[id];
  const unarmed=guard&&torso(guard,guardX,127);
  const legs=[[fx,fy,fa,1],[nx,ny,na,-1]].map(([x,y,foot,side])=>{
   const hip={x:cx+side*14,y:cy},knee={x,y},ankle={x:foot,y:220};
-  const left=side>0?cx:-w/2,right=side>0?w/2:cx;
+  const split=id===21?5:cx;
+  const left=side>0?split:-w/2,right=side>0?w/2:split;
+  const narrow=id===21||id===16;
+  const radius=narrow?10:17;
   const thigh=part(left,cy-10,right,y+18,c=>{
    c.moveTo(left,cy+5);c.lineTo(hip.x-14,cy-8);c.lineTo(hip.x+14,cy-8);
-   c.lineTo(right,cy+5);c.lineTo(right,y);c.lineTo(left,y);c.closePath();
-   c.moveTo(x+17,y);c.arc(x,y,17,0,Math.PI*2);
-  });
+   c.lineTo(right,cy+5);
+   c.lineTo(Math.min(right,x+radius+4),y);c.lineTo(Math.max(left,x-radius-4),y);c.closePath();
+   c.moveTo(x+radius,y);c.arc(x,y,radius,0,Math.PI*2);
+  },im,trim[id]);
   const shin=part(left,y-14,right,224,c=>{
-   c.rect(left,y-2,right-left,213-y);
+   const r=narrow?11:22;
+   polygon(c,[[x-r,y-2],[x+r,y-2],[foot+r,211],[foot-r,211]]);
    c.moveTo(foot+12,211);c.arc(foot,211,12,0,Math.PI*2);
    c.moveTo(x+14,y);c.arc(x,y,14,0,Math.PI*2);
-  });
-  const boot=side>0&&part(left,206,right,240,c=>c.rect(left,206,right-left,34));
+  },im,trim[id]);
+  const boot=side>0&&part(left,205,right,240,c=>{
+   polygon(c,[[foot-12,205],[foot+11,205],[foot+15,214],[right,224],[right,240],[left,240],[left,220]]);
+  },im,trim[id]);
   return {hip,knee,ankle,thigh,shin,boot};
  });
- return {body,cx,cy,legs,unarmed,guardX};
+ return {body,cx,cy,legs,unarmed,guardX,cape};
 }
 
 function place(c,part,origin){
@@ -145,13 +182,14 @@ function limb(c,part,from,to,start,end){
  c.rotate(-Math.atan2(sy,sx));place(c,part,from);c.restore();
 }
 export function paintRig(c,rig,height,a,unarmed){
- const {hip,lean,legs,spin,tuck}=fieldPose(a);
+ const {hip,lean,legs,spin,tuck,angle}=fieldPose(a,height);
  c.save();c.scale(height/240,height/240);
  if(spin){
   // The tucked shoulders have a larger rolling radius than the shins.
   const support=12*Math.sin(spin)**2+7*Math.sin(spin)-7*Math.max(0,-Math.cos(spin));
-  c.translate(0,-78+support);c.rotate(spin);c.translate(0,78);
+  c.translate(0,-78+(a.flipTime?0:support));c.rotate(spin);c.translate(0,78);
  }
+ if(rig.cape)paintCape(c,rig,hip,a);
  legs.forEach(({start,knee,ankle,pitch},i)=>{
   const art=rig.legs[i];
   c.save();c.translate(ankle.x,ankle.y);c.rotate(pitch);
@@ -159,7 +197,7 @@ export function paintRig(c,rig,height,a,unarmed){
   limb(c,art.shin,art.knee,art.ankle,knee,ankle);
   limb(c,art.thigh,art.hip,art.knee,start,knee);
  });
- c.translate(hip.x,hip.y);c.rotate(tuck*.72);c.transform(1,0,-lean*(1-tuck),1,0,0);
+ c.translate(hip.x,hip.y);c.rotate(tuck*.72+angle);c.transform(1,0,-lean*(1-tuck),1,0,0);
  if(rig.unarmed&&(unarmed||a.rollTime>0))place(c,rig.unarmed,{x:rig.guardX,y:127});
  else place(c,rig.body,{x:rig.cx,y:rig.cy});
  c.restore();

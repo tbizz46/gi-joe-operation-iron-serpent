@@ -1,4 +1,4 @@
-import {drawFieldPose} from './fighting-stance.js';
+import {drawFieldPose,registerFighter} from './fighting-stance.js';
 import {figureCells} from './sprite-cells.js';
 import {assetURL} from './asset-url.js';
 import {projectPoint} from './depth.js';
@@ -7,7 +7,7 @@ import {drawGuard,drawMelee} from './melee-art.js';
 const sheet=new Image();
 sheet.src=assetURL('dojo-fighter.webp');
 let poses;
-export const dojoReady=sheet.decode().then(()=>{poses=figureCells(sheet,4,4,true);});
+export const dojoReady=sheet.decode().then(()=>{poses=figureCells(sheet,4,4,true);registerFighter(poses[0],'dojo');});
 export function drawSmoke(c,cloud,camera){
  const {x,y,scale}=projectPoint(cloud.x,cloud.ground,cloud.ground,camera);
  const t=cloud.age/.85;
@@ -22,7 +22,7 @@ export function drawSmoke(c,cloud,camera){
  c.restore();
 }
 export function drawFighter(c,a,sprite,x,y,h,dir){
- if(a.hero&&!a.melee&&!a.death&&drawFieldPose(c,null,x,y,h,dir,a,false,true))return;
+ if((a.hero||sprite===3||a.dojoGuard)&&!a.melee&&!a.death&&drawFieldPose(c,null,x,y,h,dir,a,false,true))return;
  c.save();c.translate(x,y);c.scale(dir,1);
  const m=a.melee,p=m?Math.min(.999,m.time/m.duration):0;
  const flip=a.flipTime>0||a.rollTime>0;

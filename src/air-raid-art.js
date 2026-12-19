@@ -1,3 +1,4 @@
+import {recoilPose} from './recoil.js';
 import {assetURL} from './asset-url.js';
 import {cleanSprite} from './expanded-art.js';
 import {projectPoint} from './depth.js';
@@ -7,5 +8,8 @@ export const airRaidArtReady=new Promise((resolve,reject)=>{const im=new Image()
 export const airRaidArtStatus=()=>({ready});
 export function drawGlider(c,e,camera,time){
  if(!ready)return;const p=projectPoint(e.x,e.y-55,e.ground,camera),im=frames[Math.floor((e.flightClock||time)*2)%4],w=245*p.scale,h=w*im.height/im.width;
- c.save();const floor=projectPoint(e.x,e.ground,e.ground,camera);c.fillStyle='#0004';c.beginPath();c.ellipse(floor.x,floor.y,85*p.scale,12*p.scale,0,0,Math.PI*2);c.fill();c.translate(p.x,p.y);c.rotate(e.death?.angle??e.bank??0);c.scale(e.dir||1,1);if(e.death)c.globalAlpha=e.death.opacity;if(e.hitTime>.2)c.filter='brightness(2)';c.drawImage(im,-w/2,-h/2,w,h);c.filter='none';drawFlame(c,-w*.34,0,-1,'rifle',time,p.scale*.4);c.restore();
+ c.save();const floor=projectPoint(e.x,e.ground,e.ground,camera);c.fillStyle='#0004';c.beginPath();c.ellipse(floor.x,floor.y,85*p.scale,12*p.scale,0,0,Math.PI*2);c.fill();c.translate(p.x,p.y);c.rotate(e.death?.angle??e.bank??0);c.scale(e.dir||1,1);
+ const {kick,angle}=recoilPose(e);
+ c.translate(-kick*4,0);c.rotate(angle*.5);
+ if(e.death)c.globalAlpha=e.death.opacity;if(e.hitTime>.2)c.filter='brightness(2)';c.drawImage(im,-w/2,-h/2,w,h);c.filter='none';drawFlame(c,-w*.34,0,-1,'rifle',time,p.scale*.4);c.restore();
 }

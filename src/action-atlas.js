@@ -21,6 +21,9 @@ export const actionAtlasReady=Promise.all(Array.from({length:23},(_,i)=>i).map(i
   atlases[index]={frames,referenceHeight:Math.max(...frames.map(f=>f.maxY-f.minY))};resolve();
  };image.src=(index===2||index===5||index>=6)?assetURL(`run${index}.png`):assetURL(`action${index}.png`);
 })));
+export function recordFlip(index,progress){
+ samples[index]={frame:Math.floor(progress*8),flipping:true,calls:(samples[index]?.calls||0)+1};
+}
 export function drawActionPose(ctx,index,x,y,height,dir,motion,flash){
  if(index>=24){
   const flip=(motion.flipTime||0)>0,roll=(motion.rollTime||0)>0;

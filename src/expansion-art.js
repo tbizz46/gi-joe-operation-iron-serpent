@@ -1,3 +1,4 @@
+import {recoilPose} from './recoil.js';
 import {hoverArtReady,drawHoverSmoke,drawTurbineFan} from './hover-propulsion.js';
 export {drawHoverGroundWash} from './hover-propulsion.js';
 import {TOW_OFFSET} from './vehicle-rigs.js';
@@ -52,6 +53,8 @@ export function drawTowRig(c,x,ground,{scale=depthScale(ground),dir=1,time=0,whe
 export function drawChariot(c,e,camera,time){
  if(!art.ready)return;const point=projectPoint(e.x,e.y-(e.hover||75)-70,e.ground,camera),x=point.x,y=point.y,w=385*depthScale(e.ground),h=w*art.chariot.height/art.chariot.width;
  c.save();c.translate(x,y);c.rotate(Math.sin(time*2)*.035);c.scale(e.dir===1?-1:1,1);
+ const recoil=recoilPose(e);
+ c.translate(recoil.kick*6,0);c.rotate(-recoil.angle*.36);
  drawHoverSmoke(c,w,h,time);
  for(const nx of [-.10,.20])drawFlame(c,w*nx,h*.405,1,'rifle',time+nx,.55*point.scale,Math.PI/2);
  if(e.hitTime>.17)c.filter='brightness(1.8)';c.drawImage(art.chariot,-w/2,-h/2,w,h);drawTurbineFan(c,art.chariot,w,h,time);c.filter='none';

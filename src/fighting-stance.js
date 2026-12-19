@@ -78,8 +78,8 @@ export function registerFighter(im,id,guard){
  profiles.set(id,{im,frames:[],reach:socket.x*HERO_HEIGHT,rise:(1-socket.y)*HERO_HEIGHT});
 }
 export function weaponSocket(a){
- const profile=profiles.get(a.hero);
- if(profile?.rig&&!a.rollTime&&!a.mounted)return fieldSocket(a.hero,a,profile.tip);
+ const profile=profiles.get(a.hero??a.sprite);
+ if(profile?.rig&&!a.rollTime&&!a.flipTime&&!a.mounted&&!a.vehicle&&!a.glider&&!a.dojoGuard)return fieldSocket(a.hero??a.sprite,a,profile.tip);
  if(!a.hero||a.duck||a.air>1||a.rollTime||a.mounted)return null;
  if(a.run>.03)return {reach:64,rise:122};
  return profiles.get(a.hero);
@@ -95,11 +95,12 @@ export function drawReadyPose(c,im,height,motion){
 }
 
 export function drawFieldPose(c,im,x,y,height,dir,a,flash,unarmed=false){
- const profile=profiles.get(a.hero);
- if(!profile?.rig||(!unarmed&&profile.im!==im)||a.flipTime||a.aim&&!a.aim.level)return false;
+ const profile=profiles.get(a.hero??(unarmed?'dojo':a.sprite));
+ if(!profile?.rig||(!unarmed&&profile.im!==im)||a.aim&&!a.aim.level)return false;
  c.save();c.translate(x,y);c.scale(dir,1);
  if(flash)c.globalAlpha*=.5;
  if(unarmed&&a.hitTime>.14)c.filter='brightness(2)';
+ else if(unarmed&&a.dojoGuard)c.filter='brightness(.65) sepia(1) hue-rotate(160deg) saturate(2)';
  paintRig(c,profile.rig,height,a,unarmed);
  c.restore();
  return true;

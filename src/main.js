@@ -6,6 +6,8 @@ import {dojoReady,drawFighter,drawSmoke} from './dojo-art.js';
 import {drawVehicleSpecial,specialArtReady} from './special-art.js';
 import {HERO_HP} from './squad-life.js';
 import {instructorReady} from './instructor.js';
+import {hitPose} from './combat-feedback.js';
+import {cobraJoints} from './cobra-rig.js';
 import {loadCastArt} from './cast-art.js';
 import {focusCandidates,cycleFocus,beginOperation,levels,capture,readRecord,recordClear,award,assignments} from './operations.js';
 import {cover,fieldMarker,radar} from './field-art.js';
@@ -398,7 +400,7 @@ function drawGroundActor(member,c){const s=state;
  if(e.death?.wreck){const w=e.death.wreck,p=projectPoint(w.x,w.ground,w.ground,c);ctx.save();ctx.globalAlpha=e.death.opacity;ctx.filter='brightness(.4)';drawLandVehicle(ctx,p.x,p.y,{type:w.type,scale:p.scale,time,crewHero:false});ctx.restore();}
  ctx.save();if(e.death&&e.vehicle)ctx.globalAlpha=e.death.opacity;if(e.cloak>0)ctx.globalAlpha=.22;if(!member.enemy&&s.cloak>0)ctx.globalAlpha=.45;
  if(e.recoveryTime>0){ctx.save();ctx.translate(x,point.y-height*.7);crosses(ctx,1-e.recoveryTime/1.2);ctx.restore();}
- if(!e.hero&&!e.vehicle&&!e.mounted&&!e.glider&&!e.death&&!e.rollTime&&!e.flipTime&&!e.melee&&!e.specialTime&&!e.duck&&!e.air){
+ if(!e.hero&&!cobraJoints[e.sprite]&&!e.vehicle&&!e.mounted&&!e.glider&&!e.death&&!e.rollTime&&!e.flipTime&&!e.melee&&!e.specialTime&&!e.duck&&!e.air){
   // Plant the feet and shift the shoulders forward in the facing direction.
   const lean=member.dir*((e.run>.03?.09:.12)+.009*Math.sin(time*3));
   ctx.transform(1,0,-lean,1,lean*point.y,0);
@@ -408,8 +410,23 @@ function drawGroundActor(member,c){const s=state;
  if(e.mounted&&e.specialTime>0&&!e.death)drawVehicleSpecial(ctx,e,x,point.y,scale);
  if(e.rush||e.tentacleTime>0)drawOrganicAttack(ctx,e,c);
  if(e.warning){const warning=projectPoint(e.warning.x,e.warning.lane,e.warning.lane,c);ctx.strokeStyle='#ff6754';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.strokeRect(warning.x-110*warning.scale,warning.y-30*warning.scale,220*warning.scale,60*warning.scale);ctx.setLineDash([]);ctx.fillStyle='#ffab8c';ctx.font='800 17px "Barlow Condensed"';ctx.textAlign='center';ctx.fillText(e.warning.name,warning.x,warning.y-45*warning.scale);}
- if(!member.enemy&&!e.mounted&&!e.specialTime&&!e.melee&&!e.death&&s.loadouts[e.hero].weapon!=='rifle')drawHeldWeapon(ctx,e,c);
- if(e.muzzleTime>0&&!e.specialTime&&!e.melee&&!e.death&&!e.mounted&&!e.chariot){const kind=e.firingWeapon||'rifle',worldMuzzle=gunMuzzle({...e,dir:member.dir},kind,e.glider?55:e.vehicle?(VEHICLES[e.vehicleType]?.height??125):muzzleHeight(e)),muzzle=projectPoint(worldMuzzle.x,worldMuzzle.y,e.ground,c);drawFlame(ctx,muzzle.x,muzzle.y,member.dir,kind,time,scale,aimPose(e).angle);if(kind==='launcher')drawFlame(ctx,x-member.dir*15*scale,muzzle.y,member.dir,'launcher',time,scale);}
+ // Match the hit reaction on the rifle, its attachments and its flash.
+ ctx.save();
+ if(!e.vehicle&&!e.glider&&!e.mounted&&e.hitTime>0){
+  const hit=hitPose(e,scale);ctx.translate(hit.x,hit.y);
+ }
+ if(!member.enemy&&!e.mounted&&!e.rollTime&&!e.specialTime&&!e.melee&&!e.death&&s.loadouts[e.hero].weapon!=='rifle')drawHeldWeapon(ctx,e,c);
+ if(e.muzzleTime>0&&!e.flipTime&&!e.rollTime&&!e.specialTime&&!e.melee&&!e.death&&!e.mounted&&!e.chariot){
+  const kind=e.firingWeapon||'rifle',socket=weaponSocket(e),angle=socket?.angle??aimPose(e).angle;
+  const gunHeight=e.glider?55:e.vehicle?(VEHICLES[e.vehicleType]?.height??125):muzzleHeight(e);
+  const worldMuzzle=gunMuzzle({...e,dir:member.dir},kind,gunHeight,socket);
+  const muzzle=projectPoint(worldMuzzle.x,worldMuzzle.y,e.ground,c);
+  drawFlame(ctx,muzzle.x,muzzle.y,member.dir,kind,time,scale,angle);
+  if(kind==='launcher'){
+   drawFlame(ctx,muzzle.x-member.dir*120*scale*Math.cos(angle),muzzle.y-120*scale*Math.sin(angle),member.dir,'launcher',time,scale,angle);
+  }
+ }
+ ctx.restore();
  if(member.enemy&&!e.death){
   ctx.fillStyle='#152014';ctx.fillRect(x-32,point.y-height-12,64,4);ctx.fillStyle=e.boss?'#f47553':'#e7bc69';ctx.fillRect(x-32,point.y-height-12,64*e.hp/e.max,4);
   if(e.boss||e.vehicle||e.elite||e.glider){ctx.font='700 13px "Barlow Condensed"';ctx.textAlign='center';ctx.fillStyle='#efebd9';ctx.fillText(e.name,x,point.y-height-22);}
@@ -653,7 +670,9 @@ async function loadItemArt(){
  pickupSprites[2]=launcherSprite('launcher');pickupSprites[4]=launcherSprite('grenade');itemArtReady=true;
 }
 const itemArtworkReady=loadItemArt();
-function drawHeldWeapon(c,actor,camera){const point=projectPoint(actor.x,actor.y-79,actor.ground,camera),scale=point.scale,key=state.loadouts[actor.hero].weapon,art=pickupSprites[WEAPONS[key].art];if(!art)return;c.save();c.translate(point.x+(actor.duck||actor.air?0:actor.dir*9),point.y);c.scale(actor.dir*scale,scale);c.rotate(aimPose(actor).angle);c.translate(0,79-(weaponSocket(actor)?.rise??muzzleHeight(actor)));
+function drawHeldWeapon(c,actor,camera){const point=projectPoint(actor.x,actor.y-79,actor.ground,camera),scale=point.scale,key=state.loadouts[actor.hero].weapon,art=pickupSprites[WEAPONS[key].art];if(!art)return;const socket=weaponSocket(actor);
+ c.save();c.translate(point.x+actor.dir*(socket?.carry??9),point.y+79-(socket?.carryRise??muzzleHeight(actor)));
+ c.scale(actor.dir*scale,scale);c.rotate(socket?.angle??aimPose(actor).angle);
  if(key==='launcher'||key==='grenade'){if(key==='grenade')c.scale(.75,.75);drawLauncher(c,key);}else c.drawImage(art,4,-7,key==='minigun'?90:100,25);c.restore();}
 // The supplied theme stays local to this browser; no third-party download is used.
 $('music-open').onclick=()=>openOverlay('music-modal');$('music-close').onclick=()=>closeOverlay();
@@ -672,6 +691,7 @@ function updateDeployStatus(){
 }
 Promise.all([characterArtworkReady,expandedArtworkReady,loadCastArt(),instructorReady,meleeArtReady]).then(([, , cast,instructor])=>{
  Object.assign(images,cast);
+ for(const id of Object.keys(cobraJoints))if(id!=='dojo')registerFighter(cast['a'+id],Number(id));
  for(const h of ROSTER)registerFighter(images['a'+h.sprite],h.id,h.sprite===34?instructor.fight[0]:guardFrame(h.sprite));
  refreshSquadUI();if(!$('squad-modal').classList.contains('hidden'))renderRoster();
 }).catch(()=>{});

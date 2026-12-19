@@ -39,6 +39,9 @@ export function registerRunFrames(index,canvases){
  });
  atlases[index]={frames,height:Math.max(...frames.map(f=>f.maxY-f.minY))};
 }
+export function recordStride(index,phase){
+ samples[index]={frame:Math.floor(phase*8)%8,calls:(samples[index]?.calls||0)+1};
+}
 export function drawRunPose(ctx,index,x,y,height,dir,motion,flash=false,opacity=1){
  const atlas=atlases[index];if(!atlas)return false;
  let frame;

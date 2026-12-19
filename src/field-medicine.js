@@ -5,7 +5,7 @@ export function markFallen(a){a.rescue={x:a.x,ground:a.ground,progress:0,rescuer
 export function reviveTarget(s){return s.squad.filter(a=>!isAlive(a)&&a.rescue&&Math.abs(a.rescue.x-s.x)<90&&Math.abs(a.rescue.ground-s.ground)<38).sort((a,b)=>Math.abs(a.rescue.x-s.x)-Math.abs(b.rescue.x-s.x))[0]||null;}
 export function reviveOperative(a,s){
  if(isAlive(a)||!a.rescue||!isAlive(s))return false;const {x,ground}=a.rescue;
- Object.assign(a,{hp:REVIVE_HP,dead:false,death:null,hidden:false,rescue:null,x,y:ground,ground,vy:0,air:0,damage:1.5,invulnerable:false,poison:0,poisonClock:0,rollTime:0,rollCooldown:0,rollDelay:-1,jumpDelay:-1,duck:false,aim:null,flipTime:0,melee:null,meleeCooldown:0,run:0,hitTime:0,muzzleTime:0});
+ Object.assign(a,{hp:REVIVE_HP,dead:false,death:null,hidden:false,rescue:null,x,y:ground,ground,vy:0,air:0,damage:1.5,invulnerable:false,poison:0,poisonClock:0,rollTime:0,rollCooldown:0,rollDelay:-1,jumpDelay:-1,duck:false,aim:null,flipTime:0,melee:null,meleeCooldown:0,run:0,motion:null,landing:0,hitTime:0,muzzleTime:0,braceTime:0,recoilTime:0});
  if(s.mounted&&s.convoy?.phase==='driving'){a.mounted=true;a.vehicle=true;const l=s.loadouts[a.hero];l.vehicleHP=Math.max(100,l.vehicleHP||0);}else{a.mounted=false;a.vehicle=false;}
  s.revives=(s.revives||0)+1;return true;
 }
