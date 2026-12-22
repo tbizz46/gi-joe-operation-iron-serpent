@@ -1,3 +1,4 @@
+import {recruits} from './recruits.js';
 export const ROSTER=[
  {id:'duke',name:'Duke',sprite:0,role:'Squad leader',special:'Rally',detail:'Double squad damage for 8 seconds.',cooldown:14,color:'#b4fa36'},
  {id:'scarlett',name:'Scarlett',sprite:1,role:'Intelligence',special:'Explosive bolt',detail:'Fire an explosive bolt straight along your lane.',cooldown:10,color:'#ffbd56'},
@@ -12,6 +13,7 @@ export const ROSTER=[
  {id:'doc',name:'Doc',sprite:13,role:'Combat medic',special:'Field medic',detail:'Restore 65 HP to each surviving Joe and clear venom.',cooldown:20,color:'#ff8888'},
  {id:'jinx',name:'Jinx',sprite:14,role:'Ninja',special:'Whirlwind',detail:'Spin through nearby enemies and deflect incoming shots.',cooldown:11,color:'#ff78b2'},
  {id:'sarge',name:'Sergeant Slaughter',sprite:34,role:'Drill instructor',special:'Hold the line',detail:'Shield the squad for 5 seconds and stun nearby foes for 3 seconds.',cooldown:16,color:'#ffb451'},
+ ...recruits,
 ];
 export const DEFAULT_SQUAD=['duke','scarlett','snake'];
 export const hero=id=>ROSTER.find(h=>h.id===id)||ROSTER[0];

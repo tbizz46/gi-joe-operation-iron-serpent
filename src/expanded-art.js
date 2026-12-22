@@ -29,6 +29,6 @@ export function portraitURL(sprite){if(!sprite?.getContext)return '';if(!portrai
  const c=document.createElement('canvas');c.width=160;c.height=160;const ctx=c.getContext('2d');
  // Find the opaque head pixels to center portraits across different atlas sizes.
  const sc=sprite.getContext('2d'),p=sc.getImageData(0,0,sprite.width,sprite.height);let minY=sprite.height,minX=sprite.width,maxX=0;
- for(let y=0;y<sprite.height*.26;y++)for(let x=0;x<sprite.width;x++)if(p.data[(y*sprite.width+x)*4+3]>220){minY=Math.min(minY,y);minX=Math.min(minX,x);maxX=Math.max(maxX,x);}
- const size=sprite.height*.28;ctx.drawImage(sprite,(minX+maxX)/2-size*.5,Math.max(0,minY-5),size,size,0,0,160,160);portraits.set(sprite,c.toDataURL());
+ for(let y=0;y<Math.min(sprite.height*.16,minY+sprite.height*.07);y++)for(let x=0;x<sprite.width;x++)if(p.data[(y*sprite.width+x)*4+3]>220){minY=Math.min(minY,y);minX=Math.min(minX,x);maxX=Math.max(maxX,x);}
+ const size=sprite.height*.31;ctx.drawImage(sprite,(minX+maxX)/2-size*.5,Math.max(0,minY-5),size,size,0,0,160,160);portraits.set(sprite,c.toDataURL());
  }return portraits.get(sprite);}

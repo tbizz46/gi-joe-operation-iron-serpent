@@ -177,7 +177,7 @@ export function fieldPose(a,height=characterHeight(a)){
 }
 
 export function fieldSocket(id,a,tip){
- const [,belt]=joints[id];
+ const belt=joints[id]?.[1]??120;
  const {hip,lean,angle}=fieldPose(a),unit=characterHeight(a)/240;
  // Apply the exact belt pivot and shoulder lean used by paintRig.
  const dy=tip.y-belt,dx=tip.x-lean*dy;

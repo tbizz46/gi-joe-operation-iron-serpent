@@ -4,7 +4,7 @@
 
 A fan-made game by **Terence Boyce** · **Codex assisted**.
 
-Play the eleven-mission campaign [with one Joe](https://tbizz46.github.io/gi-joe-operation-iron-serpent/?mode=solo) or choose a squad of three from 13 operatives. Collect weapons and supplies, face Storm Shadow in the moonlit dojo, fly the Tomahawk and fight through Cobra-La to Serpentor’s Air Chariot.
+Play the eleven-mission campaign [with one Joe](https://tbizz46.github.io/gi-joe-operation-iron-serpent/?mode=solo) or choose a squad of three from 28 operatives. Collect weapons and supplies, face Storm Shadow in the moonlit dojo, fly the Tomahawk and fight through Cobra-La to Serpentor’s Air Chariot.
 
 ## Run
 
@@ -47,6 +47,21 @@ Campaign selection can start any mission. The selected roster persists in this b
 | Doc | Field Medic | Restore up to 65 health and clear venom |
 | Jinx | Whirlwind | Nearby damage, shot deflection and brief protection |
 | Sergeant Slaughter | Hold the Line | Five seconds of protection and a three-second stun |
+| Lt. Falcon | Cover fire | Shield the team for 3 seconds and replenish rifle ammo. |
+| Chuckles | Missile toss | Throw a heavy missile down your lane. |
+| Big Lob | Three pointer | Lob a grenade at the nearest enemy. |
+| Tunnel Rat | Tunnel ambush | Disappear for 3 seconds and hit the closest foe. |
+| Law & Order | Sic ’em | Send Order down your lane to tackle and stun the first enemy. |
+| Quick Kick | Flying kick | Dash forward and strike a line of enemies. |
+| Alpine | Grapple | Pull the nearest foot soldier close and stun them. |
+| Bazooka | Double salvo | Launch two rockets. |
+| Mercer | Defector | Clear incoming fire and strike enemies in front of you. |
+| Taurus | Shockwave | Knock back and stun nearby enemies for 3 seconds. |
+| Red Dog | Blitz | Charge into the fight with a 3-second shield. |
+| Rock ’n Roll | Suppress | Resupply the squad and stun nearby enemies. |
+| Lifeline | First aid | Restore up to 55 HP per teammate and grant a brief shield. |
+| Iceberg | Whiteout | Slow enemy movement and fire for 8 seconds. |
+| General Hawk | Air support | Strike around the nearest enemy. |
 
 All 13 have independent cooldowns. New painted full-body run atlases preserve the reference run cadence. The original squad has dedicated action sheets; additional operatives use compact poses and whole-body somersaults. On-foot soldiers automatically face the nearest live enemy while strafing or retreating. The aircraft renders the actual selected crew.
 
@@ -241,7 +256,7 @@ Painted wheel hubs and tank rollers spin with actual vehicle displacement, inclu
 
 The sprite renderer supports bending a continuous textured mesh through the waist for custom poses. The feet retain their authored geometry. Retreat reverses the full-body run cadence; it never mirrors only the legs. Facing changes apply to the entire connected sprite. The small mesh cache stores native-resolution poses and preserves shared edges to prevent waist gaps.
 
-All 13 operatives have separate painted seated-driver and motorcycle-rider artwork. VAMP and A.W.E. drivers sit behind the body panels, MOBAT commanders emerge through the turret hatch, and RAM riders lean toward the handlebars with bent knees and boots at footrests. Crew share the vehicle’s complete facing, depth and suspension transform. The Tomahawk also uses seated crew poses in its cabin. New crew artwork participates in the existing loading/retry gate.
+All 28 operatives can drive and ride. The original 13 have dedicated crew paintings. The 15 new recruits use their cartoon poses cropped to each seat. VAMP and A.W.E. drivers sit behind the body panels, MOBAT commanders emerge through the turret hatch, and RAM riders lean toward the handlebars with bent knees and boots at footrests. Crew share the vehicle’s complete facing, depth and suspension transform. The Tomahawk also uses seated crew poses in its cabin. New crew artwork participates in the existing loading/retry gate.
 
 The tiled floor moves at the same speed as grounded objects. High-quality image smoothing preserves the painted presentation.
 

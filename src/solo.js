@@ -1,3 +1,4 @@
+import {recruits} from './recruits.js';
 import {DOJO} from './ninja.js';
 import {GUARD_GAP} from './dojo-contact.js';
 import {startRoll,isRolling} from './movement.js';
@@ -14,6 +15,7 @@ export const soloMoves=[
 // Each sequence uses the actual punch and kick contact frames. Rates are
 // relative to the standard melee animations. The last blow is the finisher.
 export const combos={
+ ...Object.fromEntries(recruits.map(h=>[h.id,{name:h.combo,pattern:h.pattern,rate:.46*h.pattern.length}])),
  duke:     {name:'One-two kick', pattern:'ppk',rate:1.45},
  scarlett: {name:'Cross step',   pattern:'pkpk',rate:1.9},
  snake:    {name:'Silent rush',  pattern:'kppk',rate:2},

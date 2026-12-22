@@ -96,7 +96,7 @@ test('solo starts with infantry, limits patrol count and keeps bosses out of reg
  }
 });
 
-test('all 13 solo combos strike on the animation beats, stun and respect lane, facing and cooldown',()=>{
+test('all 28 solo combos strike on the animation beats, stun and respect lane, facing and cooldown',()=>{
  assert.equal(new Set(Object.values(combos).map(a=>a.pattern)).size,ROSTER.length);
  for(const {id} of ROSTER)for(const dir of [-1,1]){
   const s={...player(),hero:id,worldWidth:2000,dir};

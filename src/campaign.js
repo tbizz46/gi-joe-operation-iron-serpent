@@ -56,3 +56,21 @@ export function createEnemies(stage){
   return [shadow,...guards];
  }
  return addGliderSquad(reinforceCommanders(authoredEnemies(stage)),stage).map(equipVehicle);}
+
+// Cast the closest available infantry slots after the Solo wave reduction.
+// Keep authored wave counts, objectives, boss escorts and vehicle crews intact.
+const guestCast={
+ 2:[[925,50,'DR. MINDBENDER']],
+ 3:[[2700,51,'COBRA COMMANDER']],
+ 4:[[1300,47,'ZANDAR'],[1950,48,'ZARANA'],[2730,49,'MONKEYWRENCH']],
+ 8:[[2830,23,'GOLOBULUS'],...[1270,1920,2440].map(x=>[x,52,'COBRA-LA SENTRY'])]
+};
+export function castEnemies(enemies,stage){
+ const slots=enemies.filter(e=>!e.boss&&!e.bodyguard&&!e.vehicle&&!e.glider);
+ for(const [mark,sprite,name] of guestCast[stage]||[]){
+  if(!slots.length)break;
+  slots.sort((a,b)=>Math.abs(a.x-mark)-Math.abs(b.x-mark));
+  const e=slots.shift(),hp=Math.max(e.hp,sprite===23?380:170);
+  Object.assign(e,{name,sprite,hp,max:hp,elite:true});
+ }
+}

@@ -1,3 +1,4 @@
+import {recruits} from './recruits.js';
 import {gunMuzzle,registerShot} from './combat-feedback.js';
 import {updateCobraLaBoss} from './cobra-la-combat.js';
 import {HERO_HP,livingCrew} from './squad-life.js';
@@ -5,6 +6,7 @@ import {hero} from './roster.js';
 export const SPECIAL_DURATION=1.2;
 // Seconds from the first pose to the contact or release frame.
 export const contact = {
+ ...Object.fromEntries(recruits.map(h=>[h.id,h.id==='chuckles'?.5:.4])),
  duke:.38, scarlett:.43, snake:.26, roadblock:.28, flint:.48, ladyjaye:.48,
  gungho:.5, beachhead:.38, shipwreck:.48, stalker:.3, doc:.55, jinx:.30, sarge:.47
 };
@@ -34,7 +36,45 @@ export function advanceSpecial(state,actor,dt,hooks){
  const guard=seconds=>state.shield=Math.max(state.shield||0,seconds);
  const blast=(x,ground,damage,radius,life)=>state.charges.push({x,ground,y:ground,life,max:life,damage,radius,enemy:false});
  hooks.effect(actor.x,actor.y-70,def.color,10);
+ const dir=actor.dir||1;
+ const resupply=rounds=>{
+  for(const {ammo} of Object.values(state.loadouts))ammo.rifle=Math.min(600,ammo.rifle+rounds);
+ };
+ const launch=(weapon,height,speed,damage,blastRadius=0)=>state.shots.push({
+  x:actor.x+dir*34,y:actor.y-height,lane:actor.ground,vx:dir*speed,vy:0,vlane:0,
+  life:1.65,enemy:false,weapon,damage,blastRadius,rocket:weapon==='launcher'
+ });
  switch(def.id){
+  case 'falcon':guard(3);resupply(120);break;
+  case 'chuckles':launch('toss',125,690,500,205);break;
+  case 'biglob':blast(target?.x??actor.x+dir*260,target?.ground??actor.ground,390,220,.38);break;
+  case 'tunnelrat':state.cloak=3;if(target)damage([target],400);break;
+  case 'law':launch('order',44,660,335);break;
+  case 'quickkick':
+  case 'reddog':
+   guard(def.id==='reddog'?3:1.5);
+   damage(near.filter(e=>(e.x-actor.x)*dir>=0&&Math.abs(e.ground-actor.ground)<95),310);
+   actor.x=Math.min(state.worldWidth-130,Math.max(100,actor.x+dir*320));break;
+  case 'alpine':{
+   const foot=enemies.find(e=>!e.boss&&!e.vehicle&&!e.glider&&!e.bodyguard);
+   if(foot){foot.x=actor.x+dir*85;foot.y+=actor.ground-foot.ground;foot.ground=actor.ground;foot.stun=3;damage([foot],240);}
+   else if(target)damage([target],280);
+   break;
+  }
+  case 'bazooka':launch('launcher',85,760,275,165);launch('launcher',115,940,275,165);break;
+  case 'mercer':state.shots=state.shots.filter(b=>!b.enemy);damage(near.filter(e=>(e.x-actor.x)*dir>=0),320);break;
+  case 'taurus':
+   stun(3);damage(near,200);
+   for(const e of near)if(!e.boss&&!e.vehicle)e.x=Math.max(80,Math.min(state.worldWidth-80,e.x+Math.sign(e.x-actor.x)*160));
+   break;
+  case 'rockroll':resupply(180);stun(3);damage(near,130);break;
+  case 'lifeline':
+   for(const m of livingCrew(state))m.hp=Math.min(HERO_HP,m.hp+55);
+   guard(2);break;
+  case 'iceberg':state.recon=8;break;
+  case 'hawk':
+   for(let i=-1;i<=1;i++)blast((target?.x??actor.x+dir*350)+i*140,target?.ground??actor.ground,230,195,.4+i*.14);
+   break;
   case 'sarge':
    guard(5);stun(3);break;
   case 'duke':
