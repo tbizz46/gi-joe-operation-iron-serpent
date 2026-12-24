@@ -6,8 +6,8 @@ import {createHash} from 'node:crypto';
 const build = new URL('../public/play/Build/', import.meta.url);
 mkdirSync(build,{recursive:true});
 const exports = [
-  ['data',17,'368eb6193db44f5f1c2c18a22e4e44f3cafb1242558d217cc3a1021e7b32e22c'],
-  ['wasm',2,'85fdd2f6ffe2687cc38613b4e335a2ca352c1b2768251b6c4ea7ba96bac53180']
+  ['data',17,'a68d1194d8c9f45a22a3a24b0caa96d0ae648f2f522702d429e96e60d8ad3dbe'],
+  ['wasm',2,'d1bc2e56c414a522735aceb464e5e3c8ef4fdfc4100cf687b070a093d88c466b']
 ];
 for (const [kind,count,digest] of exports) {
   const parts = Array.from({length:count},(_,i) =>
