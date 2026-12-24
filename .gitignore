@@ -6,3 +6,7 @@ dist/
 .DS_Store
 playwright-report/
 test-results/
+
+# Reassembled by tools/prepare-unity.mjs
+/public/play/Build/Serpent.data.unityweb
+/public/play/Build/Serpent.wasm.unityweb

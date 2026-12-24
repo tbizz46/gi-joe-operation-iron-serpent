@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="foundry.webp">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08141d">
+<title>Iron Serpent • 12-mission edition | Terence Boyce</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#071118;color:#e7eff2;font:600 14px/1.4 system-ui,sans-serif}
+main{width:min(100%,calc((100dvh - 118px)*1.8),1600px);min-width:min(720px,100%);margin:auto}
+header,footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px 16px}
+header{border-bottom:3px solid #ffbd48}strong{font:italic 900 21px Arial,sans-serif;letter-spacing:-.6px}
+strong span,b{color:#ffbd48}a{color:#99dbde;text-decoration:none}a:hover{text-decoration:underline}header a{margin-left:auto}
+button{font:inherit;color:inherit;background:#163244;border:1px solid #527181;padding:6px 13px;cursor:pointer}
+button:hover,button:focus-visible{color:#071118;background:#ffc356}
+section{aspect-ratio:1.8;position:relative;background:#020609;overflow:hidden}
+canvas{display:block;width:100%;height:100%;outline:none}section:fullscreen{width:100vw;height:100vh}
+#screen{position:absolute;inset:0;display:grid;align-content:center;padding:7%;background:linear-gradient(90deg,#05101af7 0%,#071019cf 40%,#07101933 95%),url(foundry.webp) center/cover}
+#screen[hidden]{display:none}h1{font:italic 900 clamp(24px,5vw,72px)/1 Arial,sans-serif;margin:12px 0;letter-spacing:-.04em}
+p{margin:6px 0 16px;max-width:490px}progress{width:min(90%,390px);accent-color:#ffbd48}
+footer{color:#abbdc5;font-size:13px}kbd{color:white;font:700 14px monospace}
+@media(max-width:720px){header,footer{gap:8px;font-size:12px}strong{font-size:16px}#screen{font-size:12px;padding:4%}h1{margin:5px 0}p{margin:0 0 6px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>G.I. JOE <span>//</span> IRON SERPENT</strong><a href="../">Classic &amp; touch controls</a><button id="expand" type="button">Fullscreen</button></header>
+<section id="stage">
+<canvas id="game" width="1440" height="800" tabindex="0" aria-label="Operation Iron Serpent, 12 missions"></canvas>
+<div id="screen">
+<b>12 MISSIONS &nbsp; / &nbsp; 28 OPERATIVES</b>
+<h1>OPERATION<br>IRON SERPENT</h1>
+<p id="message" role="status">Loading game…</p>
+<progress max="1" value="0" aria-label="Download progress"></progress>
+</div>
+</section>
+<footer><span><kbd>WASD</kbd> Move</span><span><kbd>J / K</kbd> Attack</span><span><kbd>Q / Z</kbd> Specials</span><span><kbd>Tab</kbd> Vehicle</span><span><kbd>E</kbd> Board</span><span><kbd>Esc</kbd> Pause</span><span>Desktop keyboard recommended</span></footer>
+</main>
+<script>
+const canvas=document.querySelector('#game'),cover=document.querySelector('#screen'),message=document.querySelector('#message'),meter=document.querySelector('progress');
+document.querySelector('#expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('#stage').requestFullscreen();
+function failed(e){
+ console.error(e);cover.hidden=false;meter.hidden=true;
+ message.textContent='The game could not start. Try a desktop browser with WebGL 2, or open the classic game above.';
+}
+const loader=document.createElement('script');
+loader.src='Build/Serpent.loader.js';
+loader.onerror=failed;
+loader.onload=()=>createUnityInstance(canvas,{
+ dataUrl:'Build/Serpent.data.unityweb',frameworkUrl:'Build/Serpent.framework.js.unityweb',codeUrl:'Build/Serpent.wasm.unityweb',
+ companyName:'Terence Boyce', productName:'Operation Iron Serpent',productVersion:'0.3.0',devicePixelRatio:1,
+ showBanner:(text,type)=>type==='error'?failed(text):console.warn(text)
+},p=>{meter.value=p;message.textContent=p>=.9?'Starting campaign…':'Loading game • '+Math.round(p*100)+'%'}).then(()=>{cover.hidden=true;canvas.focus()}).catch(failed);
+if(document.createElement('canvas').getContext('webgl2'))document.body.appendChild(loader);else failed('WebGL 2 unavailable');
+</script>
+</body>
+</html>

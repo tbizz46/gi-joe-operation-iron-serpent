@@ -4,6 +4,10 @@
 
 A fan-made game by **Terence Boyce** · **Codex assisted**.
 
+[Play the new 12-mission edition](https://tbizz46.github.io/gi-joe-operation-iron-serpent/play/) on desktop. Use Q and Z for specials and Tab to switch vehicles. Mission 07B is Commander’s Foundry. The Unity edition has its own saves. Use the classic version below for touch controls and previous browser progress.
+
+## Classic edition
+
 Play the eleven-mission campaign [with one Joe](https://tbizz46.github.io/gi-joe-operation-iron-serpent/?mode=solo) or choose a squad of three from 28 operatives. Collect weapons and supplies, face Storm Shadow in the moonlit dojo, fly the Tomahawk and fight through Cobra-La to Serpentor’s Air Chariot.
 
 ## Run
@@ -300,3 +304,7 @@ Regular patrols attack in groups of one or two. Commanders join after patrols cl
 Line up in the opponent’s lane before pressing **X**. The strikes carry you forward and the last hit stuns. Each hero has a different sequence. Duke opens with two punches and finishes with a kick. Jinx kicks, punches and kicks twice. The VAMP’s **J** cannon fires high and its **K** rockets travel low. Mission objectives shorten each ground cooldown by five seconds.
 
 Run `npm run test:solo` with the development server active to test desktop and touch deployment, the combo, vehicle and aircraft powers, and the switch back to a squad.
+
+## Unity web release
+
+The /play/ directory runs the compiled WebGL edition. The dev and build scripts run tools/prepare-unity.mjs before Vite starts. That script verifies and joins the 2 MiB data and WebAssembly parts in web-release/. For future exports, replace the parts, loader, framework and checksums together. Leave gzip decompression fallback enabled for static hosting.
