@@ -45,10 +45,10 @@ function failed(e){
  message.textContent='The game could not start. Try a desktop browser with WebGL 2, or open the classic game above.';
 }
 const loader=document.createElement('script');
-loader.src='Build/Serpent.loader.js?v=scene1';
+loader.src='Build/Serpent.loader.js?v=tracer1';
 loader.onerror=failed;
 loader.onload=()=>createUnityInstance(canvas,{
- dataUrl:'Build/Serpent.data.unityweb?v=scene1',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=scene1',codeUrl:'Build/Serpent.wasm.unityweb?v=scene1',
+ dataUrl:'Build/Serpent.data.unityweb?v=tracer1',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=tracer1',codeUrl:'Build/Serpent.wasm.unityweb?v=tracer1',
  companyName:'Terence Boyce', productName:'Operation Iron Serpent',productVersion:'0.3.0',devicePixelRatio:1,
  showBanner:(text,type)=>type==='error'?failed(text):console.warn(text)
 },p=>{meter.value=p;message.textContent=p>=.9?'Starting campaign…':'Loading game • '+Math.round(p*100)+'%'}).then(()=>{cover.hidden=true;canvas.focus()}).catch(failed);
