@@ -35,7 +35,7 @@ footer{color:#abbdc5;font-size:13px}kbd{color:white;font:700 14px monospace}
 <progress max="1" value="0" aria-label="Download progress"></progress>
 </div>
 </section>
-<footer><span><kbd>WASD</kbd> Move</span><span><kbd>J / K</kbd> Attack</span><span><kbd>Q / Z</kbd> Specials</span><span><kbd>Tab</kbd> Vehicle</span><span><kbd>E</kbd> Board</span><span><kbd>Esc</kbd> Pause</span><span>Desktop keyboard recommended</span></footer>
+<footer><span><kbd>WASD</kbd> Move</span><span><kbd>J / K</kbd> Attack</span><span><kbd>Q / Z</kbd> Specials</span><span><kbd>1 / 2</kbd> Call assists</span><span><kbd>Tab</kbd> Vehicle</span><span><kbd>E</kbd> Board</span><span><kbd>Esc</kbd> Pause</span><span>Desktop keyboard recommended</span></footer>
 </main>
 <script>
 const canvas=document.querySelector('#game'),cover=document.querySelector('#screen'),message=document.querySelector('#message'),meter=document.querySelector('progress');
@@ -45,10 +45,10 @@ function failed(e){
  message.textContent='The game could not start. Try a desktop browser with WebGL 2, or open the classic game above.';
 }
 const loader=document.createElement('script');
-loader.src='Build/Serpent.loader.js?v=solo1';
+loader.src='Build/Serpent.loader.js?v=assist1';
 loader.onerror=failed;
 loader.onload=()=>createUnityInstance(canvas,{
- dataUrl:'Build/Serpent.data.unityweb?v=solo1',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=solo1',codeUrl:'Build/Serpent.wasm.unityweb?v=solo1',
+ dataUrl:'Build/Serpent.data.unityweb?v=assist1',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=assist1',codeUrl:'Build/Serpent.wasm.unityweb?v=assist1',
  companyName:'Terence Boyce', productName:'Operation Iron Serpent',productVersion:'0.3.0',devicePixelRatio:1,
  showBanner:(text,type)=>type==='error'?failed(text):console.warn(text)
 },p=>{meter.value=p;message.textContent=p>=.9?'Starting campaign…':'Loading game • '+Math.round(p*100)+'%'}).then(()=>{cover.hidden=true;canvas.focus()}).catch(failed);
