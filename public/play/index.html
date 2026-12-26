@@ -22,11 +22,25 @@ p{margin:6px 0 16px;max-width:490px}progress{width:min(90%,390px);accent-color:#
 footer{justify-content:center;gap:10px 20px;color:#d5e3ea;font-size:16px}
 footer span{white-space:nowrap}kbd{display:inline-block;color:#ffcf69;font:700 16px monospace;background:#122533;border:1px solid #446075;border-bottom-width:3px;border-radius:4px;padding:2px 6px}
 @media(max-width:720px){header,footer{gap:8px;font-size:14px}kbd{font-size:14px}strong{font-size:16px}#screen{font-size:12px;padding:4%}h1{margin:5px 0}p{margin:0 0 6px}}
+#pad{display:none;gap:5px;grid-template-columns:repeat(10,1fr);padding:6px;background:#071118;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad button{padding:0;min-height:42px;font-size:clamp(11px,1.55vw,16px);touch-action:none}
+#pad button.held{background:#ffbd48;color:#071118}
+#pad button[data-key="J"],#pad button[data-key="U"]{border-color:#ffbd48}
+#playfield:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#020609}
+#playfield:fullscreen section{width:100%;flex:1;min-height:0;aspect-ratio:auto}
+@media(any-pointer:coarse){
+ main{width:100%}header,footer{display:none}#pad{display:grid}
+ section{max-height:calc(100dvh - 150px)}#playfield{min-height:100dvh}
+}
+@media(any-pointer:coarse) and (max-width:640px){
+ #pad{grid-template-columns:repeat(5,1fr)}section{max-height:none}
+}
 </style>
 </head>
 <body>
 <main>
 <header><strong>G.I. JOE <span>//</span> IRON SERPENT</strong><a href="../">Classic &amp; touch controls</a><button id="expand" type="button">Fullscreen</button></header>
+<div id="playfield">
 <section id="stage">
 <canvas id="game" width="1440" height="800" tabindex="0" aria-label="Operation Iron Serpent, 12 missions"></canvas>
 <div id="screen">
@@ -36,23 +50,54 @@ footer span{white-space:nowrap}kbd{display:inline-block;color:#ffcf69;font:700 1
 <progress max="1" value="0" aria-label="Download progress"></progress>
 </div>
 </section>
-<footer><span><kbd>WASD</kbd> Move</span><span><kbd>J / K</kbd> Attack</span><span><kbd>Q / Z</kbd> Specials</span><span><kbd>1 / 2</kbd> Call assists</span><span><kbd>Tab</kbd> Vehicle</span><span><kbd>E</kbd> Board</span><span><kbd>Esc</kbd> Pause</span><span><kbd>B</kbd> Swap weapon</span><span><kbd>Enter</kbd> Skip cutscene</span><span><kbd>I</kbd> Toggle cutscenes</span></footer>
+<nav id="pad" aria-label="Touch controls"></nav></div>
+<footer><span><kbd>WASD</kbd> Move</span><span><kbd>J / K</kbd> Attack</span><span><kbd>Q / Z</kbd> Specials</span><span><kbd>1 / 2</kbd> Suppress / shield</span><span><kbd>U / Y</kbd> Take / pickup mode</span><span><kbd>H</kbd> Field guide</span><span><kbd>Tab</kbd> Vehicle</span><span><kbd>E</kbd> Board</span><span><kbd>Esc</kbd> Pause</span><span><kbd>B</kbd> Swap weapon</span><span><kbd>Enter</kbd> Skip cutscene</span><span><kbd>I</kbd> Scenes</span><span><kbd>O</kbd> Repeat length</span></footer>
 </main>
 <script>
 const canvas=document.querySelector('#game'),cover=document.querySelector('#screen'),message=document.querySelector('#message'),meter=document.querySelector('progress');
-document.querySelector('#expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('#stage').requestFullscreen();
+document.querySelector('#expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('#playfield').requestFullscreen();
 function failed(e){
  console.error(e);cover.hidden=false;meter.hidden=true;
  message.textContent='The game could not start. Try a desktop browser with WebGL 2, or open the classic game above.';
 }
+function setupPad(game){
+ const pad=document.querySelector('#pad');
+ const send=value=>game.SendMessage('Iron Serpent','TouchKey',value);
+ const controls=[
+  ['LeftArrow','←'],['UpArrow','↑'],['DownArrow','↓'],['RightArrow','→'],['L','Roll'],
+  ['J','Attack'],['K','Bomb'],['U','Take'],['B','Swap'],['Y','Mode'],
+  ['Alpha1','Suppress'],['Alpha2','Shield'],['Q','Special'],['Z','Skill'],['Space','Flip'],
+  ['R','Drive'],['T','Heal'],['X','Combo'],['E','Board'],['Tab','Vehicle'],
+  ['F','Melee'],['V','Kick'],['C','Duck'],['N','Smoke'],['H','Guide'],
+  ['I','Scenes'],['O','Repeats'],['Return','Enter'],['Escape','Pause'],['Full','Full']
+ ];
+ const active=new Map();
+ function release(id){
+  const b=active.get(id);
+  if(!b)return;
+  active.delete(id);
+  if(![...active.values()].includes(b)){b.classList.remove('held');send('-'+b.dataset.key)}
+ }
+ for(const [key,label] of controls){
+  const b=document.createElement('button');
+  b.textContent=label;b.dataset.key=key;pad.append(b);
+  if(key==='Full'){b.onclick=()=>document.querySelector('#expand').click();continue}
+  b.onpointerdown=e=>{
+   e.preventDefault();canvas.focus({preventScroll:true});b.setPointerCapture(e.pointerId);
+   active.set(e.pointerId,b);b.classList.add('held');send('+'+key);
+  };
+  b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>release(e.pointerId);
+ }
+ window.addEventListener('blur',()=>{for(const id of active.keys())release(id);send('clear')});
+}
 const loader=document.createElement('script');
-loader.src='Build/Serpent.loader.js?v=2e35b0a2cf37';
+loader.src='Build/Serpent.loader.js?v=10ab167b5003';
 loader.onerror=failed;
 loader.onload=()=>createUnityInstance(canvas,{
- dataUrl:'Build/Serpent.data.unityweb?v=2e35b0a2cf37',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=2e35b0a2cf37',codeUrl:'Build/Serpent.wasm.unityweb?v=2e35b0a2cf37',
+ dataUrl:'Build/Serpent.data.unityweb?v=10ab167b5003',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=10ab167b5003',codeUrl:'Build/Serpent.wasm.unityweb?v=10ab167b5003',
  companyName:'Terence Boyce', productName:'Operation Iron Serpent',productVersion:'0.3.0',devicePixelRatio:1,
  showBanner:(text,type)=>type==='error'?failed(text):console.warn(text)
-},p=>{meter.value=p;message.textContent=p>=.9?'Starting campaign…':'Loading game • '+Math.round(p*100)+'%'}).then(()=>{cover.hidden=true;canvas.focus()}).catch(failed);
+},p=>{meter.value=p;message.textContent=p>=.9?'Starting campaign…':'Loading game • '+Math.round(p*100)+'%'}).then(game=>{setupPad(game);cover.hidden=true;canvas.focus()}).catch(failed);
 if(document.createElement('canvas').getContext('webgl2'))document.body.appendChild(loader);else failed('WebGL 2 unavailable');
 </script>
 </body>
