@@ -8,7 +8,7 @@
 <title>Iron Serpent • 12-mission edition | Terence Boyce</title>
 <style>
 *{box-sizing:border-box} body{margin:0;background:#071118;color:#e7eff2;font:600 14px/1.4 system-ui,sans-serif}
-main{width:min(100%,calc((100dvh - 118px)*1.8),1600px);min-width:min(720px,100%);margin:auto}
+main{width:min(100%,calc((100dvh - 162px)*1.8),1600px);min-width:min(720px,100%);margin:auto}
 header,footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:14px 16px}
 header{border-bottom:3px solid #ffbd48}strong{font:italic 900 21px Arial,sans-serif;letter-spacing:-.6px}
 strong span,b{color:#ffbd48}a{color:#99dbde;text-decoration:none}a:hover{text-decoration:underline}header a{margin-left:auto}
@@ -19,8 +19,9 @@ canvas{display:block;width:100%;height:100%;outline:none}section:fullscreen{widt
 #screen{position:absolute;inset:0;display:grid;align-content:center;padding:7%;background:linear-gradient(90deg,#05101af7 0%,#071019cf 40%,#07101933 95%),url(foundry.webp) center/cover}
 #screen[hidden]{display:none}h1{font:italic 900 clamp(24px,5vw,72px)/1 Arial,sans-serif;margin:12px 0;letter-spacing:-.04em}
 p{margin:6px 0 16px;max-width:490px}progress{width:min(90%,390px);accent-color:#ffbd48}
-footer{color:#abbdc5;font-size:13px}kbd{color:white;font:700 14px monospace}
-@media(max-width:720px){header,footer{gap:8px;font-size:12px}strong{font-size:16px}#screen{font-size:12px;padding:4%}h1{margin:5px 0}p{margin:0 0 6px}}
+footer{justify-content:center;gap:10px 20px;color:#d5e3ea;font-size:16px}
+footer span{white-space:nowrap}kbd{display:inline-block;color:#ffcf69;font:700 16px monospace;background:#122533;border:1px solid #446075;border-bottom-width:3px;border-radius:4px;padding:2px 6px}
+@media(max-width:720px){header,footer{gap:8px;font-size:14px}kbd{font-size:14px}strong{font-size:16px}#screen{font-size:12px;padding:4%}h1{margin:5px 0}p{margin:0 0 6px}}
 </style>
 </head>
 <body>
@@ -35,7 +36,7 @@ footer{color:#abbdc5;font-size:13px}kbd{color:white;font:700 14px monospace}
 <progress max="1" value="0" aria-label="Download progress"></progress>
 </div>
 </section>
-<footer><span><kbd>WASD</kbd> Move</span><span><kbd>J / K</kbd> Attack</span><span><kbd>Q / Z</kbd> Specials</span><span><kbd>1 / 2</kbd> Call assists</span><span><kbd>Tab</kbd> Vehicle</span><span><kbd>E</kbd> Board</span><span><kbd>Esc</kbd> Pause</span><span>Enter skips cutscenes · I toggles them</span></footer>
+<footer><span><kbd>WASD</kbd> Move</span><span><kbd>J / K</kbd> Attack</span><span><kbd>Q / Z</kbd> Specials</span><span><kbd>1 / 2</kbd> Call assists</span><span><kbd>Tab</kbd> Vehicle</span><span><kbd>E</kbd> Board</span><span><kbd>Esc</kbd> Pause</span><span><kbd>B</kbd> Swap weapon</span><span><kbd>Enter</kbd> Skip cutscene</span><span><kbd>I</kbd> Toggle cutscenes</span></footer>
 </main>
 <script>
 const canvas=document.querySelector('#game'),cover=document.querySelector('#screen'),message=document.querySelector('#message'),meter=document.querySelector('progress');
@@ -45,10 +46,10 @@ function failed(e){
  message.textContent='The game could not start. Try a desktop browser with WebGL 2, or open the classic game above.';
 }
 const loader=document.createElement('script');
-loader.src='Build/Serpent.loader.js?v=aim1';
+loader.src='Build/Serpent.loader.js?v=2e35b0a2cf37';
 loader.onerror=failed;
 loader.onload=()=>createUnityInstance(canvas,{
- dataUrl:'Build/Serpent.data.unityweb?v=aim1',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=aim1',codeUrl:'Build/Serpent.wasm.unityweb?v=aim1',
+ dataUrl:'Build/Serpent.data.unityweb?v=2e35b0a2cf37',frameworkUrl:'Build/Serpent.framework.js.unityweb?v=2e35b0a2cf37',codeUrl:'Build/Serpent.wasm.unityweb?v=2e35b0a2cf37',
  companyName:'Terence Boyce', productName:'Operation Iron Serpent',productVersion:'0.3.0',devicePixelRatio:1,
  showBanner:(text,type)=>type==='error'?failed(text):console.warn(text)
 },p=>{meter.value=p;message.textContent=p>=.9?'Starting campaign…':'Loading game • '+Math.round(p*100)+'%'}).then(()=>{cover.hidden=true;canvas.focus()}).catch(failed);
